@@ -48,7 +48,7 @@ export function createSearchPanel(deps: Deps) {
     // Files may have changed while another view was open.
     if (key === state.key && state.query) schedule(0);
     mounted = target;
-    target.innerHTML = `<div class="search-panel"><form class="search-form" role="search"><div class="search-field">${icon('search')}<input type="search" class="search-input" aria-label="Search in files" placeholder="Search" autocomplete="off" spellcheck="false" maxlength="512" value="${escape(state.query)}"><span class="search-toggles">${TOGGLES.map(([name, label, glyph]) => `<button type="button" class="search-toggle" data-search-toggle="${name}" aria-pressed="${state[name]}" title="${label}" aria-label="${label}">${glyph}</button>`).join('')}</span></div></form><div class="search-results"></div></div>`;
+    target.innerHTML = `<div class="search-panel"><form class="search-form" role="search"><div class="search-field">${icon('search')}<input type="search" class="search-input" aria-label="在文件中搜索" placeholder="搜索" autocomplete="off" spellcheck="false" maxlength="512" value="${escape(state.query)}"><span class="search-toggles">${TOGGLES.map(([name, label, glyph]) => `<button type="button" class="search-toggle" data-search-toggle="${name}" aria-pressed="${state[name]}" title="${label}" aria-label="${label}">${glyph}</button>`).join('')}</span></div></form><div class="search-results"></div></div>`;
     const form = target.querySelector<HTMLFormElement>('.search-form')!, input = form.querySelector<HTMLInputElement>('.search-input')!;
     input.addEventListener('input', () => { state.query = input.value; schedule(DEBOUNCE_MS); });
     form.addEventListener('submit', event => { event.preventDefault(); schedule(0); });
@@ -89,8 +89,8 @@ export function createSearchPanel(deps: Deps) {
   function paint(): void {
     const results = mounted?.querySelector<HTMLElement>(':scope > .search-panel > .search-results'); if (!results) return;
     results.setAttribute('aria-busy', String(state.loading));
-    if (!state.query.trim()) { results.innerHTML = '<p class="search-hint">Search file names and text in this project.</p>'; return; }
-    if (state.loading && !state.text && !state.files.length) { results.innerHTML = '<p class="search-hint" role="status">Searching…</p>'; return; }
+    if (!state.query.trim()) { results.innerHTML = '<p class="search-hint">搜索项目中的文件名和内容。</p>'; return; }
+    if (state.loading && !state.text && !state.files.length) { results.innerHTML = '<p class="search-hint" role="status">搜索中…</p>'; return; }
     const fileRows = state.files.map(file => { const { name, folder } = split(file.path); return `<button type="button" class="search-row search-file" data-search-open="${escape(file.path)}" title="${escape(file.path)}">${fileIcon(name, false)}<span class="search-name">${escape(name)}</span><small>${escape(folder)}</small></button>`; }).join('');
     const groups = state.text?.files ?? [];
     const total = groups.reduce((sum, group) => sum + group.matches.reduce((n, match) => n + Math.max(1, match.ranges.length), 0), 0);
@@ -99,8 +99,8 @@ export function createSearchPanel(deps: Deps) {
       const { name, folder } = split(group.path), open = !state.collapsed.has(group.path);
       return `<div class="search-group"><button type="button" class="search-row search-group-title" data-search-group="${escape(group.path)}" aria-expanded="${open}" title="${escape(group.path)}">${icon('chevron')}${fileIcon(name, false)}<span class="search-name">${escape(name)}</span><small>${escape(folder)}</small><span class="search-count">${group.matches.length}</span></button>${open ? group.matches.map(match => `<button type="button" class="search-row search-line" data-search-open="${escape(group.path)}" title="${escape(group.path)}:${match.line}"><span class="search-text">${highlight(match.text, match.ranges)}</span><small>${match.line}</small></button>`).join('') : ''}</div>`;
     }).join('');
-    results.innerHTML = (state.files.length ? `<section class="search-section" aria-label="Matching file names"><h3>Files</h3>${fileRows}</section>` : '')
-      + `<section class="search-section" aria-label="Text matches"><h3>Text${summary ? ` <span class="search-summary">${summary}</span>` : ''}</h3>${state.error ? `<p class="search-error" role="alert">${escape(state.error)}</p>` : groups.length ? textRows : state.text ? '<p class="search-hint">No text matches.</p>' : ''}</section>`;
+    results.innerHTML = (state.files.length ? `<section class="search-section" aria-label="匹配的文件名"><h3>文件</h3>${fileRows}</section>` : '')
+      + `<section class="search-section" aria-label="内容匹配"><h3>文本${summary ? ` <span class="search-summary">${summary}</span>` : ''}</h3>${state.error ? `<p class="search-error" role="alert">${escape(state.error)}</p>` : groups.length ? textRows : state.text ? '<p class="search-hint">没有匹配的内容。</p>' : ''}</section>`;
   }
 
   return { show, refresh: () => { if (state.query) schedule(0); } };

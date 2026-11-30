@@ -102,7 +102,7 @@ function stripInner(sessionId: string): string {
     : next ? `Next wake-up <strong>${escape(when(next.nextRunAt))}</strong> · ${escape(next.title)}`
     : mine.length ? 'No wake-up coming up' : 'Recent wake-ups';
   const count = mine.length ? `<span class="wake-count">${mine.length}<span class="sr-only"> scheduled</span></span>` : '';
-  const hold = paused && mine.length ? '<button type="button" class="wake-text-button wake-resume" data-wake="resume-all">Resume</button><button type="button" class="wake-text-button wake-settings" data-wake="settings">Settings</button>' : '';
+  const hold = paused && mine.length ? '<button type="button" class="wake-text-button wake-resume" data-wake="resume-all">恢复</button><button type="button" class="wake-text-button wake-settings" data-wake="settings">设置</button>' : '';
   const line = `<div class="wake-line"><button type="button" class="wake-toggle" data-wake="expand" aria-expanded="${expanded}" aria-controls="wake-body">${icon('clock')}<span class="wake-summary">${summary}</span>${count}${icon('down', 'wake-chevron')}</button>${hold}<button type="button" class="icon-button wake-add" data-wake="add" aria-label="Wake this thread later" title="Wake this thread later" aria-haspopup="dialog">${icon('plus')}</button></div>`;
   if (!expanded) return line;
   const list = mine.length ? `<ul class="wake-list">${mine.map(row).join('')}</ul>` : '';
@@ -132,8 +132,8 @@ function row(s: TaskSchedule): string {
   // The source's switch: on = enabled. A finished schedule cannot be resumed (refused natively).
   const toggle = `<input type="checkbox" role="switch" class="ds-toggle wake-switch" data-wake="enable" aria-label="Wake-up ${name}"${s.enabled ? ' checked' : ''}${isFinished(s) ? ' disabled' : ''}>`;
   const actions = confirming === s.id
-    ? `<span class="wake-confirm">Remove?</span><button type="button" class="wake-text-button danger" data-wake="remove-yes" aria-label="Remove ${name}">Remove</button><button type="button" class="wake-text-button" data-wake="remove-no">Keep</button>`
-    : `<button type="button" class="wake-text-button" data-wake="run" aria-label="Run now: ${name}" title="Run now">${icon('play')}<span>Run now</span></button>${toggle}<button type="button" class="icon-button" data-wake="more" aria-haspopup="menu" aria-label="More actions for ${name}" title="More">${icon('more')}</button>`;
+    ? `<span class="wake-confirm">移除？</span><button type="button" class="wake-text-button danger" data-wake="remove-yes" aria-label="移除 ${name}">移除</button><button type="button" class="wake-text-button" data-wake="remove-no">保留</button>`
+    : `<button type="button" class="wake-text-button" data-wake="run" aria-label="Run now: ${name}" title="立即运行">${icon('play')}<span>立即运行</span></button>${toggle}<button type="button" class="icon-button" data-wake="more" aria-haspopup="menu" aria-label="More actions for ${name}" title="更多">${icon('more')}</button>`;
   return `<li class="wake-row" data-id="${escape(s.id)}" data-enabled="${s.enabled}"${since !== null ? ' data-running=""' : ''}><span class="wake-title" title="${escape(s.prompt)}">${name}</span><span class="wake-meta">${timing}</span><span class="wake-origin" data-origin="${s.createdBy}">${s.createdBy === 'agent' ? 'Agent' : 'You'}</span><span class="wake-actions">${actions}</span></li>`;
 }
 
@@ -244,7 +244,7 @@ export function scheduledTrace(content: string): ScheduledTrace | null {
 export function scheduledMark(content: string): string {
   const trace = scheduledTrace(content); if (!trace) return '';
   const parts = [workflowStep(trace.scheduleId), trace.cadence, trace.run, trace.who, trace.trigger].filter(Boolean).map(text => `<span>${escape(text)}</span>`).join('');
-  return `<button type="button" class="scheduled-mark" data-wake="reveal" data-schedule="${escape(trace.scheduleId)}" title="Show this thread’s wake-ups">${icon('clock')}<strong>Woken by ${escape(trace.title || 'a schedule')}</strong>${parts}${trace.manual ? '<span class="scheduled-tag">Run now</span>' : ''}</button>`;
+  return `<button type="button" class="scheduled-mark" data-wake="reveal" data-schedule="${escape(trace.scheduleId)}" title="Show this thread’s wake-ups">${icon('clock')}<strong>Woken by ${escape(trace.title || 'a schedule')}</strong>${parts}${trace.manual ? '<span class="scheduled-tag">立即运行</span>' : ''}</button>`;
 }
 
 /** "Step 2 of 3 · Build, test, review" for a workflow step that still exists; '' otherwise. */
@@ -317,12 +317,12 @@ export function openWakeComposer(anchor: HTMLElement, sessionId = host?.sessionI
   popover.className = 'floating-menu wake-popover';
   popover.setAttribute('role', 'dialog'); popover.setAttribute('aria-label', 'Wake this thread later');
   popover.innerHTML = `<form class="wake-form"><strong class="wake-form-title">${icon('clock')}Wake this thread later</strong>
-    <label class="wake-field"><span>Message</span><textarea name="prompt" rows="2">${escape(DEFAULT_WAKE_PROMPT)}</textarea></label>
-    <div class="wake-presets" role="group" aria-label="When">${choices.map(c => `<button type="button" class="wake-chip" data-preset="${c.id}" aria-pressed="${c.id === preset}">${escape(c.label)}</button>`).join('')}</div>
+    <label class="wake-field"><span>消息</span><textarea name="prompt" rows="2">${escape(DEFAULT_WAKE_PROMPT)}</textarea></label>
+    <div class="wake-presets" role="group" aria-label="运行时间">${choices.map(c => `<button type="button" class="wake-chip" data-preset="${c.id}" aria-pressed="${c.id === preset}">${escape(c.label)}</button>`).join('')}</div>
     <div class="wake-row-fields"><label class="wake-field wake-at"><span>At</span><input type="datetime-local" name="at"></label>
-    <label class="wake-field"><span>Repeat</span><select name="repeat">${REPEAT.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></label></div>
+    <label class="wake-field"><span>重复</span><select name="repeat">${REPEAT.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></label></div>
     <p class="wake-error" role="alert" hidden></p>
-    <div class="wake-form-footer"><button type="button" class="wake-text-button" data-more>More options…</button><span></span><button type="button" class="secondary-button" data-cancel>Cancel</button><button type="submit" class="primary-button">Schedule</button></div></form>`;
+    <div class="wake-form-footer"><button type="button" class="wake-text-button" data-more>More options…</button><span></span><button type="button" class="secondary-button" data-cancel>取消</button><button type="submit" class="primary-button">计划</button></div></form>`;
   const form = popover.querySelector('form')!;
   const at = form.querySelector<HTMLInputElement>('[name="at"]')!, error = form.querySelector<HTMLElement>('.wake-error')!;
   const repeatField = form.querySelector<HTMLSelectElement>('[name="repeat"]')!;

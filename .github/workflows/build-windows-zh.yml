@@ -1,0 +1,35 @@
+name: Build PandaCode zh-CN for Windows
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows x64 NSIS installer
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      # Match the x64 CPU baseline used by the upstream Windows release.
+      TRANSCRIBE_CMAKE_ARGS: '-DTRANSCRIBE_X86_CONSERVATIVE=ON -DGGML_SSE42=ON -DGGML_AVX=ON -DGGML_F16C=ON'
+      TAURI_SIGNING_PRIVATE_KEY: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: '22', cache: npm }
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: npm ci
+      - name: Build unsigned installer
+        run: node scripts/release/build.mjs windows-x86_64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PandaCode-zh-CN-Windows-x64
+          path: release/*/PandaCode-Windows-x64-setup.exe
+          if-no-files-found: error

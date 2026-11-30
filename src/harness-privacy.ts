@@ -25,10 +25,10 @@ export function mountHarnessPrivacy(host: HTMLElement): () => void {
   let disposed = false, saving = false, loaded = false;
   let retry: (() => void) | undefined;
   host.innerHTML = `<div class="settings-group">
-      <div class="setting-row"><div><strong>${TITLE}</strong><small>Uses each agent’s own opt-outs.</small><span class="sr-only" id="harness-telemetry-about" aria-hidden="true">${escape(ABOUT)}</span></div><input type="checkbox" class="settings-switch" id="harness-telemetry-off" aria-label="${TITLE}" aria-describedby="harness-telemetry-about harness-telemetry-status" disabled>${infoMark(ABOUT, 'About agent telemetry')}</div>
+      <div class="setting-row"><div><strong>${TITLE}</strong><small>遵循各 Agent 的遥测退出设置。</small><span class="sr-only" id="harness-telemetry-about" aria-hidden="true">${escape(ABOUT)}</span></div><input type="checkbox" class="settings-switch" id="harness-telemetry-off" aria-label="${TITLE}" aria-describedby="harness-telemetry-about harness-telemetry-status" disabled>${infoMark(ABOUT, 'About agent telemetry')}</div>
     </div>
-    <div class="harness-privacy-feedback"><p class="harness-privacy-status" id="harness-telemetry-status" role="status"></p><button type="button" class="secondary-button" data-privacy-retry hidden>Try again</button></div>
-    <ul class="settings-group harness-privacy-list" aria-label="Telemetry by agent"></ul>`;
+    <div class="harness-privacy-feedback"><p class="harness-privacy-status" id="harness-telemetry-status" role="status"></p><button type="button" class="secondary-button" data-privacy-retry hidden>重试</button></div>
+    <ul class="settings-group harness-privacy-list" aria-label="各 Agent 的遥测设置"></ul>`;
   const toggle = host.querySelector<HTMLInputElement>('#harness-telemetry-off')!;
   const status = host.querySelector<HTMLElement>('.harness-privacy-status')!;
   const list = host.querySelector<HTMLElement>('.harness-privacy-list')!;

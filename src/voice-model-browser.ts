@@ -101,7 +101,7 @@ export function languagesHtml(codes: readonly string[], selected: readonly strin
   const stop = matching.includes(focused) ? focused : ALL_LANGUAGES;
   const all = languageOption(ALL_LANGUAGES, 'All languages', !selected.length, stop === ALL_LANGUAGES);
   const rows = matching.map(code => languageOption(code, languageName(code), selected.includes(code), stop === code));
-  return all + (rows.join('') || '<p class="voice-browser-empty" role="none">No languages match.</p>');
+  return all + (rows.join('') || '<p class="voice-browser-empty" role="none">没有匹配的语言。</p>');
 }
 
 /** Destination select values: `local`, `off`, or `profile:<id>`. */
@@ -113,11 +113,11 @@ export function parseDestination(value: string): VoiceDestination {
 }
 
 export function destinationOptionsHtml(profiles: readonly VoiceProfile[], supported: boolean, current: VoiceDestination): string {
-  const local = `<option value="local"${supported ? '' : ' disabled'}>This device${supported ? '' : ' (not supported on this computer)'}</option>`;
+  const local = `<option value="local"${supported ? '' : ' disabled'}>此设备${supported ? '' : ' (not supported on this computer)'}</option>`;
   const remote = profiles.map(profile => `<option value="profile:${escape(profile.id)}">${escape(profile.name)}</option>`).join('');
   const missing = typeof current === 'object' && !profiles.some(profile => profile.id === current.profileId)
-    ? `<option value="${escape(destinationValue(current))}" disabled>Removed speech service</option>` : '';
-  return `${local}<option value="off">Off</option>${remote}${missing}`;
+    ? `<option value="${escape(destinationValue(current))}" disabled>已移除的语音服务</option>` : '';
+  return `${local}<option value="off">关闭</option>${remote}${missing}`;
 }
 
 /** Whether `model` can transcribe the saved language (auto-detect counts when the model detects languages). */
@@ -139,9 +139,9 @@ export function languageOptionsHtml(model: VoiceLocalModel | undefined, current:
   const unsupported = current !== 'auto' && !codes.includes(current);
   if (unsupported) codes.push(current);
   const option = (code: string) => code === current && unsupported && model
-    ? `<option value="${escape(code)}" data-unsupported>${escape(languageName(code))} (not supported)</option>`
+    ? `<option value="${escape(code)}" data-unsupported>${escape(languageName(code))}（不支持）</option>`
     : `<option value="${escape(code)}">${escape(languageName(code))}</option>`;
-  return `<option value="auto">Auto-detect</option>${codes.map(option).join('')}`;
+  return `<option value="auto">自动检测</option>${codes.map(option).join('')}`;
 }
 
 export function languageNote(model: VoiceLocalModel | undefined, language: string): string {

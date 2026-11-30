@@ -18,18 +18,18 @@ export interface AgentTeamsOptions {
 
 export function mountAgentTeams(host: HTMLElement, options: AgentTeamsOptions): () => void {
   host.innerHTML = `<div class="settings-group agent-teams">
-    <div class="setting-row"><div><strong>Classic team setup</strong><small>Team opens Architect & workers.</small></div><input type="checkbox" class="settings-switch" aria-label="Classic team setup" ${classicTeamSetup() ? 'checked' : ''}></div>
-    <div class="setting-row"><div><strong>Agent teams</strong><small>Pick one in the model picker.</small></div><button type="button" class="secondary-button agent-team-new">${icon('plus')}New team</button></div>
-    <div class="setting-row"><div><strong>Lead guidance</strong><small>Added to the architect's built-in rules for every team.</small></div><button type="button" class="secondary-button agent-guidance-save">Save</button></div>
-    <div class="agent-guidance-row"><textarea class="agent-guidance" aria-label="Lead guidance" rows="3" spellcheck="false" placeholder="Leave empty for the built-in rules. For example: you only lead; never edit files yourself."></textarea></div>
+    <div class="setting-row"><div><strong>经典团队配置</strong><small>点击团队可打开「架构师与成员」。</small></div><input type="checkbox" class="settings-switch" aria-label="经典团队配置" ${classicTeamSetup() ? 'checked' : ''}></div>
+    <div class="setting-row"><div><strong>Agent 团队</strong><small>可在模型选择器中选择团队。</small></div><button type="button" class="secondary-button agent-team-new">${icon('plus')}新建团队</button></div>
+    <div class="setting-row"><div><strong>负责人指引</strong><small>追加到所有团队架构师的内置规则。</small></div><button type="button" class="secondary-button agent-guidance-save">保存</button></div>
+    <div class="agent-guidance-row"><textarea class="agent-guidance" aria-label="负责人指引" rows="3" spellcheck="false" placeholder="留空时使用内置规则。例如：只负责协调，不直接编辑文件。"></textarea></div>
     <p class="agent-guidance-status" role="status" hidden></p>
-    <ul class="agent-team-list" aria-label="Agent teams"></ul>
-    <form class="agent-team-editor" aria-label="Agent team" hidden>
-      <label class="agent-team-field"><span>Team name</span><input type="text" maxlength="80" autocomplete="off" spellcheck="false" aria-label="Team name" placeholder="Reviewers"></label>
-      <input type="search" class="agent-team-filter" aria-label="Filter models" placeholder="Filter models…" autocomplete="off" spellcheck="false">
-      <div class="agent-team-models" role="group" aria-label="Team models"><p class="agent-team-loading" role="status">Loading models…</p></div>
-      <label class="agent-team-field" hidden><span>Lead effort</span><select class="agent-team-lead-effort" aria-label="Lead effort"></select></label>
-      <div class="agent-team-actions"><span class="agent-team-count" aria-live="polite"></span><button type="button" class="secondary-button agent-team-cancel">Cancel</button><button type="submit" class="primary-button">Save team</button></div>
+    <ul class="agent-team-list" aria-label="Agent 团队"></ul>
+    <form class="agent-team-editor" aria-label="Agent 团队" hidden>
+      <label class="agent-team-field"><span>团队名称</span><input type="text" maxlength="80" autocomplete="off" spellcheck="false" aria-label="团队名称" placeholder="审查成员"></label>
+      <input type="search" class="agent-team-filter" aria-label="筛选模型" placeholder="筛选模型…" autocomplete="off" spellcheck="false">
+      <div class="agent-team-models" role="group" aria-label="团队模型"><p class="agent-team-loading" role="status">正在加载模型…</p></div>
+      <label class="agent-team-field" hidden><span>负责人推理强度</span><select class="agent-team-lead-effort" aria-label="负责人推理强度"></select></label>
+      <div class="agent-team-actions"><span class="agent-team-count" aria-live="polite"></span><button type="button" class="secondary-button agent-team-cancel">取消</button><button type="submit" class="primary-button">保存团队</button></div>
     </form>
     <p class="agent-team-error" role="alert" hidden></p>
   </div>`;
@@ -54,7 +54,7 @@ export function mountAgentTeams(host: HTMLElement, options: AgentTeamsOptions): 
   function renderList(): void {
     const teams = library ? namedTeams(library) : [];
     list.hidden = !teams.length;
-    list.innerHTML = teams.map(team => `<li class="agent-team-row" data-id="${escape(team.id)}"><span class="provider-small ${team.setup.architect.provider}">${providerLogo(team.setup.architect.provider)}</span><span class="agent-team-name"><strong>${escape(team.name)}</strong><small>${escape(teamDetail(team, harnessName))}</small></span><button type="button" class="secondary-button" data-team-edit aria-label="Edit ${escape(team.name)}">Edit</button><button type="button" class="icon-button" data-team-delete aria-label="Delete ${escape(team.name)}" title="Delete team">${icon('close')}</button></li>`).join('');
+    list.innerHTML = teams.map(team => `<li class="agent-team-row" data-id="${escape(team.id)}"><span class="provider-small ${team.setup.architect.provider}">${providerLogo(team.setup.architect.provider)}</span><span class="agent-team-name"><strong>${escape(team.name)}</strong><small>${escape(teamDetail(team, harnessName))}</small></span><button type="button" class="secondary-button" data-team-edit aria-label="编辑 ${escape(team.name)}">编辑</button><button type="button" class="icon-button" data-team-delete aria-label="删除 ${escape(team.name)}" title="删除团队">${icon('close')}</button></li>`).join('');
   }
   async function refresh(): Promise<void> {
     try {
@@ -76,19 +76,19 @@ export function mountAgentTeams(host: HTMLElement, options: AgentTeamsOptions): 
     });
   }
   /** Effort choices for a model that advertises them; empty means the harness default. */
-  const effortOptions = (model: TeamModel | undefined, current?: string | null) => `<option value="">Default effort</option>${(model?.efforts ?? []).map(effort => `<option value="${escape(effort.id)}" ${effort.id === current ? 'selected' : ''}>${escape(effort.name)}</option>`).join('')}`;
+  const effortOptions = (model: TeamModel | undefined, current?: string | null) => `<option value="">默认推理强度</option>${(model?.efforts ?? []).map(effort => `<option value="${escape(effort.id)}" ${effort.id === current ? 'selected' : ''}>${escape(effort.name)}</option>`).join('')}`;
   const checked = () => [...models.querySelectorAll<HTMLInputElement>('input[type=checkbox]:checked')];
   function renderModels(chosen: ReadonlySet<string>, lead: string): void {
     const saved = editing?.setup.config.workers ?? [];
     const extra = saved.filter(worker => !catalog.some(model => modelKey(model) === modelKey(worker)))
       .map(worker => ({ provider: worker.provider, harness: harnessName(worker.provider), model: worker.model, name: worker.name.split(' · ')[0], reasoningEffort: worker.reasoningEffort }));
     const all: TeamModel[] = [...catalog, ...extra];
-    if (!all.length) { models.innerHTML = '<p class="agent-team-loading">No installed agents report models yet.</p>'; return; }
+    if (!all.length) { models.innerHTML = '<p class="agent-team-loading">已安装的 Agent 暂未提供模型。</p>'; return; }
     const groups = [...new Set(all.map(model => model.provider))];
     models.innerHTML = groups.map(provider => `<section aria-label="${escape(harnessName(provider))}"><h4>${providerLogo(provider)}${escape(harnessName(provider))}</h4>${all.filter(model => model.provider === provider).map(model => {
       const key = modelKey(model), label = `${model.name} · ${model.harness}`;
-      const effort = model.efforts?.length ? `<select class="agent-team-effort" aria-label="Worker effort for ${escape(label)}">${effortOptions(model, saved.find(worker => modelKey(worker) === key)?.reasoningEffort)}</select>` : '';
-      return `<div class="agent-team-model" data-key="${escape(key)}" data-search="${escape(`${label} ${model.model}`.toLowerCase())}"><label><input type="checkbox" value="${escape(key)}" aria-label="Include ${escape(label)}" ${chosen.has(key) ? 'checked' : ''}><span>${escape(model.name)}</span></label><label class="agent-team-lead"><input type="radio" name="agent-team-lead" value="${escape(key)}" aria-label="${escape(label)} leads" ${key === lead ? 'checked' : ''}><span>Lead</span></label>${effort}</div>`;
+      const effort = model.efforts?.length ? `<select class="agent-team-effort" aria-label="${escape(label)} 的成员推理强度">${effortOptions(model, saved.find(worker => modelKey(worker) === key)?.reasoningEffort)}</select>` : '';
+      return `<div class="agent-team-model" data-key="${escape(key)}" data-search="${escape(`${label} ${model.model}`.toLowerCase())}"><label><input type="checkbox" value="${escape(key)}" aria-label="包含 ${escape(label)}" ${chosen.has(key) ? 'checked' : ''}><span>${escape(model.name)}</span></label><label class="agent-team-lead"><input type="radio" name="agent-team-lead" value="${escape(key)}" aria-label="由 ${escape(label)} 负责" ${key === lead ? 'checked' : ''}><span>负责人</span></label>${effort}</div>`;
     }).join('')}</section>`).join('');
     shown = all;
     leadSelected = lead;
@@ -111,7 +111,7 @@ export function mountAgentTeams(host: HTMLElement, options: AgentTeamsOptions): 
     const leadModel = shown.find(model => modelKey(model) === lead);
     if (lead !== leadSelected) { leadEffort.innerHTML = effortOptions(leadModel); leadSelected = lead; }
     leadEffort.parentElement!.hidden = !leadModel?.efforts?.length;
-    count.textContent = included.length >= TEAM_MODELS_MAX ? TEAM_FULL : included.length ? `${included.length} model${included.length === 1 ? '' : 's'}` : 'Choose models';
+    count.textContent = included.length >= TEAM_MODELS_MAX ? TEAM_FULL : included.length ? `${included.length} model${included.length === 1 ? '' : 's'}` : '选择模型';
   }
   function applyFilter(): void {
     const query = filter.value.trim().toLowerCase();
@@ -192,7 +192,7 @@ export function mountAgentTeams(host: HTMLElement, options: AgentTeamsOptions): 
         library = await options.call<TeamLibrary>('architect_set_lead_guidance', { guidance: wanted || null });
         if (disposed) return;
         guidanceEdited = false; guidance.value = library.leadGuidance ?? '';
-        guidanceStatus.textContent = wanted ? 'Lead guidance saved. Every team follows it from its next turn.' : 'Lead guidance cleared. Teams use the built-in rules.';
+        guidanceStatus.textContent = wanted ? '负责人指引已保存，各团队从下一轮开始使用。' : '已清除负责人指引，团队将使用内置规则。';
         guidanceStatus.hidden = false;
       } catch (cause) { if (!disposed) showError(cause); }
       finally { busy = false; if (!disposed) guidanceSave.disabled = false; }

@@ -43,7 +43,7 @@ export function renderAgentRows(list: HTMLElement, agents: AgentsDockAgent[], re
     if (!list.querySelector(`.${emptyClass}`)) {
       const empty = document.createElement('p');
       empty.className = emptyClass;
-      empty.textContent = 'No agents running';
+      empty.textContent = '没有运行中的 Agent';
       list.append(empty);
     }
     return;
@@ -97,9 +97,9 @@ export function startElapsedTick(root: HTMLElement): () => void {
 /** Eagerly mount the live running-agents button in the workspace header. */
 export function mountAgentsDock(host: HTMLElement, deps: AgentsDockDeps): () => void {
   host.classList.add('agents-dock-host');
-  host.innerHTML = `<button type="button" class="icon-button agents-dock-trigger" aria-label="Running agents" aria-haspopup="dialog" aria-expanded="false" aria-controls="agents-dock-popover" data-tip="Running agents">${icon('bot')}<span class="agents-dock-count" aria-hidden="true" hidden></span></button>
-    <section class="agents-dock-popover" id="agents-dock-popover" role="dialog" aria-label="Running agents" hidden>
-      <header class="agents-dock-head"><div><strong>Running agents</strong><span class="agents-dock-summary"></span></div><button type="button" class="agents-dock-pin icon-button" data-action="pin" aria-label="Pin widget" data-tip="Pin widget"${webMode ? ' hidden' : ''}>${icon('pin')}</button></header>
+  host.innerHTML = `<button type="button" class="icon-button agents-dock-trigger" aria-label="运行中的 Agent" aria-haspopup="dialog" aria-expanded="false" aria-controls="agents-dock-popover" data-tip="Running agents">${icon('bot')}<span class="agents-dock-count" aria-hidden="true" hidden></span></button>
+    <section class="agents-dock-popover" id="agents-dock-popover" role="dialog" aria-label="运行中的 Agent" hidden>
+      <header class="agents-dock-head"><div><strong>运行中的 Agent</strong><span class="agents-dock-summary"></span></div><button type="button" class="agents-dock-pin icon-button" data-action="pin" aria-label="置顶小组件" data-tip="Pin widget"${webMode ? ' hidden' : ''}>${icon('pin')}</button></header>
       <div class="agents-dock-list"></div>
     </section>`;
   const trigger = host.querySelector<HTMLButtonElement>('.agents-dock-trigger')!;
@@ -132,10 +132,10 @@ export function mountAgentsDock(host: HTMLElement, deps: AgentsDockDeps): () => 
     count.hidden = agents.length === 0;
     count.textContent = String(agents.length);
     popover.hidden = !open || !preferences.enabled;
-    summary.textContent = agents.length ? `${agents.length} active` : '';
+    summary.textContent = agents.length ? `${agents.length} 项活动` : '';
     pin.setAttribute('aria-pressed', String(preferences.pinned));
     pin.dataset.tip = preferences.pinned ? 'Widget pinned' : 'Pin widget';
-    pin.setAttribute('aria-label', preferences.pinned ? 'Widget pinned' : 'Pin widget');
+    pin.setAttribute('aria-label', preferences.pinned ? '小组件已置顶' : '置顶小组件');
     pin.classList.toggle('is-pinned', preferences.pinned);
     renderAgentRows(list, agents, receivedAt, 'agents-dock-empty');
     if (wasHidden && !popover.hidden) materializeIn(popover, { scale: 0.985, y: -4, spring: { response: 0.2 }, origin: '100% 0%' });

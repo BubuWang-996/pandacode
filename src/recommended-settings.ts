@@ -4,8 +4,8 @@ import { recommendations, recommendationSummary, type Recommendation, type Recom
 function rowHtml(item: Recommendation): string {
   const verb = item.done === null ? 'Open' : item.done ? 'Review' : 'Set up';
   const state = item.done === null ? '' : item.done
-    ? `<span class="recommended-state ds-success">${icon('check')}Set</span>`
-    : '<span class="recommended-state">Not set</span>';
+    ? `<span class="recommended-state ds-success">${icon('check')}已设置</span>`
+    : '<span class="recommended-state">未设置</span>';
   return `<div class="setting-row recommended-row" data-recommendation="${item.id}"><div><strong>${escape(item.title)}</strong><small>${escape(item.why)}</small></div><div class="recommended-actions">${state}<button type="button" class="secondary-button" data-section="${item.page}"${item.fold ? ` data-fold="${escape(item.fold)}"` : ''} aria-label="${verb}: ${escape(item.title)}">${verb}</button></div></div>`;
 }
 
@@ -17,7 +17,7 @@ export function mountRecommended(host: HTMLElement, known: () => RecommendationF
   const draw = (): void => {
     const list = recommendations({ ...known(), ...answers });
     const group = (items: Recommendation[]) => `<div class="settings-group">${items.map(rowHtml).join('')}</div>`;
-    const html = `<p class="recommended-summary" role="status">${recommendationSummary(list)}</p>${group(list.filter(item => !item.optional))}<h3 class="settings-heading">When you need them</h3>${group(list.filter(item => item.optional))}`;
+    const html = `<p class="recommended-summary" role="status">${recommendationSummary(list)}</p>${group(list.filter(item => !item.optional))}<h3 class="settings-heading">其他可选设置</h3>${group(list.filter(item => item.optional))}`;
     if (!showsHtml(host, html)) host.innerHTML = html;
   };
   const refresh = (): void => {

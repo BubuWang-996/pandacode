@@ -77,12 +77,12 @@ export interface Notice { title: string; body: string; sessionId?: string }
 
 /** The notice for one event. `hideDetails` keeps the task's name out of both lines. */
 export function notice(kind: NotificationEventKind, title: string, hideDetails: boolean): Notice {
-  if (hideDetails) return { title: 'PandaCode needs you', body: 'Open PandaCode to respond.' };
+  if (hideDetails) return { title: 'PandaCode 需要你处理', body: '打开 PandaCode 处理。' };
   switch (kind) {
-    case 'approval': return { title: `${title} needs approval`, body: 'Review it in PandaCode.' };
-    case 'input': return { title: `${title} needs your answer`, body: 'Reply in PandaCode.' };
-    case 'done': return { title: `${title} finished`, body: 'Task finished.' };
-    case 'failed': return { title: `${title} failed`, body: 'See PandaCode for the error.' };
+    case 'approval': return { title: `${title} 等待批准`, body: '请在 PandaCode 中查看。' };
+    case 'input': return { title: `${title} 等待你的回复`, body: '请在 PandaCode 中回复。' };
+    case 'done': return { title: `${title} 已完成`, body: '任务已完成。' };
+    case 'failed': return { title: `${title} 失败`, body: '请在 PandaCode 中查看错误详情。' };
   }
 }
 
@@ -101,11 +101,11 @@ export function batchNotice(batch: PendingRequest[], hideDetails: boolean): Noti
   // so a notice for one task still opens that task; a batch across tasks has none to open.
   const withTask = (text: { title: string; body: string }): Notice => same ? { ...text, sessionId: first.sessionId } : text;
   if (batch.length === 1) return withTask(notice(first.kind, first.title, hideDetails));
-  if (hideDetails) return withTask({ title: 'PandaCode needs you', body: `${batch.length} requests waiting` });
-  if (!same) return { title: 'Tasks need your attention', body: `${batch.length} requests waiting` };
-  const label = batch.every(item => item.kind === 'approval') ? 'approvals'
-    : batch.every(item => item.kind === 'input') ? 'answers' : 'requests';
-  return withTask({ title: `${first.title} needs you`, body: `${batch.length} ${label} waiting` });
+  if (hideDetails) return withTask({ title: 'PandaCode 需要你处理', body: `${batch.length} 项待处理请求` });
+  if (!same) return { title: '有任务等待你处理', body: `${batch.length} 项待处理请求` };
+  const label = batch.every(item => item.kind === 'approval') ? '批准请求'
+    : batch.every(item => item.kind === 'input') ? '提问' : '请求';
+  return withTask({ title: `${first.title} 等待你处理`, body: `${batch.length} 项待处理${label}` });
 }
 
 export interface CoalescerHost {

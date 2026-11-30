@@ -40,7 +40,7 @@ export function mountRecipes(root: HTMLElement, host: RecipesHost): void {
   function detail(): string {
     if (editing !== null) {
       return `<textarea class="recipe-json" aria-label="Recipe JSON" spellcheck="false">${escape(editing)}</textarea>
-        <div class="recipe-actions"><button type="button" class="secondary-button" data-action="recipe-cancel">Cancel</button><button type="button" class="primary-button" data-action="recipe-save">Save</button></div>`;
+        <div class="recipe-actions"><button type="button" class="secondary-button" data-action="recipe-cancel">取消</button><button type="button" class="primary-button" data-action="recipe-save">保存</button></div>`;
     }
     if (!selected) return '<p class="recipe-empty">Choose a recipe, or create one.</p>';
     const rows = selected.steps.map((step, i) => {
@@ -49,8 +49,8 @@ export function mountRecipes(root: HTMLElement, host: RecipesHost): void {
     }).join('');
     const blocked = !plan || plan.steps.some(s => s.status === 'blocked');
     return `<h3>${escape(selected.name)}</h3><p class="recipe-description">${escape(selected.description)}</p>
-      <table class="recipe-steps" aria-label="Dry run for ${escape(selected.name)}"><thead><tr><th>#</th><th>Step</th><th>What</th><th>Status</th><th>Why</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="recipe-actions"><button type="button" class="secondary-button" data-action="recipe-delete">Delete</button><button type="button" class="secondary-button" data-action="recipe-edit">Edit</button><button type="button" class="primary-button" data-action="recipe-run" ${blocked || busy ? 'disabled' : ''}>Run</button></div>`;
+      <table class="recipe-steps" aria-label="Dry run for ${escape(selected.name)}"><thead><tr><th>#</th><th>Step</th><th>What</th><th>状态</th><th>Why</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="recipe-actions"><button type="button" class="secondary-button" data-action="recipe-delete">删除</button><button type="button" class="secondary-button" data-action="recipe-edit">编辑</button><button type="button" class="primary-button" data-action="recipe-run" ${blocked || busy ? 'disabled' : ''}>运行</button></div>`;
   }
 
   function draw(): void {

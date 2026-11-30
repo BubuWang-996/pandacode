@@ -90,7 +90,7 @@ export function mountProgressPip(root: HTMLElement, host: ProgressHost): Progres
   /* ---------- markup ---------- */
   function pillHtml(): string {
     const last = snaps[snaps.length - 1], stack = snaps.slice(-3);
-    return `<button type="button" class="pp-pill" data-pp="expand" aria-expanded="false" aria-label="Show visual progress, iteration ${last.iteration} of ${total()}: ${escape(last.title)}">${pillInner()}</button>`;
+    return `<button type="button" class="pp-pill" data-pp="expand" aria-expanded="false" aria-label="查看进度，第 ${last.iteration} / ${total()} 版：${escape(last.title)}">${pillInner()}</button>`;
     function pillInner(): string {
       return `<span class="pp-stack">${stack.map((s, i) => `<img data-pill="${escape(s.id)}" alt="" style="--d:${stack.length - 1 - i}">`).join('')}</span>
         <span class="pp-pill-text"><strong>${escape(last.title)}</strong><small>${total()} ${total() === 1 ? 'iteration' : 'iterations'} · ${ago(last.createdAt)}</small></span>
@@ -100,19 +100,19 @@ export function mountProgressPip(root: HTMLElement, host: ProgressHost): Progres
   const thumbHtml = (s: Snapshot, i: number) => `<button type="button" class="pp-thumb${s.kind === 'idea' ? ' is-idea' : ''}${unseen.has(s.id) ? ' is-new' : ''}" data-pp="thumb" data-index="${i}" aria-label="${escape(label(s))}${unseen.has(s.id) ? ', new' : ''}" tabindex="-1" style="--i:${Math.min(i, 8)}"><img data-thumb="${escape(s.id)}" alt=""><span class="pp-thumb-n" aria-hidden="true">${s.iteration}</span>${s.kind === 'idea' ? `<span class="pp-idea" aria-hidden="true">${IDEA}</span>` : ''}</button>`;
   function cardHtml(): string {
     const tool = (action: string, text: string, glyphHtml: string, extra = '') => `<button type="button" class="pp-icon" data-pp="${action}" aria-label="${text}" title="${text}" tabindex="-1"${extra}>${glyphHtml}</button>`;
-    return `<section class="pp-card" aria-label="Visual progress">
+    return `<section class="pp-card" aria-label="进度预览">
       <header class="pp-head">${GRIP}<div class="pp-titles" aria-live="polite"></div>
-        <button type="button" class="pp-icon pp-collapse" data-pp="collapse" aria-expanded="true" aria-label="Collapse visual progress" title="Collapse (Esc)">${icon('minimize')}</button></header>
+        <button type="button" class="pp-icon pp-collapse" data-pp="collapse" aria-expanded="true" aria-label="收起进度预览" title="收起 (Esc)">${icon('minimize')}</button></header>
       <figure class="pp-stage"><div class="pp-stage-error" hidden></div><input class="pp-split" type="range" min="0" max="100" value="${split}" hidden></figure>
       <div class="pp-legend-host"></div>
       <p class="pp-note"></p>
-      <div class="pp-strip" role="group" aria-label="Iterations"><div class="pp-strip-inner"><span class="pp-rail" aria-hidden="true"><span class="pp-rail-fill"></span></span>${snaps.map(thumbHtml).join('')}</div></div>
-      <div class="pp-bar" role="toolbar" aria-label="Progress controls">
-        ${tool('prev', 'Previous iteration', icon('back'))}<button type="button" class="pp-icon pp-play" data-pp="play" aria-label="Play iterations" title="Play iterations" aria-pressed="false" tabindex="-1"><svg class="pp-ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5" pathLength="1"/></svg><span class="pp-play-icon">${icon('play')}</span></button>${tool('next', 'Next iteration', icon('forward'))}
+      <div class="pp-strip" role="group" aria-label="版本"><div class="pp-strip-inner"><span class="pp-rail" aria-hidden="true"><span class="pp-rail-fill"></span></span>${snaps.map(thumbHtml).join('')}</div></div>
+      <div class="pp-bar" role="toolbar" aria-label="进度控制">
+        ${tool('prev', 'Previous iteration', icon('back'))}<button type="button" class="pp-icon pp-play" data-pp="play" aria-label="播放各版" title="播放各版" aria-pressed="false" tabindex="-1"><svg class="pp-ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5" pathLength="1"/></svg><span class="pp-play-icon">${icon('play')}</span></button>${tool('next', 'Next iteration', icon('forward'))}
         <span class="pp-bar-gap"></span>
         ${tool('marks', 'Show annotations', MARKS, ' aria-pressed="true"')}${tool('compare', 'Compare with the previous iteration', COMPARE, ' aria-pressed="false"')}${tool('enlarge', 'Open large view', ENLARGE)}${tool('clear', 'Clear visual history', icon('trash'))}
       </div>
-      <div class="pp-confirm" role="alertdialog" aria-label="Clear visual history" hidden><span></span><button type="button" class="pp-text-button" data-pp="clear-no">Cancel</button><button type="button" class="pp-text-button is-danger" data-pp="clear-yes">Clear</button></div>
+      <div class="pp-confirm" role="alertdialog" aria-label="清除预览历史" hidden><span></span><button type="button" class="pp-text-button" data-pp="clear-no">取消</button><button type="button" class="pp-text-button is-danger" data-pp="clear-yes">清空</button></div>
     </section>`;
   }
   function fillPill(scope: ParentNode): void {
@@ -179,7 +179,7 @@ export function mountProgressPip(root: HTMLElement, host: ProgressHost): Progres
   function sync(direction: number, fresh = false): void {
     const s = current(), card = q<HTMLElement>('.pp-card'); if (!s || !card) return;
     const before = card.offsetHeight;
-    q('.pp-titles', card)!.innerHTML = `<h3 class="pp-title" title="${escape(s.title)}"><span>${escape(s.title)}</span><span class="pp-live" aria-hidden="true"></span></h3><p class="pp-meta">${s.kind === 'idea' ? `<span class="pp-tag">${IDEA}Idea</span>` : ''}<span>Iteration ${s.iteration} of ${total()}</span><span aria-hidden="true">·</span><time datetime="${new Date(s.createdAt).toISOString()}">${ago(s.createdAt)}</time></p>`;
+    q('.pp-titles', card)!.innerHTML = `<h3 class="pp-title" title="${escape(s.title)}"><span>${escape(s.title)}</span><span class="pp-live" aria-hidden="true"></span></h3><p class="pp-meta">${s.kind === 'idea' ? `<span class="pp-tag">${IDEA}想法</span>` : ''}<span>第 ${s.iteration} / ${total()} 版</span><span aria-hidden="true">·</span><time datetime="${new Date(s.createdAt).toISOString()}">${ago(s.createdAt)}</time></p>`;
     q('.pp-legend-host', card)!.innerHTML = marksOn && !comparing ? legend(s.annotations) : '';
     const note = q('.pp-note', card)!; note.textContent = s.note ?? ''; note.hidden = !s.note; note.title = s.note ?? '';
     card.querySelectorAll<HTMLElement>('.pp-thumb').forEach((thumb, i) => {
@@ -234,7 +234,7 @@ export function mountProgressPip(root: HTMLElement, host: ProgressHost): Progres
     const error = q<HTMLElement>('.pp-stage-error', stage)!;
     let url: string, before = '', aspect: number;
     try { [url, before] = await Promise.all([media.full(s.id), compare ? media.full(previous.id) : '']); aspect = await media.aspect(s, url); }
-    catch (e) { if (stage.dataset.ticket === ticket) { error.hidden = false; error.textContent = `Could not show this snapshot. ${failure(e)}`; stage.dataset.key = ''; } return false; }
+    catch (e) { if (stage.dataset.ticket === ticket) { error.hidden = false; error.textContent = `无法显示此快照。${failure(e)}`; stage.dataset.key = ''; } return false; }
     if (stage.dataset.ticket !== ticket || !stage.isConnected) return false;
     error.hidden = true;
     const box = large ? aspect : Math.max(aspect, 1.3);
@@ -246,16 +246,16 @@ export function mountProgressPip(root: HTMLElement, host: ProgressHost): Progres
     // A letterboxed (portrait) image sits on a blurred, dimmed copy of itself.
     const band = !large && aspect < box - 0.05 ? `<img class="pp-band" src="${escape(url)}" alt="" aria-hidden="true">` : '';
     layer.innerHTML = `${band}<div class="pp-frame" data-aspect="${aspect}" data-snap-id="${escape(s.id)}" data-marks-width="${width}" style="width:${width}px;height:${width / aspect}px">
-      ${compare ? `<img class="pp-before" src="${escape(before)}" alt="${escape(label(previous))}"><span class="pp-tag pp-tag-before" aria-hidden="true">Before · ${previous.iteration}</span>` : ''}
+      ${compare ? `<img class="pp-before" src="${escape(before)}" alt="${escape(label(previous))}"><span class="pp-tag pp-tag-before" aria-hidden="true">之前 · ${previous.iteration}</span>` : ''}
       <img class="pp-media" src="${escape(url)}" alt="${escape(label(s))}"${compare ? ` style="clip-path:inset(0 0 0 ${split}%)"` : ''}>
-      ${compare ? `<span class="pp-divider" style="left:${split}%" aria-hidden="true"></span><span class="pp-tag pp-tag-after" aria-hidden="true">After · ${s.iteration}</span>` : marksOn ? marks(s.annotations, aspect, width, stage) : ''}
+      ${compare ? `<span class="pp-divider" style="left:${split}%" aria-hidden="true"></span><span class="pp-tag pp-tag-after" aria-hidden="true">之后 · ${s.iteration}</span>` : marksOn ? marks(s.annotations, aspect, width, stage) : ''}
     </div>`;
     // Rapid stepping keeps at most the outgoing layer and the new one.
     stage.querySelectorAll(':scope > .pp-layer.is-leaving').forEach(old => old.remove());
     const old = q<HTMLElement>(':scope > .pp-layer', stage);
     stage.insertBefore(layer, q('.pp-split', stage));
     const range = q<HTMLInputElement>('.pp-split', stage);
-    if (range) { range.hidden = !compare; range.value = String(split); range.setAttribute('aria-label', compare ? `Compare iteration ${previous.iteration} with ${s.iteration}` : 'Compare'); }
+    if (range) { range.hidden = !compare; range.value = String(split); range.setAttribute('aria-label', compare ? `对比第 ${previous.iteration} 版和第 ${s.iteration} 版` : '对比'); }
     if (!old) return true;
     if (still()) { old.remove(); return true; }
     const shift = direction * 14, from = Number(getComputedStyle(old).opacity);
@@ -277,7 +277,7 @@ export function mountProgressPip(root: HTMLElement, host: ProgressHost): Progres
   const playButton = () => q<HTMLButtonElement>('[data-pp="play"]');
   function setPlayButton(on: boolean): void {
     const b = playButton(); if (!b) return;
-    b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Pause' : 'Play iterations'); b.title = on ? 'Pause' : 'Play iterations';
+    b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? '暂停' : '播放各版'); b.title = on ? '暂停' : '播放各版';
     q('.pp-play-icon', b)!.innerHTML = icon(on ? 'pause' : 'play');
   }
   function stopPlay(): void { playing = false; clearTimeout(stepTimer); stepTimer = 0; ring?.cancel(); ring = undefined; setPlayButton(false); }
@@ -382,7 +382,7 @@ export function mountProgressPip(root: HTMLElement, host: ProgressHost): Progres
   function confirmClear(on: boolean): void {
     const confirm = q<HTMLElement>('.pp-confirm'), bar = q<HTMLElement>('.pp-bar'); if (!confirm || !bar) return;
     confirm.hidden = !on; bar.hidden = on;
-    if (on) { stopPlay(); q('span', confirm)!.textContent = `Clear ${total() === 1 ? 'this snapshot' : `all ${total()} iterations`} from this thread?`; play(confirm, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 260); q<HTMLElement>('[data-pp="clear-no"]')?.focus(); }
+    if (on) { stopPlay(); q('span', confirm)!.textContent = `从此对话中清除 ${total() === 1 ? 'this snapshot' : `all ${total()} iterations`}？`; play(confirm, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 260); q<HTMLElement>('[data-pp="clear-no"]')?.focus(); }
     else q<HTMLElement>('[data-pp="clear"]')?.focus();
   }
   async function clear(): Promise<void> {

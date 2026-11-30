@@ -4,12 +4,12 @@
  * banner itself is drawn natively (notifications_show in src-tauri/src/notifications.rs). */
 import { readSettings, saveSetting, SOUNDS, SOUND_NONE } from './notifications-model';
 
-export const MASTER_TITLE = 'Notify when PandaCode is not focused';
-export const MASTER_DETAIL = 'Shows a system notification when a task needs approval or your answer, or finishes or fails, while another app is in front.';
-export const FOCUSED_SOUND_TITLE = 'Play sound when PandaCode is focused';
-export const FOCUSED_SOUND_DETAIL = 'Applies to approvals and questions only; the banner stays hidden while you are working in PandaCode.';
-export const HIDE_DETAILS_TITLE = 'Hide task details';
-export const HIDE_DETAILS_DETAIL = 'Notifications say only that PandaCode needs you, never the task’s name.';
+export const MASTER_TITLE = 'PandaCode 在后台时显示通知';
+export const MASTER_DETAIL = '使用其他应用时，任务请求批准、等待回复、完成或失败会发出系统通知。';
+export const FOCUSED_SOUND_TITLE = 'PandaCode 在前台时播放提示音';
+export const FOCUSED_SOUND_DETAIL = '仅在请求批准或提问时播放。在 PandaCode 中工作时不会显示横幅。';
+export const HIDE_DETAILS_TITLE = '隐藏任务详情';
+export const HIDE_DETAILS_DETAIL = '通知只提示 PandaCode 需要你处理，隐藏任务名称。';
 
 const row = (title: string, control: string, detail = '') =>
   `<div class="setting-row"><div><strong>${title}</strong>${detail ? `<small>${detail}</small>` : ''}</div>${control}</div>`;
@@ -18,15 +18,15 @@ const switchRow = (id: string, title: string, detail: string, checked: boolean) 
 
 /** The rows and the sound picker, drawn before the stored choices arrive and corrected on mount. */
 export function notificationsSettingsHtml(): string {
-  const sounds = [SOUND_NONE, ...SOUNDS].map(sound => `<option value="${sound}">${sound === SOUND_NONE ? 'None' : sound}</option>`).join('');
+  const sounds = [SOUND_NONE, ...SOUNDS].map(sound => `<option value="${sound}">${sound === SOUND_NONE ? '无' : sound}</option>`).join('');
   return `<div class="settings-group" id="notifications-settings">
     ${switchRow('notifications-enabled', MASTER_TITLE, MASTER_DETAIL, true)}
-    ${switchRow('notifications-approval', 'Approval requested', '', true)}
-    ${switchRow('notifications-input', 'Input requested', '', true)}
-    ${switchRow('notifications-finished', 'Task finished', '', false)}
-    ${switchRow('notifications-failed', 'Task failed', '', false)}
+    ${switchRow('notifications-approval', '请求批准', '', true)}
+    ${switchRow('notifications-input', '等待输入', '', true)}
+    ${switchRow('notifications-finished', '任务已完成', '', false)}
+    ${switchRow('notifications-failed', '任务失败', '', false)}
     ${switchRow('notifications-sound-focused', FOCUSED_SOUND_TITLE, FOCUSED_SOUND_DETAIL, false)}
-    ${row('Sound', `<select id="notifications-sound" class="settings-select" aria-label="Sound">${sounds}</select>`, 'The macOS system sound played with a notification.')}
+    ${row('声音', `<select id="notifications-sound" class="settings-select" aria-label="声音">${sounds}</select>`, '通知使用的 macOS 系统音效。')}
     ${switchRow('notifications-hide-details', HIDE_DETAILS_TITLE, HIDE_DETAILS_DETAIL, false)}
   </div>`;
 }

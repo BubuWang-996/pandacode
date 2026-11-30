@@ -58,7 +58,7 @@ pub fn desktop_startup_failed(error: &dyn std::fmt::Display) -> ! {
 /// rfd's synchronous dialog runs it right here instead.
 #[cfg(not(target_os = "linux"))]
 fn show_error(body: &str, _note: &str) {
-    rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title(TITLE).set_description(body).set_buttons(rfd::MessageButtons::Ok).show();
+    rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("无法启动 PandaCode").set_description(body).set_buttons(rfd::MessageButtons::Ok).show();
 }
 
 /// Linux: the body on stderr, plus a best-effort `note` (no data folder) from a separate

@@ -34,9 +34,9 @@ export function initializeTerminalResizing(drawer: HTMLElement, mainPane: HTMLEl
   separator.tabIndex = 0;
   separator.setAttribute('role', 'separator');
   separator.setAttribute('aria-orientation', 'horizontal');
-  separator.setAttribute('aria-label', 'Resize terminal');
-  separator.setAttribute('aria-description', 'Use Up and Down arrows to resize. Hold Shift for larger steps. Home and End select the shortest and tallest size. Double-click to reset.');
-  separator.title = 'Resize terminal · Double-click to reset';
+  separator.setAttribute('aria-label', '调整终端大小');
+  separator.setAttribute('aria-description', '用 ↑ 和 ↓ 调整高度，按住 Shift 可加大步长。Home 和 End 跳到最小和最大高度。双击重置。');
+  separator.title = '调整终端大小 · 双击重置';
   separator.setAttribute('aria-controls', drawer.id || 'terminal-drawer');
   drawer.prepend(separator);
 
@@ -59,7 +59,7 @@ export function initializeTerminalResizing(drawer: HTMLElement, mainPane: HTMLEl
     separator.setAttribute('aria-valuemin', String(MINIMUM_HEIGHT));
     separator.setAttribute('aria-valuemax', String(availableMaximum));
     separator.setAttribute('aria-valuenow', String(height));
-    separator.setAttribute('aria-valuetext', `${height} pixels`);
+    separator.setAttribute('aria-valuetext', `${height} 像素`);
   }
 
   function persist(): void {

@@ -18,7 +18,14 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  # GitHub registers manual workflows on the default branch. Use this existing
+  # entry point to start the Windows build when the localization branch is selected.
+  windows_zh:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/personal-zh-cn' && !inputs.publish
+    uses: ./.github/workflows/build-windows-zh.yml
+
   prepare:
+    if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/personal-zh-cn' || inputs.publish
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -37,10 +37,10 @@ function errorRowHtml(content: string, count: number, ids: number[], open: boole
   // A clamped summary comes with the full text as its detail: show only what follows the summary, so no sentence repeats.
   const cut = summary.endsWith('…') && whole !== null && whole.startsWith(summary.slice(0, -1));
   const detail = cut ? `…${whole.slice(summary.length - 1)}` : whole;
-  const repeat = count > 1 ? `<span class="launcher-error-count"><span aria-hidden="true"> ×${count}</span><span class="sr-only">Repeated ${count} times</span></span>` : '';
-  const toggle = detail === null ? '' : `<button type="button" class="launcher-error-toggle" aria-label="Error details" aria-describedby="${summaryId}" aria-expanded="${open}" aria-controls="${detailId}">${icon('chevron')}</button>`;
+  const repeat = count > 1 ? `<span class="launcher-error-count"><span aria-hidden="true"> ×${count}</span><span class="sr-only">重复 ${count} 次</span></span>` : '';
+  const toggle = detail === null ? '' : `<button type="button" class="launcher-error-toggle" aria-label="错误详情" aria-describedby="${summaryId}" aria-expanded="${open}" aria-controls="${detailId}">${icon('chevron')}</button>`;
   const more = detail === null ? '' : `<div class="launcher-error-detail" id="${detailId}" role="region" aria-labelledby="${summaryId}" tabindex="0"${open ? '' : ' hidden'}>${escape(detail)}</div>`;
-  return `<div class="launcher-error-row" data-error-ids="${ids.join(' ')}"><span class="launcher-error-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="launcher-error-summary" id="${summaryId}">${escape(summary)}</span>${repeat}${toggle}<button type="button" class="launcher-error-dismiss" aria-label="Dismiss error" aria-describedby="${summaryId}">${icon('close')}</button>${more}</div>`;
+  return `<div class="launcher-error-row" data-error-ids="${ids.join(' ')}"><span class="launcher-error-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="launcher-error-summary" id="${summaryId}">${escape(summary)}</span>${repeat}${toggle}<button type="button" class="launcher-error-dismiss" aria-label="关闭错误提示" aria-describedby="${summaryId}">${icon('close')}</button>${more}</div>`;
 }
 /** Like the main window's fold: a turn with no prompt, step, reply, note or changes joins the turn before it (never a
  * handoff), so a run of failures reads as one group. Dismissed ids are dropped first; an emptied errors-only turn goes. */
@@ -59,7 +59,7 @@ export function foldErrorTurns(turns: TranscriptTurn[], hidden: ReadonlySet<numb
 }
 /** A dismissal waiting out its Undo window: the native delete runs at expiry or earlier (see `flushUndo`). */
 interface PendingDismissal { ids: number[]; saved: number[]; sessionId: string; generation: number; timer: number; first: string }
-const statusLabel = (value: string) => ({ running:'Working', waiting:'Needs attention', coordinating:'Coordinating', idle:'Ready', completed:'Completed', error:'Failed', failed:'Failed', stopped:'Stopped', interrupted:'Paused' }[value] || value);
+const statusLabel = (value: string) => ({ running:'Working', waiting:'待处理', coordinating:'Coordinating', idle:'Ready', completed:'Completed', error:'失败', failed:'Failed', stopped:'Stopped', interrupted:'Paused' }[value] || value);
 
 /** The selected transcript is loaded on demand; the launcher never mounts the workspace. */
 export class OverlayThreadView {
@@ -92,8 +92,8 @@ export class OverlayThreadView {
   private notice: HTMLElement;
   constructor(private host: HTMLElement, private back: () => void, private opened?: (task: OverlayTask) => void) {
     host.className = 'launcher-thread'; host.hidden = true;
-    host.setAttribute('aria-label', 'Agent conversation');
-    host.innerHTML = `<header class="launcher-thread-heading"><button class="launcher-thread-back" aria-label="Back to active agents">${icon('back')}</button><span class="launcher-thread-provider"></span><div><h2></h2><p></p></div></header><div class="launcher-thread-scroll" tabindex="0" aria-label="Conversation"><div class="launcher-thread-history"></div><p class="launcher-thread-empty" role="status">Loading conversation…</p><p class="launcher-thread-notice" role="status" hidden></p><button class="launcher-thread-retry" hidden>Retry loading conversation</button></div><div class="launcher-thread-undo" hidden><span role="status"></span><button type="button" aria-keyshortcuts="Meta+Z Control+Z">Undo</button></div><footer class="launcher-thread-footer"><span class="launcher-thread-status" role="status"></span><button class="launcher-thread-app">Open in app ${icon('forward')}</button></footer>`;
+    host.setAttribute('aria-label', 'Agent 对话');
+    host.innerHTML = `<header class="launcher-thread-heading"><button class="launcher-thread-back" aria-label="返回活动 Agent">${icon('back')}</button><span class="launcher-thread-provider"></span><div><h2></h2><p></p></div></header><div class="launcher-thread-scroll" tabindex="0" aria-label="对话"><div class="launcher-thread-history"></div><p class="launcher-thread-empty" role="status">正在加载对话…</p><p class="launcher-thread-notice" role="status" hidden></p><button class="launcher-thread-retry" hidden>重试加载对话</button></div><div class="launcher-thread-undo" hidden><span role="status"></span><button type="button" aria-keyshortcuts="Meta+Z Control+Z">撤销</button></div><footer class="launcher-thread-footer"><span class="launcher-thread-status" role="status"></span><button class="launcher-thread-app">在应用中打开 ${icon('forward')}</button></footer>`;
     this.scroll = host.querySelector('.launcher-thread-scroll')!;
     this.history = host.querySelector('.launcher-thread-history')!;
     this.notice = host.querySelector('.launcher-thread-notice')!;
@@ -175,7 +175,7 @@ export class OverlayThreadView {
     this.latest = undefined;
     this.notice.hidden = true; this.host.querySelector<HTMLElement>('.launcher-thread-retry')!.hidden = true;
     this.host.querySelector<HTMLElement>('.launcher-thread-empty')!.hidden = false;
-    this.host.querySelector('.launcher-thread-empty')!.textContent = 'Loading conversation…';
+    this.host.querySelector('.launcher-thread-empty')!.textContent = '正在加载对话…';
     this.lastLoad = 0;
   }
   setVisible(value: boolean): void {
@@ -294,7 +294,7 @@ export class OverlayThreadView {
     });
     for (const [key,node] of this.turns) if (!keys.has(key)) { node.remove(); this.turns.delete(key); }
     this.host.querySelector<HTMLElement>('.launcher-thread-empty')!.hidden = messages.length > 0;
-    this.host.querySelector('.launcher-thread-empty')!.textContent = 'The agent is getting started…';
+    this.host.querySelector('.launcher-thread-empty')!.textContent = 'Agent 正在启动…';
     const status = this.host.querySelector<HTMLElement>('.launcher-thread-status')!;
     status.textContent = statusLabel(child?.status || thread.status); status.dataset.status = child?.status || thread.status; status.dataset.kind = this.task!.kind;
     if (follow) this.scroll.scrollTop = this.scroll.scrollHeight; else restore?.();
@@ -305,11 +305,11 @@ export class OverlayThreadView {
     if (turn.handoff) {
       if (!node.childElementCount) {
         const handoff = decodeHandoff(turn.handoff);
-        if (handoff) node.innerHTML = `<details class="launcher-thread-handoff"><summary>${providerLogo(handoff.fromProvider)}${icon('forward')}${providerLogo(handoff.toProvider)}<span>Conversation carried forward</span>${icon('down')}</summary><p>${escape(handoff.summary)}</p></details>`;
+        if (handoff) node.innerHTML = `<details class="launcher-thread-handoff"><summary>${providerLogo(handoff.fromProvider)}${icon('forward')}${providerLogo(handoff.toProvider)}<span>已接续对话</span>${icon('down')}</summary><p>${escape(handoff.summary)}</p></details>`;
       }
       return;
     }
-    if (!node.childElementCount) node.innerHTML = `<article class="launcher-thread-message launcher-thread-user"><header>You</header><div></div></article><div class="launcher-thread-coordination" hidden></div><details class="launcher-thread-activity"><summary></summary><div></div></details><article class="launcher-thread-message launcher-thread-response"><header></header><div></div></article><div class="launcher-thread-errors"></div>`;
+    if (!node.childElementCount) node.innerHTML = `<article class="launcher-thread-message launcher-thread-user"><header>你</header><div></div></article><div class="launcher-thread-coordination" hidden></div><details class="launcher-thread-activity"><summary></summary><div></div></details><article class="launcher-thread-message launcher-thread-response"><header></header><div></div></article><div class="launcher-thread-errors"></div>`;
     const user = node.querySelector<HTMLElement>('.launcher-thread-user')!; user.hidden = !turn.user;
     if (turn.user) { user.dataset.messageId = String(turn.user.id); streamMarkdown(user.querySelector('div')!,turn.user.content,this.scroll); this.paintActions(user, turn.user); }
     const coordination = node.querySelector<HTMLElement>('.launcher-thread-coordination')!;
@@ -360,7 +360,7 @@ export class OverlayThreadView {
     // Identical errors read once with their count (thread-errors.ts), one compact row each; notes follow as lines.
     const box = node.querySelector<HTMLElement>('.launcher-thread-errors')!;
     const groups = groupErrors(turn.errors.filter(message => !this.dismissedErrors.has(message.id)));
-    const all = groups.length > 1 ? '<div class="launcher-error-all"><button type="button" class="launcher-error-dismiss-all">Dismiss all</button></div>' : '';
+    const all = groups.length > 1 ? '<div class="launcher-error-all"><button type="button" class="launcher-error-dismiss-all">全部关闭</button></div>' : '';
     const build = (withOpen: boolean) => all + groups.map(group => errorRowHtml(group.content, group.count, group.ids as number[], withOpen && this.openErrors.has(String(group.ids[0])))).join('')
       + turn.notes.map(message => `<p class="launcher-thread-note">${escape(message.content)}</p>`).join('');
     // Compared with every detail closed and rewritten only when that changes, so an opened detail or a focused button
@@ -390,7 +390,7 @@ export class OverlayThreadView {
     (next ?? this.scroll).focus({ preventScroll: true });
     journal(sessionId, ids.filter(id => id > 0), true); // a quit before the delete lands replays it next launch
     this.undo = { ids, saved: ids.filter(id => id > 0), sessionId, generation: this.generation, timer: window.setTimeout(() => this.undoExpired(), UNDO_MS), first: firstKey };
-    this.undoText.textContent = rows.length === 1 ? 'Error dismissed' : `${rows.length} errors dismissed`;
+    this.undoText.textContent = rows.length === 1 ? '已关闭错误提示' : `已关闭 ${rows.length} 条错误提示`;
     this.undoBox.hidden = false;
   }
   /** The window ran out: held while the Undo line has focus or the pointer (WCAG 2.2.1), looked at again shortly. */
@@ -433,7 +433,7 @@ export class OverlayThreadView {
       for (const id of deleted) this.messages.delete(id);
       const left = pending.ids.filter(id => !deleted.has(id));
       if (pending.generation !== this.generation) { for (const id of left) this.dismissedErrors.delete(id); return; }
-      this.notice.textContent = `Couldn't dismiss the error. ${errorText(error)}`; this.notice.hidden = false;
+      this.notice.textContent = `无法关闭错误提示。${errorText(error)}`; this.notice.hidden = false;
       this.restore(left);
     }
   }

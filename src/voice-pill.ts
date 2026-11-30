@@ -50,7 +50,7 @@ function createPillElements() {
   const transcript = document.createElement('span'); transcript.className = 'voice-transcript'; transcript.hidden = true;
   details.append(label, context, transcript);
   const meter = document.createElement('meter'); meter.min = 0; meter.max = 1;
-  meter.setAttribute('aria-label', 'Microphone input level');
+  meter.setAttribute('aria-label', '麦克风输入音量');
   const clock = document.createElement('span'); clock.className = 'voice-clock';
   clock.setAttribute('role', 'timer'); clock.setAttribute('aria-live', 'off');
   const actions = document.createElement('span'); actions.className = 'voice-controls';

@@ -136,7 +136,7 @@ export function createFileExplorer(deps: Deps) {
     const name = path.split('/').pop() ?? '';
     const deleting = action === 'delete', renaming = action === 'rename';
     const title = deleting ? `Delete ${name}?` : renaming ? 'Rename' : action === 'new-folder' ? 'New folder' : 'New file';
-    const dialog = deps.modal(title, `<form class="explorer-form">${deleting ? `<p class="dialog-description">This permanently deletes ${escape(path)}${directory ? ' and all its contents' : ''}.</p>` : `<label class="field-label" for="explorer-name">Name</label><input id="explorer-name" name="name" value="${renaming ? escape(name) : ''}" required autocomplete="off" spellcheck="false" maxlength="255">`}<p role="alert" class="ds-danger" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button type="submit" class="primary-button${deleting ? ' danger' : ''}">${deleting ? 'Delete permanently' : renaming ? 'Rename' : 'Create'}</button></div></form>`);
+    const dialog = deps.modal(title, `<form class="explorer-form">${deleting ? `<p class="dialog-description">将永久删除 ${escape(path)}${directory ? ' and all its contents' : ''}。</p>` : `<label class="field-label" for="explorer-name">名称</label><input id="explorer-name" name="name" value="${renaming ? escape(name) : ''}" required autocomplete="off" spellcheck="false" maxlength="255">`}<p role="alert" class="ds-danger" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button${deleting ? ' danger' : ''}">${deleting ? 'Delete permanently' : renaming ? 'Rename' : 'Create'}</button></div></form>`);
     const form = dialog.querySelector<HTMLFormElement>('form')!;
     const input = form.querySelector<HTMLInputElement>('input');
     input?.select();
@@ -159,7 +159,7 @@ export function createFileExplorer(deps: Deps) {
           if (form.isConnected && dialog.open) deps.closeModal();
           await refresh();
           if (action === 'new-file') await deps.open(target, context);
-          deps.notify(deleting ? 'Deleted' : renaming ? 'Renamed' : 'Created');
+          deps.notify(deleting ? '已删除' : renaming ? '已重命名' : '已创建');
         } catch (error) {
           const alert = form.querySelector<HTMLElement>('[role="alert"]')!;
           alert.textContent = message(error); alert.hidden = false;
@@ -168,20 +168,20 @@ export function createFileExplorer(deps: Deps) {
     });
   }
   function menu(anchor: HTMLElement, context: Context, path: string, directory: boolean, point?: { x: number; y: number }): void {
-    deps.menu({ anchor, point, title: path.split('/').pop() || 'Project files', actions: true, items: [
-      { id: 'new-file', label: 'New File', icon: 'file' },
-      { id: 'new-folder', label: 'New Folder', icon: 'folder' },
-      ...(path ? [{ id: 'rename', label: 'Rename', icon: 'edit', separator: true }, { id: 'delete', label: 'Delete', icon: 'trash', danger: true }] : []),
-      { id: 'copy-path', label: 'Copy Path', icon: 'copy', separator: true },
+    deps.menu({ anchor, point, title: path.split('/').pop() || '项目文件', actions: true, items: [
+      { id: 'new-file', label: '新建文件', icon: 'file' },
+      { id: 'new-folder', label: '新建文件夹', icon: 'folder' },
+      ...(path ? [{ id: 'rename', label: '重命名', icon: 'edit', separator: true }, { id: 'delete', label: '删除', icon: 'trash', danger: true }] : []),
+      { id: 'copy-path', label: '复制路径', icon: 'copy', separator: true },
       // Revealing or opening in a default app happens on the PandaCode machine, never from a browser tab.
-      ...(webMode ? [] : [{ id: 'reveal', label: 'Reveal in OS', icon: 'folder' }]),
-      ...(!directory && !webMode ? [{ id: 'open-external', label: 'Open in Default App', icon: 'external' }] : []),
+      ...(webMode ? [] : [{ id: 'reveal', label: '在资源管理器中显示', icon: 'folder' }]),
+      ...(!directory && !webMode ? [{ id: 'open-external', label: '用默认应用打开', icon: 'external' }] : []),
     ], onSelect: async action => {
       if (['copy-path', 'reveal', 'open-external'].includes(action)) {
         if (action === 'open-external') { await deps.call('open_workspace_file', { ...context, path }); return; }
         const absolute = await deps.call<string>('manage_workspace_entry', { ...context, action: 'path', path });
         if (action === 'reveal') await deps.call('reveal_path', { path: absolute });
-        else { await navigator.clipboard.writeText(absolute); deps.notify('Path copied'); }
+        else { await navigator.clipboard.writeText(absolute); deps.notify('路径已复制'); }
       } else edit(context, action, path, directory);
     } });
   }

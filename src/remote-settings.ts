@@ -29,23 +29,23 @@ export function mountRemoteSettings(root: HTMLElement, host: RemoteHost): () => 
   /** The control whose action failed (a selector): the banner is drawn under its row and Dismiss returns focus to it. */
   const fail = (e: unknown, target = '') => { error = message(e); errorTarget = target; render(); };
   const attr = (name: string, value: string) => `[${name}="${value.replace(/["\\]/g, '\\$&')}"]`;
-  const failure = (title: string, detail: string) => `<div class="remote-load-error" role="alert">${icon('alert')}<span><strong>${escape(title)}</strong><small>${escape(detail)}</small></span><button type="button" class="secondary-button" data-retry>Retry</button></div>`;
+  const failure = (title: string, detail: string) => `<div class="remote-load-error" role="alert">${icon('alert')}<span><strong>${escape(title)}</strong><small>${escape(detail)}</small></span><button type="button" class="secondary-button" data-retry>重试</button></div>`;
   const grantOf = (id: string) => grants.find(grant => grant.deviceId === id);
 
   function deviceRow(device: RemoteDevice): string {
     const grant = device.current ? undefined : grantOf(device.id);
     const waiting = grant?.scope === 'pending' && grant.requested;
-    const revoke = device.current ? '' : `<button type="button" class="secondary-button" data-revoke="${escape(device.id)}" aria-label="Revoke ${escape(device.name)}">Revoke</button>`;
+    const revoke = device.current ? '' : `<button type="button" class="secondary-button" data-revoke="${escape(device.id)}" aria-label="撤销 ${escape(device.name)} 的权限">撤销</button>`;
     const access = !grant ? '' : waiting
-      ? `<select data-pick="${escape(device.id)}" aria-label="Approve ${escape(device.name)} as">${pickOptions(picks[device.id] ?? 'control')}</select><button type="button" class="primary-button" data-approve="${escape(device.id)}" aria-label="Approve ${escape(device.name)}">Approve</button><button type="button" class="secondary-button" data-block="${escape(device.id)}" aria-label="Block ${escape(device.name)}">Block</button>`
-      : `<select data-grant="${escape(device.id)}" aria-label="Access for ${escape(device.name)}">${scopeOptions(grant.scope, 'Not approved')}</select>`;
+      ? `<select data-pick="${escape(device.id)}" aria-label="为 ${escape(device.name)} 授予">${pickOptions(picks[device.id] ?? 'control')}</select><button type="button" class="primary-button" data-approve="${escape(device.id)}" aria-label="批准 ${escape(device.name)}">批准</button><button type="button" class="secondary-button" data-block="${escape(device.id)}" aria-label="阻止 ${escape(device.name)}">阻止</button>`
+      : `<select data-grant="${escape(device.id)}" aria-label="${escape(device.name)} 的访问权限">${scopeOptions(grant.scope, 'Not approved')}</select>`;
     const detail = waiting ? `${escape(device.platform)} · asks for access · key <code>${escape(groupFingerprint(device.fingerprint))}</code>` : `${escape(device.platform)} · ${device.host ? 'remote control on' : 'remote control off'} · key <code>${escape(device.fingerprint)}</code>`;
-    return `<div class="setting-row remote-device${waiting ? ' remote-pending' : ''}" data-device="${escape(device.id)}"><div><strong><span class="remote-dot" data-online="${device.online}" role="img" aria-label="${device.online ? 'Online' : 'Offline'}"></span>${escape(device.name)}${device.current ? ' <span class="remote-badge">This computer</span>' : ''}</strong><small>${detail}</small></div><span class="remote-device-actions">${access}${revoke}</span></div>`;
+    return `<div class="setting-row remote-device${waiting ? ' remote-pending' : ''}" data-device="${escape(device.id)}"><div><strong><span class="remote-dot" data-online="${device.online}" role="img" aria-label="${device.online ? 'Online' : 'Offline'}"></span>${escape(device.name)}${device.current ? ' <span class="remote-badge">此电脑</span>' : ''}</strong><small>${detail}</small></div><span class="remote-device-actions">${access}${revoke}</span></div>`;
   }
   function deviceList(): string {
     if (devicesError) return failure('Couldn’t load devices.', devicesError);
-    if (!devicesLoaded) return '<p class="dialog-loading" role="status">Loading devices…</p>';
-    if (!devices.length) return '<p class="remote-note">No devices yet.</p>';
+    if (!devicesLoaded) return '<p class="dialog-loading" role="status">正在加载设备…</p>';
+    if (!devices.length) return '<p class="remote-note">暂无设备。</p>';
     const waiting = (device: RemoteDevice) => { const grant = grantOf(device.id); return !device.current && grant?.scope === 'pending' && grant.requested; };
     return [...devices.filter(waiting), ...devices.filter(device => !waiting(device))].map(deviceRow).join('');
   }
@@ -53,31 +53,31 @@ export function mountRemoteSettings(root: HTMLElement, host: RemoteHost): () => 
   function pairRow(): string {
     const list = hosts();
     if (!pairTarget || !list.some(device => device.id === pairTarget)) pairTarget = list.find(device => device.online)?.id ?? list[0]?.id ?? '';
-    const select = `<select id="remote-pair-host" aria-label="Computer to pair with" ${list.length ? '' : 'disabled'}>${list.length ? list.map(device => `<option value="${escape(device.id)}"${device.id === pairTarget ? ' selected' : ''}>${escape(device.name)}</option>`).join('') : '<option>No computers with remote control on</option>'}</select>`;
-    return `<div class="setting-row"><div><strong>Pair with a code <span class="sr-only">${PAIR_TIP}</span></strong></div><span class="remote-device-actions">${select}<input type="text" id="remote-pair-input" class="remote-pair-input" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-label="Pairing code from the other computer" value="${escape(groupCode(pairInput))}"><button type="button" class="secondary-button" data-pair ${pairing || !list.length ? 'disabled' : ''}>Pair</button></span>${infoMark(PAIR_TIP, 'About pairing with a code')}</div>`;
+    const select = `<select id="remote-pair-host" aria-label="要配对的电脑" ${list.length ? '' : 'disabled'}>${list.length ? list.map(device => `<option value="${escape(device.id)}"${device.id === pairTarget ? ' selected' : ''}>${escape(device.name)}</option>`).join('') : '<option>没有启用远程控制的电脑</option>'}</select>`;
+    return `<div class="setting-row"><div><strong>使用配对码 <span class="sr-only">${PAIR_TIP}</span></strong></div><span class="remote-device-actions">${select}<input type="text" id="remote-pair-input" class="remote-pair-input" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-label="另一台电脑的配对码" value="${escape(groupCode(pairInput))}"><button type="button" class="secondary-button" data-pair ${pairing || !list.length ? 'disabled' : ''}>配对</button></span>${infoMark(PAIR_TIP, 'About pairing with a code')}</div>`;
   }
   function codeRow(): string {
-    const shown = pairCode ? `<div class="remote-code"><div class="remote-code-row"><output class="remote-user-code" aria-label="Pairing code">${escape(groupCode(pairCode.code))}</output><button type="button" class="secondary-button" data-code-cancel>Cancel</button></div><p class="remote-note" role="status">Gives ${SCOPE_LABELS[pairCode.scope].toLowerCase()} once. Expires at ${new Date(pairCode.expiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p></div>` : '';
-    return `<div class="setting-row"><div><strong>Pairing code <span class="sr-only">${CODE_TIP}</span></strong></div><span class="remote-device-actions"><select id="remote-code-scope" aria-label="Access the pairing code gives">${pickOptions(codeScope)}</select><button type="button" class="secondary-button" data-code-new>Show pairing code</button></span>${infoMark(CODE_TIP, 'About pairing codes')}</div>${shown}`;
+    const shown = pairCode ? `<div class="remote-code"><div class="remote-code-row"><output class="remote-user-code" aria-label="配对码">${escape(groupCode(pairCode.code))}</output><button type="button" class="secondary-button" data-code-cancel>取消</button></div><p class="remote-note" role="status">一次性授予${SCOPE_LABELS[pairCode.scope].toLowerCase()}，在 ${new Date(pairCode.expiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} 过期。</p></div>` : '';
+    return `<div class="setting-row"><div><strong>配对码 <span class="sr-only">${CODE_TIP}</span></strong></div><span class="remote-device-actions"><select id="remote-code-scope" aria-label="配对码授予的权限">${pickOptions(codeScope)}</select><button type="button" class="secondary-button" data-code-new>显示配对码</button></span>${infoMark(CODE_TIP, 'About pairing codes')}</div>${shown}`;
   }
   function body(): string {
     if (!status) {
       if (statusError) return failure('Couldn’t load remote access.', statusError);
-      if (loading) return '<p class="dialog-loading" role="status">Loading…</p>';
+      if (loading) return '<p class="dialog-loading" role="status">加载中…</p>';
     }
     if (!status) return failure('Couldn’t load remote access.', 'Try again.');
-    if (!status.configured) return '<p class="remote-note" role="status">Remote access is not configured in this build.</p>';
+    if (!status.configured) return '<p class="remote-note" role="status">此版本未配置远程访问。</p>';
     if (!status.signedIn) {
-      const flow = code ? `<div class="remote-code"><p>Enter this code at <strong>${escape(code.verificationUri)}</strong>:</p><div class="remote-code-row"><output class="remote-user-code" aria-label="Device code">${escape(code.userCode)}</output><button type="button" class="secondary-button" data-copy>${icon('copy')}Copy code</button></div><p class="remote-note" role="status">Waiting for you to approve in the browser… The code expires at ${new Date(expires).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p><button type="button" class="secondary-button" data-cancel>Cancel</button></div>` : '';
-      return `<div class="setting-row"><div><strong>PandaCode Connect ${infoMark('Sign in with GitHub to reach your other computers. Task content is end-to-end encrypted; the relay sees only ciphertext.', 'About PandaCode Connect')}<span class="sr-only">Sign in with GitHub to reach your other computers. Task content is end-to-end encrypted; the relay sees only ciphertext.</span></strong></div><button type="button" class="secondary-button" data-sign-in ${signingIn ? 'disabled' : ''}>${icon('github')}Sign in with GitHub</button></div>${flow}`;
+      const flow = code ? `<div class="remote-code"><p>请前往以下页面输入验证码： <strong>${escape(code.verificationUri)}</strong>:</p><div class="remote-code-row"><output class="remote-user-code" aria-label="设备验证码">${escape(code.userCode)}</output><button type="button" class="secondary-button" data-copy>${icon('copy')}复制验证码</button></div><p class="remote-note" role="status">正在等待浏览器中的批准。验证码在 ${new Date(expires).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} 过期。</p><button type="button" class="secondary-button" data-cancel>取消</button></div>` : '';
+      return `<div class="setting-row"><div><strong>PandaCode Connect ${infoMark('Sign in with GitHub to reach your other computers. Task content is end-to-end encrypted; the relay sees only ciphertext.', 'About PandaCode Connect')}<span class="sr-only">登录 GitHub 以访问其他电脑。任务内容端到端加密，中继只接收密文。</span></strong></div><button type="button" class="secondary-button" data-sign-in ${signingIn ? 'disabled' : ''}>${icon('github')}使用 GitHub 登录</button></div>${flow}`;
     }
-    return `<div class="setting-row"><div><strong>${escape(status.account?.login ?? 'Signed in')}</strong><small>Signed in with GitHub · <span class="${status.connected ? 'ds-success' : 'ds-warn'}">${status.connected ? 'connected' : 'connecting…'}</span></small></div><button type="button" class="secondary-button" data-sign-out>Sign out</button></div>
-      <div class="setting-row"><div><strong>Allow remote control of this computer <span class="sr-only">${ALLOW_TIP}</span></strong></div><input type="checkbox" class="settings-switch" id="remote-host" aria-label="Allow remote control of this computer" ${status.hostEnabled ? 'checked' : ''}>${infoMark(ALLOW_TIP, 'About remote control')}</div>
-      <div class="setting-row"><div><strong>Notify my phone <span class="sr-only">${NOTIFY_TIP}</span></strong></div><input type="checkbox" class="settings-switch" id="remote-notify" aria-label="Notify my phone" ${status.notifyEnabled ? 'checked' : ''}>${infoMark(NOTIFY_TIP, 'About phone notifications')}</div>
-      <div class="setting-row"><div><strong>Full access for remote tasks <span class="sr-only">${FULL_TIP}</span></strong></div><input type="checkbox" class="settings-switch" id="remote-full-access" aria-label="Full access for remote tasks" ${status.remoteFullAccess ? 'checked' : ''}>${infoMark(FULL_TIP, 'About full access for remote tasks')}</div>
-      <div class="setting-row"><div><strong>This computer’s key ${infoMark(KEY_TIP, 'About this computer’s key')}<span class="sr-only">${KEY_TIP}</span></strong><small><code class="remote-key">${escape(groupFingerprint(status.device.fingerprint))}</code></small></div></div>
+    return `<div class="setting-row"><div><strong>${escape(status.account?.login ?? 'Signed in')}</strong><small>已登录 GitHub · <span class="${status.connected ? 'ds-success' : 'ds-warn'}">${status.connected ? 'connected' : 'connecting…'}</span></small></div><button type="button" class="secondary-button" data-sign-out>退出登录</button></div>
+      <div class="setting-row"><div><strong>允许远程控制此电脑 <span class="sr-only">${ALLOW_TIP}</span></strong></div><input type="checkbox" class="settings-switch" id="remote-host" aria-label="允许远程控制此电脑" ${status.hostEnabled ? 'checked' : ''}>${infoMark(ALLOW_TIP, 'About remote control')}</div>
+      <div class="setting-row"><div><strong>通知我的手机 <span class="sr-only">${NOTIFY_TIP}</span></strong></div><input type="checkbox" class="settings-switch" id="remote-notify" aria-label="通知我的手机" ${status.notifyEnabled ? 'checked' : ''}>${infoMark(NOTIFY_TIP, 'About phone notifications')}</div>
+      <div class="setting-row"><div><strong>为远程任务授予完全访问 <span class="sr-only">${FULL_TIP}</span></strong></div><input type="checkbox" class="settings-switch" id="remote-full-access" aria-label="为远程任务授予完全访问" ${status.remoteFullAccess ? 'checked' : ''}>${infoMark(FULL_TIP, 'About full access for remote tasks')}</div>
+      <div class="setting-row"><div><strong>此电脑的密钥 ${infoMark(KEY_TIP, 'About this computer’s key')}<span class="sr-only">${KEY_TIP}</span></strong><small><code class="remote-key">${escape(groupFingerprint(status.device.fingerprint))}</code></small></div></div>
       ${status.hostEnabled ? codeRow() : ''}${pairRow()}
-      <h3 class="settings-heading">Devices ${infoMark(SCOPE_HELP, 'About device access')}</h3>${grantsError ? `<p class="remote-note" role="status">Access levels could not be loaded: ${escape(grantsError)}</p>` : ''}<div class="settings-group remote-devices">${deviceList()}</div>`;
+      <h3 class="settings-heading">设备 ${infoMark(SCOPE_HELP, 'About device access')}</h3>${grantsError ? `<p class="remote-note" role="status">无法加载访问权限：${escape(grantsError)}</p>` : ''}<div class="settings-group remote-devices">${deviceList()}</div>`;
   }
   function render(): void {
     if (disposed) return;
@@ -86,7 +86,7 @@ export function mountRemoteSettings(root: HTMLElement, host: RemoteHost): () => 
     main.innerHTML = `<div class="settings-group remote-settings">${body()}</div>`;
     if (error) {
       const holder = document.createElement('div');
-      holder.innerHTML = `<div class="message-error error-row remote-error-row"><div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary remote-error" role="alert">${escape(error)}</span><button type="button" class="error-row-button error-row-dismiss" data-dismiss-error aria-label="Dismiss error">${icon('close')}</button></div></div>`;
+      holder.innerHTML = `<div class="message-error error-row remote-error-row"><div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary remote-error" role="alert">${escape(error)}</span><button type="button" class="error-row-button error-row-dismiss" data-dismiss-error aria-label="关闭错误提示">${icon('close')}</button></div></div>`;
       const anchor = errorTarget ? main.querySelector(errorTarget)?.closest('.setting-row') : null;
       if (anchor) anchor.after(holder.firstElementChild!); else main.append(holder.firstElementChild!);
     }
@@ -190,7 +190,7 @@ export function mountRemoteSettings(root: HTMLElement, host: RemoteHost): () => 
     host.listen('remote://pair-code-used', () => { if (pairCode) { host.notify('Pairing code used'); showCode(undefined); } }),
   ];
   // The orchestration section keeps its own state, so it lives beside the redrawn body.
-  root.innerHTML = `<div class="remote-main"></div><div class="remote-orchestration"></div><details class="settings-fold remote-diagnostics-section" hidden><summary><h3>Diagnostics</h3>${icon('chevron')}</summary><div class="remote-diagnostics-body"></div></details>`;
+  root.innerHTML = `<div class="remote-main"></div><div class="remote-orchestration"></div><details class="settings-fold remote-diagnostics-section" hidden><summary><h3>诊断</h3>${icon('chevron')}</summary><div class="remote-diagnostics-body"></div></details>`;
   const main = root.querySelector<HTMLElement>('.remote-main')!, orchestration = root.querySelector<HTMLElement>('.remote-orchestration')!;
   let unmountOrchestration: (() => void) | undefined;
   const section = root.querySelector<HTMLElement>('.remote-diagnostics-section')!;
@@ -199,7 +199,7 @@ export function mountRemoteSettings(root: HTMLElement, host: RemoteHost): () => 
     if (disposed || typeof mount !== 'function') return;
     mount(section.querySelector<HTMLElement>('.remote-diagnostics-body')!);
     // Its actions read as one card row: a title on the left, the buttons trailing.
-    section.querySelector('.diag-actions')?.insertAdjacentHTML('afterbegin', '<span class="diag-actions-text"><strong>Relay connection</strong><small>Check, reconnect or copy a report</small></span>');
+    section.querySelector('.diag-actions')?.insertAdjacentHTML('afterbegin', '<span class="diag-actions-text"><strong>中继连接</strong><small>检查连接、重连或复制报告</small></span>');
     section.hidden = false;
   }).catch(() => undefined);
   void load();

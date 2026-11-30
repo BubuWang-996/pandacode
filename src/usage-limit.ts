@@ -27,7 +27,7 @@ export function limitBanner(task: Session, now = Date.now(), alternatives: { id:
   const passed = task.limitedUntil != null && task.limitedUntil <= now;
   const status = passed ? 'The usage limit has reset' : `Usage limit reached · ${resetLabel(task.limitedUntil, now)}`;
   const toggle = task.limitedUntil && !passed && !held
-    ? `<label class="limit-resume"><input type="checkbox" class="limit-resume-switch" ${task.resumeAtReset ? 'checked' : ''}><span>Resume at reset</span></label>` : '';
-  return `<section class="limit-banner" aria-label="Usage limit" data-passed="${passed}">${icon('alert')}<span class="limit-status" role="status">${escape(status)}</span>${toggle}
-    <button type="button" class="limit-continue" data-action="limit-continue">Continue now</button>${passed ? '' : alternatives.map(c => `<button type="button" class="limit-continue" data-action="limit-switch" data-connection="${escape(c.id)}">Continue on ${escape(c.name)}</button>`).join('')}<button type="button" class="icon-button" data-action="limit-dismiss" aria-label="Dismiss usage limit" title="Dismiss">${icon('close')}</button></section>`;
+    ? `<label class="limit-resume"><input type="checkbox" class="limit-resume-switch" ${task.resumeAtReset ? 'checked' : ''}><span>重置用量后恢复</span></label>` : '';
+  return `<section class="limit-banner" aria-label="用量上限" data-passed="${passed}">${icon('alert')}<span class="limit-status" role="status">${escape(status)}</span>${toggle}
+    <button type="button" class="limit-continue" data-action="limit-continue">现在继续</button>${passed ? '' : alternatives.map(c => `<button type="button" class="limit-continue" data-action="limit-switch" data-connection="${escape(c.id)}">在 ${escape(c.name)} 上继续</button>`).join('')}<button type="button" class="icon-button" data-action="limit-dismiss" aria-label="关闭用量上限提示" title="关闭提示">${icon('close')}</button></section>`;
 }

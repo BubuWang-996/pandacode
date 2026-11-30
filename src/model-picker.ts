@@ -74,7 +74,7 @@ export function openModelPicker(options: ModelPickerOptions) {
   panel.className = 'model-menu floating-menu';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Harness and model');
-  panel.innerHTML = `<div class="model-menu-search">${icon('search')}<input type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="${uid}-list" aria-label="Search harnesses and models" autocomplete="off" spellcheck="false" maxlength="200"></div><div class="model-menu-body"><div class="model-menu-rail" role="tablist" aria-orientation="vertical" aria-label="Harnesses"></div><div class="model-menu-list" id="${uid}-list" role="listbox" aria-label="Models"></div></div><p class="model-menu-error" role="alert" hidden></p><div class="model-menu-settings" hidden></div><p class="model-menu-pending" role="status" hidden>Applying…</p>`;
+  panel.innerHTML = `<div class="model-menu-search">${icon('search')}<input type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="${uid}-list" aria-label="搜索 CLI 和模型" autocomplete="off" spellcheck="false" maxlength="200"></div><div class="model-menu-body"><div class="model-menu-rail" role="tablist" aria-orientation="vertical" aria-label="Agent CLI"></div><div class="model-menu-list" id="${uid}-list" role="listbox" aria-label="模型"></div></div><p class="model-menu-error" role="alert" hidden></p><div class="model-menu-settings" hidden></div><p class="model-menu-pending" role="status" hidden>正在应用…</p>`;
   const search = panel.querySelector<HTMLInputElement>('input')!;
   const rail = panel.querySelector<HTMLElement>('.model-menu-rail')!;
   const list = panel.querySelector<HTMLElement>('.model-menu-list')!;
@@ -252,14 +252,14 @@ export function openModelPicker(options: ModelPickerOptions) {
       hits.set(group.key, group.models.filter(model => groupMatches || includes([model.id, model.name, group.endpoints.get(model.id) ?? ''], normalized)).map(model => ({ group, model })));
     }
     // While the harness list loads there is nothing to count yet ("Search 0 models, 0 harnesses…").
-    search.placeholder = providersStatus === PROVIDERS_LOADING ? 'Loading models…' : `Search ${all.reduce((count, group) => count + group.models.length, 0)} models, ${all.length} harnesses…`;
+    search.placeholder = providersStatus === PROVIDERS_LOADING ? '正在加载模型…' : `搜索 ${all.reduce((count, group) => count + group.models.length, 0)} 个模型和 ${all.length} 个 CLI…`;
 
     // Rail: a tab per view; while searching it is a hit map.
     const inUse = (key: string) => !teamSelected && key === `h:${current.provider}`;
     let railHtml = '';
     if (recent.length) railHtml += railItem('recent', icon('undo'), 'Recent', '', query ? ' is-dim' : '', !query && view === 'recent');
     if (teams.length) railHtml += railItem('teams', icon('team'), 'Teams', String(query ? matchedTeams.length || '' : teams.length), `${teamSelected ? ' has-current' : ''}${query && !matchedTeams.length ? ' is-dim' : ''}`, !query && view === 'teams', `Teams, ${teams.length}`);
-    if (all.length) railHtml += '<div class="model-menu-rail-heading" role="presentation">Harnesses</div>';
+    if (all.length) railHtml += '<div class="model-menu-rail-heading" role="presentation">Agent CLI</div>';
     railHtml += all.map(group => {
       const count = query ? hits.get(group.key)!.length : 0;
       const classes = `${inUse(group.key) ? ' has-current' : ''}${group.locked || group.unavailable || (query && !count) ? ' is-dim' : ''}`;
@@ -281,7 +281,7 @@ export function openModelPicker(options: ModelPickerOptions) {
       markup += matchedTeams.map(teamRow).join('');
       const rows = all.flatMap(group => hits.get(group.key)!);
       total += rows.length;
-      if (!total) markup += '<p class="model-menu-empty">No matching models.</p>';
+      if (!total) markup += '<p class="model-menu-empty">没有匹配的模型。</p>';
       markup += rows.map(row => modelRow(row, true, query)).join('');
       // One custom ID row: the viewed harness, else the current one, unless the query names a harness or an existing model.
       const takesCustom = (group?: Group): group is Group => Boolean(group) && !advertisedModelsOnly(group!.provider.id) && !group!.locked && !group!.unavailable && !group!.models.some(model => [model.id, model.name].some(value => value.toLowerCase() === normalized));
@@ -293,18 +293,18 @@ export function openModelPicker(options: ModelPickerOptions) {
       markup = heading(icon('undo'), 'Recent') + recent.map(row => modelRow(row, true, '')).join('');
     } else if (view === 'teams') {
       total = teams.length;
-      markup = heading(icon('team'), 'Agent teams', '<span>Lead and workers</span>') + teams.map(teamRow).join('');
+      markup = heading(icon('team'), 'Agent teams', '<span>负责人和成员</span>') + teams.map(teamRow).join('');
     } else {
       const group = all.find(group => group.key === view);
       if (group) {
         const visible = shortList(group.provider.id, group.models);
         total = visible.length;
-        const status = group.locked ? '<span>New task required</span>' : group.failure ? `<span data-tip="${escape(group.failure)}">Unavailable</span>` : group.unavailable ? '<span>Unavailable</span>' : `<span data-catalog-loading="${group.provider.id}" hidden>Loading…</span>`;
+        const status = group.locked ? '<span>需要新建任务</span>' : group.failure ? `<span data-tip="${escape(group.failure)}">不可用</span>` : group.unavailable ? '<span>不可用</span>' : `<span data-catalog-loading="${group.provider.id}" hidden>加载中…</span>`;
         markup = heading(providerLogo(group.provider.id), group.name, status) + visible.map(model => modelRow({ group, model }, false, '')).join('');
       }
     }
     if (providersStatus && (query ? !total : view !== 'teams')) markup = `<button type="button" role="option" tabindex="-1" class="model-menu-option" data-available="false" disabled>${icon('monitor')}<span class="model-menu-name">${escape(providersStatus)}</span></button>`;
-    else if (!total) markup = '<p class="model-menu-empty">No matching models.</p>';
+    else if (!total) markup = '<p class="model-menu-empty">没有匹配的模型。</p>';
     // Loading and saving are in-place updates: retain rows and scroll position.
     const changed = markup !== listMarkup;
     if (changed) { list.innerHTML = markup; listMarkup = markup; }
@@ -397,7 +397,7 @@ export function openModelPicker(options: ModelPickerOptions) {
       speed: [{ id: '', name: 'Standard', description: "The model's standard speed." }, ...withSaved(tiers, chosenOf('speed'))],
     };
     const markup = teamSelected
-      ? '<div class="model-menu-effort-row"><span class="model-menu-effort-label">Effort</span><span class="model-menu-effort-note">Set per worker</span></div>'
+      ? '<div class="model-menu-effort-row"><span class="model-menu-effort-label">推理强度</span><span class="model-menu-effort-note">按成员设置</span></div>'
       : canSetEffort || canSetSpeed ? `${canSetEffort ? segmentRow('effort', 'Effort', choices.effort, model.defaultReasoningEffort) : ''}${canSetSpeed ? segmentRow('speed', 'Speed', choices.speed) : ''}<p class="model-menu-effort-hint"></p>` : '';
     const focusedRadio = markup !== settingsKey && settings.contains(document.activeElement)
       ? radioChoice(document.activeElement as HTMLElement) : undefined;
@@ -447,7 +447,7 @@ export function openModelPicker(options: ModelPickerOptions) {
     const supported = (kind === 'effort' ? model?.reasoningEfforts : model?.speedTiers) ?? [];
     if (id !== null && !supported.some(choice => choice.id === id)) {
       if (id === saved(kind)) return;
-      error.textContent = kind === 'effort' ? 'This reasoning effort is no longer available. Choose another level.' : 'This speed is no longer available. Choose another speed.';
+      error.textContent = kind === 'effort' ? '此推理强度不可用，请选择其他级别。' : '此速度不可用，请选择其他速度。';
       error.hidden = false;
       renderSettings();
       return;

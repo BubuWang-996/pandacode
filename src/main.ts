@@ -184,8 +184,8 @@ const INSPECTOR_AVAILABLE = INSPECTOR_VIEWS.filter(view => view !== 'vm' || isMa
 let inspectorTabs = loadTabs(localStorage, INSPECTOR_AVAILABLE);
 /** Inspector tabs only. Open files live in the floating editor, not in this strip. */
 type PanelView = InspectorView;
-const INSPECTOR_TITLES: Record<InspectorView, string> = { files: 'Files', search: 'Search', changes: 'Changes', browser: 'Browser', pull: 'Pull request', simulator: 'Simulators', vm: 'Virtual machines', design: 'Design', btw: 'By the way' };
-const INSPECTOR_TIPS: Partial<Record<InspectorView, string>> = { simulator: 'iOS & Android simulators', design: 'Design canvas', btw: 'By the way: a side thread' };
+const INSPECTOR_TITLES: Record<InspectorView, string> = { files: '文件', search: '搜索', changes: '更改', browser: '浏览器', pull: 'PR', simulator: '模拟器', vm: '虚拟机', design: '设计', btw: '旁支对话' };
+const INSPECTOR_TIPS: Partial<Record<InspectorView, string>> = { simulator: 'iOS 和 Android 模拟器', design: '设计画布', btw: '旁支对话' };
 const INSPECTOR_ICONS: Record<InspectorView, string> = { files: 'file', search: 'search', changes: 'branch', browser: 'globe', pull: 'pull', simulator: 'phone', vm: 'monitor', design: 'sketch', btw: 'chat' };
 /** Tab buttons keep the actions the old icon bar used, so every handler and shortcut still applies. */
 const INSPECTOR_ACTIONS: Record<InspectorView, string> = { files: 'tab-files', search: 'tab-search', changes: 'tab-changes', browser: 'browser', pull: 'tab-pull', simulator: 'tab-simulator', vm: 'tab-vm', design: 'tab-design', btw: 'tab-btw' };
@@ -431,7 +431,7 @@ async function showArchitectSetup(anchor: HTMLElement): Promise<void> {
           await reloadSessions();
           if (task.id === state.sessionId) {
             renderComposer();
-            notify(teams.get(task.id)?.pendingSetup ? 'Team switch queued for the next architect turn. Existing workers keep their models.' : config ? 'Team setup saved for this and new tasks.' : 'New tasks will use a single agent. Saved profiles are kept.');
+            notify(teams.get(task.id)?.pendingSetup ? '团队将在架构师下一轮切换。现有成员继续使用当前模型。' : config ? '团队设置已保存，适用于当前和新建任务。' : '新建任务将使用单个 Agent，已保存的团队配置会保留。');
           }
         } finally { configuringSessions.delete(task.id); }
       }),
@@ -445,18 +445,18 @@ const routeIcon = (path: string) => `<svg class="icon" viewBox="0 0 24 24" fill=
 /** The kinds are one global setting: every automatic team follows it, and new tasks start with it. */
 const TEAM_KINDS_HINT = 'Worker models for every team · remembered', TEAM_KINDS_OFF_HINT = 'Worker models for every team · turns routing on';
 const TEAM_KINDS: { id: RoutingMode; label: string; description: string; leading: string }[] = [
-  { id: 'cheapest', label: 'Cheap team', description: 'Cheapest model likely to pass', leading: routeIcon('<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.2"/>') },
-  { id: 'balanced', label: 'Balanced team', description: 'Best value for the cost', leading: routeIcon('<path d="M12 4v16M7 20h10M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z"/>') },
-  { id: 'quality', label: 'Best team', description: 'Strongest model for each worker', leading: icon('spark') },
+  { id: 'cheapest', label: '省成本团队', description: '优先选择成本最低的可用模型', leading: routeIcon('<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.2"/>') },
+  { id: 'balanced', label: '均衡团队', description: '兼顾质量和成本', leading: routeIcon('<path d="M12 4v16M7 20h10M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z"/>') },
+  { id: 'quality', label: '高质量团队', description: '为每位成员选择最强模型', leading: icon('spark') },
 ];
 /** The task's team as the Team button names it: off, a named agent team, a routed kind, or a team whose lead picks models. */
 function teamState(s: Session): { id: string; label: string } {
   const team = teams.get(s.id);
-  if (!team) return { id: 'off', label: 'Team' };
-  if (team.config.rosterOnly) return { id: 'named', label: team.config.name?.trim() || 'Team' };
-  if (!team.config.auto) return { id: 'classic', label: 'Team' };
+  if (!team) return { id: 'off', label: '团队' };
+  if (team.config.rosterOnly) return { id: 'named', label: team.config.name?.trim() || '团队' };
+  if (!team.config.auto) return { id: 'classic', label: '团队' };
   const kind = routing?.enabled ? TEAM_KINDS.find(k => k.id === routing?.mode) : undefined;
-  return kind ?? { id: 'lead', label: 'Team' };
+  return kind ?? { id: 'lead', label: '团队' };
 }
 const teamButtonHtml = (s: Session) => `${teamToggles.has(s.id) ? '<span class="support-spinner" aria-hidden="true"></span>' : icon('team')}<span class="sr-only">${escape(teamState(s).label)}</span>${icon('down')}`;
 /** The Team button's tooltip leads with its state, since the button is only an icon. */
@@ -474,7 +474,7 @@ function teamButton(s: Session): string {
   const on = Boolean(teams.get(s.id)), busy = teamToggles.has(s.id);
   const menu = `<button type="button" id="team-trigger" class="composer-team-button" data-action="team-menu" aria-description="${escape(teamTip(s))}" data-tip="${escape(teamTip(s))}" aria-label="${escape(teamName(s))}" aria-haspopup="dialog" aria-expanded="false" aria-busy="${busy}" ${on ? 'data-on' : ''}>${teamButtonHtml(s)}</button>`;
   return menu + (classicTeamSetup()
-    ? `<button type="button" id="architect-setup-trigger" class="composer-team-button" data-action="architect-setup" aria-label="Architect & workers" aria-description="${on ? 'On' : 'Off'}" aria-pressed="${on}" aria-busy="${busy}" ${busy ? 'disabled' : ''} data-tip="Architect & workers: ${on ? 'on' : 'off'}">${icon('team')}<span class="sr-only">Team</span></button>`
+    ? `<button type="button" id="architect-setup-trigger" class="composer-team-button" data-action="architect-setup" aria-label="架构师与成员" aria-description="${on ? 'On' : 'Off'}" aria-pressed="${on}" aria-busy="${busy}" ${busy ? 'disabled' : ''} data-tip="Architect & workers: ${on ? 'on' : 'off'}">${icon('team')}<span class="sr-only">团队</span></button>`
     : '');
 }
 /** Panda Router's global mode, cached for the Team button and menu; Settings announces every status it shows. */
@@ -503,7 +503,7 @@ function syncTeamButton(): void {
   const classic = document.querySelector<HTMLButtonElement>('#architect-setup-trigger');
   if (classic) {
     const on = Boolean(team);
-    classic.setAttribute('aria-description', on ? 'On' : 'Off');
+    classic.setAttribute('aria-description', on ? '开启' : '关闭');
     classic.setAttribute('aria-pressed', String(on));
     if (pendingMenuOpen?.anchor !== classic) classic.setAttribute('aria-busy', String(toggling));
     classic.disabled = toggling;
@@ -592,16 +592,16 @@ async function showTeamMenu(anchor: HTMLElement): Promise<void> {
   // A kind replaces a named agent team, and turns routing on when it is off (or its status is unknown).
   const note = current === 'named' ? `Replaces ${label}` : '';
   const items = [
-    { id: 'off', label: 'No team', description: 'A single agent', leading: icon('bot') },
-    ...(current === 'named' && !selectedProfile ? [{ id: 'named', label, description: 'Agent team', leading: toned(icon('team'), 'team') }] : []),
-    ...(!routed || current === 'lead' ? [{ id: 'lead', label: 'Team', description: 'The lead picks models', leading: toned(icon('team'), 'team') }] : []),
+    { id: 'off', label: '不使用团队', description: '单个 Agent', leading: icon('bot') },
+    ...(current === 'named' && !selectedProfile ? [{ id: 'named', label, description: 'Agent 团队', leading: toned(icon('team'), 'team') }] : []),
+    ...(!routed || current === 'lead' ? [{ id: 'lead', label: '团队', description: '由负责人选择模型', leading: toned(icon('team'), 'team') }] : []),
     ...TEAM_KINDS.map((k, index) => ({ id: k.id, label: k.label, description: note || k.description, leading: toned(k.leading, 'team'), heading: index ? undefined : routed ? TEAM_KINDS_HINT : TEAM_KINDS_OFF_HINT })),
-    ...(classicTeamSetup() ? [{ id: 'setup', label: 'Architect & workers…', leading: icon('team'), separator: true }] : []),
-    ...profiles.map((profile, index) => ({ id: `profile:${profile.id}`, label: profile.name, description: profile.setup.config.rosterOnly ? 'Agent team' : pickerTeamDetail(profile), leading: toned(icon('team'), 'team'), heading: index ? undefined : 'Saved teams' })),
+    ...(classicTeamSetup() ? [{ id: 'setup', label: '架构师与成员…', leading: icon('team'), separator: true }] : []),
+    ...profiles.map((profile, index) => ({ id: `profile:${profile.id}`, label: profile.name, description: profile.setup.config.rosterOnly ? 'Agent 团队' : pickerTeamDetail(profile), leading: toned(icon('team'), 'team'), heading: index ? undefined : 'Saved teams' })),
   ].map(item => ({ ...item, selected: item.id === selected }));
   // A team turned on here redraws the composer once the menu closes, so a routing error can still show in it.
   let turnedOn = false, openSetup = false;
-  await showChoices(live, { title: 'Team', width: 320, items, searchPlaceholder: items.length > 100 ? 'Find a team…' : undefined, afterClose: () => {
+  await showChoices(live, { title: '团队', width: 320, items, searchPlaceholder: items.length > 100 ? 'Find a team…' : undefined, afterClose: () => {
     if (!canChange()) return;
     if (openSetup) { const trigger = liveAnchor(live); if (trigger) run(showArchitectSetup(trigger)); }
     if (turnedOn) { renderComposer(); renderHeader(); }
@@ -666,7 +666,7 @@ async function setTeam(task: Session, on: boolean, render = true): Promise<boole
         if (outcome === 'missing' && on) {
           const live = state.sessions.find(s => s.id === task.id) ?? task;
           if (live.id === state.sessionId) showMissingHarness(live);
-          notify('Open Settings to check your installed agents.');
+          notify('请打开设置，查看已安装的 Agent。');
           return false;
         }
         if (outcome !== 'ok') break;
@@ -703,24 +703,24 @@ const SORT_ICON = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="cur
 restoreSolidSurfaces();
 const $app = document.querySelector<HTMLDivElement>('#app')!;
 $app.innerHTML = `<div class="workspace" data-tauri-drag-region>
-  <aside id="workspace-sidebar" class="sidebar" aria-label="Projects and tasks">
-    <div class="brand" data-tauri-drag-region><button type="button" class="brand-name" aria-label="Replay PandaCode animation" data-tauri-drag-region="false">PandaCode</button>${button('view-menu', 'Workspace view: Conversation', 'thread', 'view-menu', 'id="view-menu" aria-haspopup="menu" aria-expanded="false"')}</div>
+  <aside id="workspace-sidebar" class="sidebar" aria-label="项目和任务">
+    <div class="brand" data-tauri-drag-region><button type="button" class="brand-name" aria-label="重播 PandaCode 动画" data-tauri-drag-region="false">PandaCode</button>${button('view-menu', '工作区视图：对话', 'thread', 'view-menu', 'id="view-menu" aria-haspopup="menu" aria-expanded="false"')}</div>
     <div id="sidebar-update-banner" class="sidebar-update-banner" role="status" hidden></div>
-    <div class="sidebar-actions"><button class="new-task-button" data-action="new-task">${icon('plus')}<span>New task</span><kbd>${shortcut('N')}</kbd></button><button class="new-chat-button" data-action="new-chat" title="New chat (no project)">${icon('chat')}<span>New chat</span></button><button class="search-trigger" data-action="search">${icon('search')}<span>Search</span><kbd>${shortcut('K')}</kbd></button></div>
-    <div class="sidebar-projects"><button id="project-filter" class="project-filter" data-action="filter-projects" aria-label="Filter projects" aria-haspopup="dialog" aria-expanded="false"><span data-filter-label>All projects</span>${icon('down')}</button><button id="sidebar-sort" class="icon-button sidebar-sort" data-action="sidebar-sort" aria-label="Sort and view" title="Sort and view" aria-haspopup="menu" aria-expanded="false">${SORT_ICON}</button>${button('import-conversations', 'Import conversations', 'download', 'import-trigger')}${button('add-project', 'Open project', 'plus')}</div>
-    <div class="sidebar-search">${icon('search')}<input id="sidebar-filter" type="search" aria-label="Filter tasks" placeholder="Filter tasks" autocomplete="off" spellcheck="false" maxlength="200" aria-keyshortcuts="/"><button type="button" class="sidebar-search-clear" data-action="clear-sidebar-filter" tabindex="-1" aria-label="Clear filter" title="Clear filter">${icon('close')}</button></div>
+    <div class="sidebar-actions"><button class="new-task-button" data-action="new-task">${icon('plus')}<span>新建任务</span><kbd>${shortcut('N')}</kbd></button><button class="new-chat-button" data-action="new-chat" title="新建独立聊天">${icon('chat')}<span>新建聊天</span></button><button class="search-trigger" data-action="search">${icon('search')}<span>搜索</span><kbd>${shortcut('K')}</kbd></button></div>
+    <div class="sidebar-projects"><button id="project-filter" class="project-filter" data-action="filter-projects" aria-label="筛选项目" aria-haspopup="dialog" aria-expanded="false"><span data-filter-label>所有项目</span>${icon('down')}</button><button id="sidebar-sort" class="icon-button sidebar-sort" data-action="sidebar-sort" aria-label="排序与视图" title="排序与视图" aria-haspopup="menu" aria-expanded="false">${SORT_ICON}</button>${button('import-conversations', '导入对话', 'download', 'import-trigger')}${button('add-project', '打开项目', 'plus')}</div>
+    <div class="sidebar-search">${icon('search')}<input id="sidebar-filter" type="search" aria-label="筛选任务" placeholder="筛选任务" autocomplete="off" spellcheck="false" maxlength="200" aria-keyshortcuts="/"><button type="button" class="sidebar-search-clear" data-action="clear-sidebar-filter" tabindex="-1" aria-label="清除筛选" title="清除筛选">${icon('close')}</button></div>
     <div class="navigation-frame"><div id="navigation" class="navigation"></div></div>
-    <section id="sidebar-bots-panel" class="bots-panel" aria-label="Bots"></section>
+    <section id="sidebar-bots-panel" class="bots-panel" aria-label="Bot"></section>
     <div id="sidebar-bots" class="sidebar-bots"></div>
-    <div class="sidebar-bottom">${button('support', 'Help & support', 'help', 'support-button', 'id="support-button"')}${button('agent-usage', 'Agent usage', 'activity', '', 'id="agent-usage-button"')}<button data-action="settings" title="Settings (${shortcut(',')})" aria-label="Settings">${icon('settings')}</button>${starPanda()}<button data-action="toggle-theme" id="theme-toggle" aria-label="Dark mode" aria-pressed="false"></button></div>
+    <div class="sidebar-bottom">${button('support', '帮助与支持', 'help', 'support-button', 'id="support-button"')}${button('agent-usage', 'Agent 用量', 'activity', '', 'id="agent-usage-button"')}<button data-action="settings" title="设置 (${shortcut(',')})" aria-label="设置">${icon('settings')}</button>${starPanda()}<button data-action="toggle-theme" id="theme-toggle" aria-label="深色模式" aria-pressed="false"></button></div>
   </aside>
   <main class="main-pane">
-    <header class="workspace-header" data-tauri-drag-region="deep"><div class="header-leading" data-tauri-drag-region>${button('toggle-sidebar', 'Hide sidebar', 'sidebar', 'sidebar-toggle', 'id="sidebar-toggle" aria-controls="workspace-sidebar" aria-expanded="true" aria-keyshortcuts="Meta+B Control+B"')}<span id="view-divider" class="header-divider" aria-hidden="true" hidden></span><div id="breadcrumb" class="breadcrumb" data-tauri-drag-region></div></div><div class="header-actions">${preview ? '<span class="preview-status">Browser preview · sample data</span>' : ''}</div><div id="agents-dock-host"></div><div id="action-dock" class="action-dock" role="toolbar" aria-label="Workspace actions" aria-orientation="vertical" data-tauri-drag-region="false"><div class="action-dock-group" data-group="panels">${button('toggle-inspector', 'Toggle inspector', 'panel', 'active', 'id="inspector-toggle" aria-keyshortcuts="Meta+Shift+B Control+Shift+B"', `Toggle inspector (${shortcut('B', true)})`)}${button('terminal', 'Toggle terminal', 'terminal', '', 'id="terminal-toggle" aria-controls="terminal-drawer" aria-expanded="false" aria-keyshortcuts="Meta+J Control+J"', `Toggle terminal (${shortcut('J')})`)}${button('browser', 'Open browser', 'globe', '', 'id="browser-toggle"')}${button('toggle-files', 'Toggle file explorer', 'folder', '', 'id="files-toggle" aria-controls="inspector" aria-pressed="false"')}${button('toggle-file-editor', 'Toggle editor', 'edit', '', 'id="file-editor-toggle" aria-controls="file-panel" aria-expanded="false" hidden')}${button('moodboards', 'Project moodboards', 'images')}<button type="button" id="agents-toggle" class="agents-toggle" aria-label="Agents" aria-haspopup="dialog" aria-expanded="false" aria-controls="agents-flyout" data-dock-notip hidden>${icon('team')}<b class="dock-badge" aria-hidden="true" hidden></b></button></div><div class="action-dock-group" data-group="actions"><button type="button" class="header-run" id="run-project-button" data-action="run-project" aria-label="Run project" title="Run pandacode-run.sh" hidden>${icon('play')}<span>Run</span></button>${button('deploy', 'Deploy', 'upload', '', 'id="deploy-button" aria-haspopup="dialog"')}${button('task-menu', 'Task actions', 'more', '', 'id="task-menu-trigger" aria-haspopup="dialog" aria-expanded="false"')}</div><div class="action-dock-group" data-group="status"><button type="button" id="update-status" class="update-status" hidden>${icon('refresh')}<span>Restart to update</span></button></div></div><div id="agents-flyout" class="agents-flyout" data-tauri-drag-region="false" hidden><div id="subagents-host" class="subagents-host" hidden></div><div id="lineage-host" class="lineage-host"></div></div></header>
-    <div class="work-area"><section id="project-board" class="project-board" aria-label="Project board" hidden></section><section id="github-hub" aria-label="GitHub" hidden></section><section class="conversation-pane"><div id="task-details-heading" class="task-details-heading" hidden></div><aside id="progress-pip" class="progress-pip" aria-label="Visual progress" hidden></aside><aside id="colab-pip" class="colab-pip" aria-label="Google Colab runtimes" hidden></aside><div id="transcript" class="transcript" role="log" aria-label="Conversation" aria-live="off"></div><div id="composer-area" class="composer-area"></div><div id="composer-live" class="sr-only" role="status" aria-live="polite"></div></section></div>
-    <div id="terminal-drawer" class="terminal-drawer" hidden><div class="drawer-heading"><span>${icon('terminal')}<span id="terminal-project" class="muted"></span></span><div class="terminal-tabs" role="tablist" aria-label="Terminal tabs"></div><div class="terminal-heading-actions"><button class="icon-button" data-terminal-action="new" aria-label="New terminal" title="New terminal">${icon('plus')}</button><button class="icon-button" data-terminal-action="maximize" aria-label="Maximize terminal" title="Maximize terminal">${icon('maximize')}</button><button class="icon-button" data-terminal-action="minimize" aria-label="Minimize terminal" title="Minimize terminal">${icon('minimize')}</button><button class="icon-button" data-terminal-action="close" aria-label="Close terminal" title="Close terminal" aria-haspopup="dialog">${icon('close')}</button></div></div><div id="terminal-host"></div></div>
+    <header class="workspace-header" data-tauri-drag-region="deep"><div class="header-leading" data-tauri-drag-region>${button('toggle-sidebar', '隐藏侧边栏', 'sidebar', 'sidebar-toggle', 'id="sidebar-toggle" aria-controls="workspace-sidebar" aria-expanded="true" aria-keyshortcuts="Meta+B Control+B"')}<span id="view-divider" class="header-divider" aria-hidden="true" hidden></span><div id="breadcrumb" class="breadcrumb" data-tauri-drag-region></div></div><div class="header-actions">${preview ? '<span class="preview-status">浏览器预览 · 示例数据</span>' : ''}</div><div id="agents-dock-host"></div><div id="action-dock" class="action-dock" role="toolbar" aria-label="工作区操作" aria-orientation="vertical" data-tauri-drag-region="false"><div class="action-dock-group" data-group="panels">${button('toggle-inspector', '切换项目详情', 'panel', 'active', 'id="inspector-toggle" aria-keyshortcuts="Meta+Shift+B Control+Shift+B"', `切换项目详情 (${shortcut('B', true)})`)}${button('terminal', '切换终端', 'terminal', '', 'id="terminal-toggle" aria-controls="terminal-drawer" aria-expanded="false" aria-keyshortcuts="Meta+J Control+J"', `切换终端 (${shortcut('J')})`)}${button('browser', '打开浏览器', 'globe', '', 'id="browser-toggle"')}${button('toggle-files', '切换文件资源管理器', 'folder', '', 'id="files-toggle" aria-controls="inspector" aria-pressed="false"')}${button('toggle-file-editor', '切换编辑器', 'edit', '', 'id="file-editor-toggle" aria-controls="file-panel" aria-expanded="false" hidden')}${button('moodboards', '项目灵感板', 'images')}<button type="button" id="agents-toggle" class="agents-toggle" aria-label="Agent" aria-haspopup="dialog" aria-expanded="false" aria-controls="agents-flyout" data-dock-notip hidden>${icon('team')}<b class="dock-badge" aria-hidden="true" hidden></b></button></div><div class="action-dock-group" data-group="actions"><button type="button" class="header-run" id="run-project-button" data-action="run-project" aria-label="运行项目" title="运行 pandacode-run.sh" hidden>${icon('play')}<span>运行</span></button>${button('deploy', '部署', 'upload', '', 'id="deploy-button" aria-haspopup="dialog"')}${button('task-menu', '任务操作', 'more', '', 'id="task-menu-trigger" aria-haspopup="dialog" aria-expanded="false"')}</div><div class="action-dock-group" data-group="status"><button type="button" id="update-status" class="update-status" hidden>${icon('refresh')}<span>重启并更新</span></button></div></div><div id="agents-flyout" class="agents-flyout" data-tauri-drag-region="false" hidden><div id="subagents-host" class="subagents-host" hidden></div><div id="lineage-host" class="lineage-host"></div></div></header>
+    <div class="work-area"><section id="project-board" class="project-board" aria-label="项目看板" hidden></section><section id="github-hub" aria-label="GitHub" hidden></section><section class="conversation-pane"><div id="task-details-heading" class="task-details-heading" hidden></div><aside id="progress-pip" class="progress-pip" aria-label="进度预览" hidden></aside><aside id="colab-pip" class="colab-pip" aria-label="Google Colab 运行环境" hidden></aside><div id="transcript" class="transcript" role="log" aria-label="对话" aria-live="off"></div><div id="composer-area" class="composer-area"></div><div id="composer-live" class="sr-only" role="status" aria-live="polite"></div></section></div>
+    <div id="terminal-drawer" class="terminal-drawer" hidden><div class="drawer-heading"><span>${icon('terminal')}<span id="terminal-project" class="muted"></span></span><div class="terminal-tabs" role="tablist" aria-label="终端标签页"></div><div class="terminal-heading-actions"><button class="icon-button" data-terminal-action="new" aria-label="新建终端" title="新建终端">${icon('plus')}</button><button class="icon-button" data-terminal-action="maximize" aria-label="最大化终端" title="最大化终端">${icon('maximize')}</button><button class="icon-button" data-terminal-action="minimize" aria-label="最小化终端" title="最小化终端">${icon('minimize')}</button><button class="icon-button" data-terminal-action="close" aria-label="关闭终端" title="关闭终端" aria-haspopup="dialog">${icon('close')}</button></div></div><div id="terminal-host"></div></div>
   </main>
-  <section id="settings-page" aria-label="Settings" hidden></section>
-  <aside id="inspector" class="inspector" aria-label="Project inspector"><div class="inspector-strip"><nav class="inspector-tabs" role="tablist" aria-label="Panel views">${INSPECTOR_AVAILABLE.map(view => `<div class="inspector-tab" data-view="${view}" hidden><button class="inspector-tab-button" role="tab" aria-selected="false" tabindex="-1" data-action="${INSPECTOR_ACTIONS[view]}" aria-label="${INSPECTOR_TITLES[view]}" title="${escape(INSPECTOR_TIPS[view] ?? INSPECTOR_TITLES[view])}">${icon(INSPECTOR_ICONS[view])}<span class="inspector-tab-label">${INSPECTOR_TITLES[view]}</span>${view === 'changes' ? '<span id="changes-count" class="inspector-tab-count"></span>' : ''}</button>${button('close-inspector-tab', `Close ${INSPECTOR_TITLES[view]}`, 'close', 'inspector-tab-close', `data-view="${view}" tabindex="-1"`)}</div>`).join('')}${button('inspector-add-tab', 'Open a view', 'plus', 'inspector-tab-add', 'aria-haspopup="dialog"')}</nav><h2 id="inspector-title" class="sr-only">${INSPECTOR_TITLES[inspectorTabs.selected]}</h2><div class="inspector-strip-actions">${button('refresh-inspector', 'Refresh project', 'refresh', '', 'id="inspector-refresh"')}${button('toggle-inspector', 'Hide inspector', 'panel', 'inspector-hide')}</div></div><div id="inspector-content" class="inspector-content"></div><section id="browser-panel" class="browser-panel" aria-label="Browser" hidden></section><section id="simulator-panel" class="simulator-panel" aria-label="Simulators" hidden></section><section id="vm-panel" class="vm-panel" aria-label="Virtual machines" hidden></section><section id="design-panel" class="design-panel" aria-label="Design" hidden></section><section id="file-panel" class="file-panel" aria-label="Open files" hidden><div id="file-tabs" class="file-tabs" role="tablist" aria-label="Open files" hidden></div><section id="file-view" class="file-view" role="tabpanel" aria-label="Open file" hidden></section></section></aside>
+  <section id="settings-page" aria-label="设置" hidden></section>
+  <aside id="inspector" class="inspector" aria-label="项目详情"><div class="inspector-strip"><nav class="inspector-tabs" role="tablist" aria-label="面板视图">${INSPECTOR_AVAILABLE.map(view => `<div class="inspector-tab" data-view="${view}" hidden><button class="inspector-tab-button" role="tab" aria-selected="false" tabindex="-1" data-action="${INSPECTOR_ACTIONS[view]}" aria-label="${INSPECTOR_TITLES[view]}" title="${escape(INSPECTOR_TIPS[view] ?? INSPECTOR_TITLES[view])}">${icon(INSPECTOR_ICONS[view])}<span class="inspector-tab-label">${INSPECTOR_TITLES[view]}</span>${view === 'changes' ? '<span id="changes-count" class="inspector-tab-count"></span>' : ''}</button>${button('close-inspector-tab', `关闭${INSPECTOR_TITLES[view]}`, 'close', 'inspector-tab-close', `data-view="${view}" tabindex="-1"`)}</div>`).join('')}${button('inspector-add-tab', '打开视图', 'plus', 'inspector-tab-add', 'aria-haspopup="dialog"')}</nav><h2 id="inspector-title" class="sr-only">${INSPECTOR_TITLES[inspectorTabs.selected]}</h2><div class="inspector-strip-actions">${button('refresh-inspector', '刷新项目', 'refresh', '', 'id="inspector-refresh"')}${button('toggle-inspector', '隐藏项目详情', 'panel', 'inspector-hide')}</div></div><div id="inspector-content" class="inspector-content"></div><section id="browser-panel" class="browser-panel" aria-label="浏览器" hidden></section><section id="simulator-panel" class="simulator-panel" aria-label="模拟器" hidden></section><section id="vm-panel" class="vm-panel" aria-label="虚拟机" hidden></section><section id="design-panel" class="design-panel" aria-label="设计" hidden></section><section id="file-panel" class="file-panel" aria-label="已打开的文件" hidden><div id="file-tabs" class="file-tabs" role="tablist" aria-label="已打开的文件" hidden></div><section id="file-view" class="file-view" role="tabpanel" aria-label="打开文件" hidden></section></section></aside>
 </div><div id="toast" class="toast" hidden><span class="toast-text" role="status" aria-atomic="false"></span></div><dialog id="dialog"></dialog>`;
 mountDesktopBrand($('.brand-name'));
 // Design-system gallery (src/redesign/gallery.ts): browser preview only, with `?ds`.
@@ -843,7 +843,7 @@ const fileTabs = createFileTabs({
     const text = `${question}\n\nFile context: ${request.path}\nSelected lines: ${request.startLine}–${request.endLine}\n${instruction}${request.unsaved ? '\nSource: unsaved editor buffer; use the selected text below.' : ''}\n${fence}\n${request.text}\n${fence}`;
     const entry = await call<QueuedMessage>('queue_add', { sessionId: task.id, text, attachments: [] });
     setQueue(task.id, [...queueOf(task.id).filter(item => item.id !== entry.id), entry]);
-    renderComposer(); void run(dispatchQueue(task.id)); notify('Selection request added to this task');
+    renderComposer(); void run(dispatchQueue(task.id)); notify('已将选中内容添加到任务');
   },
   focusConversation: () => document.querySelector<HTMLElement>('#prompt')?.focus(),
   changed: () => {
@@ -909,7 +909,7 @@ const pullView = createPullView({
     upsertSession(saved); pullView.forget(task.id);
     if (state.inspectorTab === 'pull' && task.id === state.sessionId) state.inspectorTab = 'changes';
     renderNavigation(); renderHeader(); renderInspector();
-    notify(`Pull request #${task.pullRequest?.number ?? ''} unlinked`);
+    notify(`已取消关联 PR #${task.pullRequest?.number ?? ''}`);
   },
   merged: saved => { upsertSession(saved); renderNavigation(); renderHeader(); },
   notify, notifyError,
@@ -930,7 +930,7 @@ async function detectPullRequest(sessionId: string): Promise<void> {
     if (!saved?.pullRequest) return;
     upsertSession(saved); pullView.forget(sessionId);
     renderNavigation(); renderHeader(); renderInspector();
-    notify(`Linked pull request #${saved.pullRequest.number}${sessionId === state.sessionId ? '' : ` to ${saved.title}`}`);
+    notify(`已关联 PR #${saved.pullRequest.number}${sessionId === state.sessionId ? '' : ` to ${saved.title}`}`);
   } catch { /* Detection is best effort; the branch menu can link it by hand. */ }
 }
 const worktrees = createWorktrees({
@@ -965,20 +965,20 @@ window.addEventListener('focus', () => void github.refreshLinks(state.projectId)
  * GitHub-mention wording is the same everywhere. */
 function promptDescription(): string {
   const running = isRunning(), task = session(), bot = running ? botForThread() : undefined;
-  let enter = 'Enter to send.';
+  let enter = 'Enter 发送。';
   if (running) {
-    const steering = task && !teams.get(task.id) ? ' Command Enter to steer the running turn.' : '';
-    enter = `Enter to queue for when the agent finishes.${steering}`;
+    const steering = task && !teams.get(task.id) ? ' Command + Enter 向本轮补充指令。' : '';
+    enter = `Enter 排队，等 Agent 运行结束后发送。${steering}`;
   }
   if (bot) {
     const steer = bot.whileWorking === 'steer';
-    enter = `Enter to ${steer ? 'steer current work' : 'queue for after it finishes'}. `
-      + `Command Enter to ${steer ? 'queue for after it finishes' : 'steer now'}.`;
+    enter = `Enter ${steer ? '向本轮补充指令' : '排队等本轮结束后发送'}。`
+      + `Command + Enter ${steer ? '排队等本轮结束后发送' : '立即补充指令'}。`;
   }
-  const references = task && github.connected(task.projectId) ? ', issue, or pull request' : '';
-  return `${enter} Shift Enter for a new line. Type @ to mention a project file${references}.`;
+  const references = task && github.connected(task.projectId) ? '、Issue 或 PR' : '';
+  return `${enter} Shift + Enter 换行。输入 @ 引用项目文件${references}。`;
 }
-const COPY_LINK_FAILED = 'Couldn’t copy the link; open Settings → Connections → Remote access → Web access instead.';
+const COPY_LINK_FAILED = '无法复制链接，请打开「设置 → 连接 → 远程访问 → Web 访问」。';
 /** Copies text inside the click that asked for it: WKWebView only honours a clipboard write made during the user
  *  gesture, so nothing may be awaited before it. A link still on its way goes in as a ClipboardItem promise. */
 function copyInGesture(text: string | Promise<string | null>, done: string, failed: string): void {
@@ -1014,11 +1014,11 @@ async function webServerCliStarted(event: unknown): Promise<void> {
   };
   const sessionUrl = await fetchLink().catch(error => { console.warn('Could not read the web access status:', error); return null; });
   const actions: ToastAction[] = [
-    { label: 'Copy link', run: () => copyInGesture(sessionUrl ?? fetchLink(), 'Session link copied', COPY_LINK_FAILED) },
-    { label: 'Open', run: () => {
+    { label: '复制链接', run: () => copyInGesture(sessionUrl ?? fetchLink(), 'Session link copied', COPY_LINK_FAILED) },
+    { label: '打开', run: () => {
       (async () => {
         const link = sessionUrl ?? await fetchLink();
-        if (!link) { notifyError('Web access is not running.'); return; }
+        if (!link) { notifyError('Web 访问未启动。'); return; }
         await openExternalUrl(link);
       })().catch(error => notifyError(errorText(error)));
     } },
@@ -1083,14 +1083,14 @@ const attachments = mountPromptAttachments({
     if (deletedSessions.has(taskId)) return;
     state.drafts.setAttachments(taskId, attachments.list(taskId));
   },
-  menu: (anchor, items, onSelect) => showChoices(anchor, { title: 'Attach', width: 340, actions: true, items: [...items, { id: 'recipes', label: 'Workflow recipes…', description: 'Queue saved steps', icon: 'play' }, { id: 'wake', label: 'Schedule a wake-up…', description: 'Wake this thread later', icon: 'clock' }], onSelect: id => { closeChoiceMenu(); if (id === 'wake') openWakeComposer(anchor); else run(id === 'recipes' ? openRecipes() : onSelect(id)); } }),
+  menu: (anchor, items, onSelect) => showChoices(anchor, { title: '添加附件', width: 340, actions: true, items: [...items, { id: 'recipes', label: '工作流方案…', description: '将已保存的步骤加入队列', icon: 'play' }, { id: 'wake', label: '安排唤醒…', description: '稍后唤醒此对话', icon: 'clock' }], onSelect: id => { closeChoiceMenu(); if (id === 'wake') openWakeComposer(anchor); else run(id === 'recipes' ? openRecipes() : onSelect(id)); } }),
   projectFiles: () => { inspectorSuppressed = false; state.inspector = chooseInspector(true); state.inspectorTab = 'files'; state.selectedKind = ''; renderInspector(); },
   sketch: (taskId, existing) => run(openSketch(taskId, existing)),
 });
 async function openRecipes(): Promise<void> {
   const s = session(); if (!s) return;
   const { mountRecipes } = await import('./recipes');
-  modal('Workflow recipes', '<div id="recipes-body"></div>', 'recipes-dialog');
+  modal('工作流方案', '<div id="recipes-body"></div>', 'recipes-dialog');
   mountRecipes($('#recipes-body'), {
     call, projectId: s.projectId, provider: s.provider,
     slashCommands: async () => (await call<{ commands: { name: string }[] }>('list_slash_commands', { sessionId: s.id })).commands.map(c => c.name),
@@ -1106,7 +1106,7 @@ async function openSketch(taskId: string, existing?: PromptImage): Promise<void>
     taskId, existing, modal, close: closeModal,
     attach: async (dataUrl, name, sketchId, replace) => {
       const image = await attachments.addImage(taskId, { dataUrl, name, origin: 'sketch', sketchId, replace });
-      notify(replace ? 'Mockup updated' : 'Mockup attached');
+      notify(replace ? '原型已更新' : '已添加原型');
       return image;
     },
   });
@@ -1177,8 +1177,8 @@ async function exportTask(task: Session, name?: string): Promise<void> {
   const fileName = name || `${task.title.replace(/[^a-z0-9 -]/gi, '').trim().slice(0, 80) || 'task'}.md`;
   // Only the desktop saves through a native dialog; browsers download the Markdown.
   if (nativeDesktop) {
-    const path = await (await import('@tauri-apps/plugin-dialog')).save({ title: 'Export task', defaultPath: fileName, filters: [{ name: 'Markdown', extensions: ['md'] }] });
-    if (path) { await call('save_task_export', { sessionId: task.id, path }); notify('Task exported'); }
+    const path = await (await import('@tauri-apps/plugin-dialog')).save({ title: '导出任务', defaultPath: fileName, filters: [{ name: 'Markdown', extensions: ['md'] }] });
+    if (path) { await call('save_task_export', { sessionId: task.id, path }); notify('任务已导出'); }
     return;
   }
   const text = await call<string>('export_task', { sessionId: task.id });
@@ -1194,7 +1194,7 @@ async function exportDebugBundle(task: Session, anchor?: HTMLElement): Promise<v
   const fileName = `debug-${task.title.replace(/[^a-z0-9 -]/gi, '').trim().slice(0, 60) || 'task'}.md`;
   // Closing the dialog returns focus to the row or dock button that opened it, not to a closed menu.
   if (anchor?.isConnected) anchor.focus({ preventScroll: true });
-  const dialog = modal('Export debug session', `<p class="dialog-description">Save this session’s debug bundle as Markdown, or start a fix thread with the bundle already in the composer.</p><label class="field-label" for="debug-note">What went wrong? (optional)</label><textarea id="debug-note" rows="4" placeholder="Describe the problem and any steps that reproduce it."></textarea><div class="debug-export-options"><label><input type="checkbox" id="debug-include-output" checked> Include tool call output</label><label><input type="checkbox" id="debug-include-changes" checked> Include changed files</label></div><div class="dialog-footer"><button type="button" class="secondary-button" id="debug-save">${icon('download')}Save .md</button><button type="button" class="primary-button" id="debug-start-fix">Start fix thread</button></div>`);
+  const dialog = modal('导出调试会话', `<p class="dialog-description">可以将此会话的调试资料存为 Markdown，或附到新对话中进行修复。</p><label class="field-label" for="debug-note">遇到了什么问题？（选填）</label><textarea id="debug-note" rows="4" placeholder="描述问题和复现步骤。"></textarea><div class="debug-export-options"><label><input type="checkbox" id="debug-include-output" checked> 包含工具调用输出</label><label><input type="checkbox" id="debug-include-changes" checked> 包含已更改文件</label></div><div class="dialog-footer"><button type="button" class="secondary-button" id="debug-save">${icon('download')}保存 .md</button><button type="button" class="primary-button" id="debug-start-fix">新建修复对话</button></div>`);
   const note = dialog.querySelector<HTMLTextAreaElement>('#debug-note')!;
   const includeOutput = dialog.querySelector<HTMLInputElement>('#debug-include-output')!;
   const includeChanges = dialog.querySelector<HTMLInputElement>('#debug-include-changes')!;
@@ -1211,8 +1211,8 @@ async function exportDebugBundle(task: Session, anchor?: HTMLElement): Promise<v
   };
   save.addEventListener('click', () => runAction(async () => {
     if (nativeDesktop) {
-      const path = await (await import('@tauri-apps/plugin-dialog')).save({ title: 'Export debug session', defaultPath: fileName, filters: [{ name: 'Markdown', extensions: ['md'] }] });
-      if (path) { await call<void>('save_debug_bundle', { ...request(), path }); notify('Debug bundle saved'); }
+      const path = await (await import('@tauri-apps/plugin-dialog')).save({ title: '导出调试会话', defaultPath: fileName, filters: [{ name: 'Markdown', extensions: ['md'] }] });
+      if (path) { await call<void>('save_debug_bundle', { ...request(), path }); notify('调试资料已保存'); }
       return;
     }
     const text = await call<string>('export_debug_bundle', request());
@@ -1230,7 +1230,7 @@ async function exportDebugBundle(task: Session, anchor?: HTMLElement): Promise<v
     state.drafts.set(created.id, draft);
     const prompt = document.querySelector<HTMLTextAreaElement>('#prompt');
     if (prompt?.dataset.sessionId === created.id) { prompt.value = draft; resizePrompt(); }
-    notify('Fix thread started');
+    notify('已新建修复对话');
   }));
 }
 
@@ -1708,7 +1708,7 @@ function renderThemeToggle(): void {
   const dark = currentTheme() === 'dark', toggle = $('#theme-toggle');
   toggle.innerHTML = icon(dark ? 'sun' : 'moon');
   toggle.setAttribute('aria-pressed', String(dark));
-  toggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  toggle.title = dark ? '切换到浅色模式' : '切换到深色模式';
 }
 function activateProject(id: string, render = true): void {
   const changed = state.projectId !== id;
@@ -1887,7 +1887,7 @@ function refreshModelLabels(): void {
     label.hidden = !teamLabel;
   });
   const modelTrigger = document.querySelector('#model-picker-trigger');
-  modelTrigger?.setAttribute('aria-label', `Model: ${modelLabel(s)}`);
+  modelTrigger?.setAttribute('aria-label', `模型：${modelLabel(s)}`);
   modelTrigger?.setAttribute('aria-description', ['Choose harness and model', teamLabel].filter(Boolean).join('. '));
   modelTrigger?.setAttribute('data-tip', modelTitle(s));
   const logo = modelTrigger?.querySelector<HTMLElement>('[data-logo]'), nextLogo = triggerLogo(s);
@@ -1937,7 +1937,7 @@ function showQueuedToast(): void {
   toastQueue = rest;
   notify(next.text, next.undo, next.options);
 }
-const toastCountHtml = (count: number): string => `<span class="toast-count" aria-hidden="true">×${count}</span><span class="sr-only">Repeated ${count} times</span>`;
+const toastCountHtml = (count: number): string => `<span class="toast-count" aria-hidden="true">×${count}</span><span class="sr-only">重复 ${count} 次</span>`;
 /** A short notice; a function adds Undo, `{ label, run }` one other button that stays a little longer, and a list adds
  * the first as that button and the rest as quieter text buttons after it. `tone: 'danger'`
  * marks a notice raised by a failure. An identical notice while it shows only bumps its count, so a screen reader hears
@@ -1987,7 +1987,7 @@ function notify(text: string, undo?: (() => void) | ToastAction | readonly Toast
   }
   if (typeof undo === 'function') {
     const button = document.createElement('button');
-    button.type = 'button'; button.className = 'toast-undo'; button.textContent = 'Undo'; button.setAttribute('aria-keyshortcuts', 'Meta+Z Control+Z');
+    button.type = 'button'; button.className = 'toast-undo'; button.textContent = '撤销'; button.setAttribute('aria-keyshortcuts', 'Meta+Z Control+Z');
     button.addEventListener('click', () => { if (toastUndo === undo) runToastUndo(); });
     toast.append(button);
   }
@@ -2078,7 +2078,7 @@ function hideToastLater(toast: HTMLElement, generation: number, delay: number): 
 }
 /** A notice raised by a failure (danger tone); modules get it as `host.notifyError`. */
 function notifyError(text: string): void { notify(text, undefined, { tone: 'danger' }); }
-function report(error: unknown): void { console.error(error); notifyError(errorText(error, 'Something went wrong. Please try again.')); }
+function report(error: unknown): void { console.error(error); notifyError(errorText(error, '出错了，请重试。')); }
 /** Rejections and errors nothing caught: logged in full, shown once and calmly (globalErrorText). Never throws. */
 let lastGlobalError: { key: string; at: number } | null = null;
 function onGlobalError(reason: unknown, message: string): void {
@@ -2100,9 +2100,9 @@ async function openSupport(): Promise<void> {
   for (const { button } of buttons) {
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
-    button.setAttribute('aria-label', 'Opening support…');
-    button.title = 'Opening support…';
-    button.innerHTML = `<span class="support-spinner" aria-hidden="true"></span>${button.id === 'support-button' ? '' : '<span>Opening…</span>'}`;
+    button.setAttribute('aria-label', '正在打开支持页面…');
+    button.title = '正在打开支持页面…';
+    button.innerHTML = `<span class="support-spinner" aria-hidden="true"></span>${button.id === 'support-button' ? '' : '<span>正在打开…</span>'}`;
   }
   // A browser tab opens the issue tracker itself; the support bundle is written on the desktop only.
   try { await (webMode ? openExternalUrl(PROJECT_LINKS.issues) : call<void>('open_support')); }
@@ -2280,7 +2280,7 @@ async function adaptPickerToComputer(task: Session, deviceId: string, name: stri
 function taskSignal(s: Session, now: number): { status: string; statusLabel: string; word: string } {
   const live = state.streams.get(s.id), answer = Boolean(live?.inputs.size);
   const status = live && (live.approvals.size || live.inputs.size) || s.status === 'waiting_approval' ? 'attention' : isRunning(s.id) && !teamHeld(s.id) ? 'running' : limitActive(s, now) ? 'limited' : FAILED_STATUS.has(s.status) ? 'failed' : '';
-  const statusLabel = status === 'attention' ? answer ? 'Needs your answer' : 'Needs approval' : status === 'limited' ? `Usage limit · ${resetLabel(s.limitedUntil, now)}` : status === 'failed' ? s.status === 'interrupted' ? 'Interrupted' : 'Failed' : 'Running';
+  const statusLabel = status === 'attention' ? answer ? '等待回复' : '等待批准' : status === 'limited' ? `达到用量上限 · ${resetLabel(s.limitedUntil, now)}` : status === 'failed' ? s.status === 'interrupted' ? '已中断' : '失败' : '运行中';
   // States that need you say so in a word; running shows its clock, the rest their age.
   const word = status === 'attention' ? answer ? 'Answer' : 'Approval' : status === 'failed' ? statusLabel : status === 'limited' ? (limitReset(s.limitedUntil, now) ? `Limited · ${limitReset(s.limitedUntil, now)}` : 'Limited') : '';
   return { status, statusLabel, word };
@@ -2295,7 +2295,7 @@ function renderNavigation(): void {
   const now = Date.now();
   const filterLabel = $('#project-filter').querySelector('[data-filter-label]')!;
   const filtered = state.projects.find(p => p.id === state.projectFilter);
-  const filterName = filtered?.name ?? 'All projects';
+  const filterName = filtered?.name ?? '所有项目';
   if (filterLabel.textContent !== filterName) filterLabel.textContent = filterName;
   // A chosen project leads with its own icon.
   const filterIcon = filtered ? projectAppIcon(filtered.id, filtered.name) : '';
@@ -2342,21 +2342,21 @@ function renderNavigation(): void {
     const linkMark = link ? `<span class="task-link ${link.kind === 'pull' ? 'pull' : 'issue'}" title="${escape(`${link.kind === 'pull' ? 'Pull request' : 'Issue'} #${link.number}: ${link.title}`)}">#${link.number}</span>` : '';
     // Worktree tasks show their branch; the worktree mark keeps its accessible name either way.
     const worktreeMark = (s.worktreePath ? `<span class="task-worktree" role="img" aria-label="Worktree" title="${escape(s.worktreePath)}">${icon('worktree')}</span>` : '')
-      + (s.cloud ? `<span class="task-cloud" role="img" aria-label="Runs on ${escape(s.cloud.label)}" title="Runs on a ${escape(s.cloud.label)} cloud machine">${cloudIcon()}</span>` : '')
-      + (s.remoteDevice ? `<span class="task-cloud task-remote" role="img" aria-label="Runs on ${escape(s.remoteDevice.name)}" title="Runs on ${escape(s.remoteDevice.name)}">${icon('monitor')}</span>` : '');
+      + (s.cloud ? `<span class="task-cloud" role="img" aria-label="运行于 ${escape(s.cloud.label)}" title="运行于 ${escape(s.cloud.label)} 云主机">${cloudIcon()}</span>` : '')
+      + (s.remoteDevice ? `<span class="task-cloud task-remote" role="img" aria-label="运行于 ${escape(s.remoteDevice.name)}" title="运行于 ${escape(s.remoteDevice.name)}">${icon('monitor')}</span>` : '');
     const branch = s.worktreePath || s.cloud || s.remoteDevice ? `<span class="task-branch">${worktreeMark}${s.worktreeBranch ? branchLabel(s.worktreeBranch) : ''}</span>` : '';
-    const signals = `${status ? `<span class="task-indicator ${status}" role="img" aria-label="${statusLabel}" title="${statusLabel}"></span>` : unread ? '<span class="task-indicator unread" role="img" aria-label="Unread" title="Unread"></span>' : '<span class="task-indicator" aria-hidden="true"></span>'}${word ? `<span class="task-status ${status}" aria-hidden="true">${word}</span>` : ''}${age && !word ? `<span class="task-age${elapsed ? ' task-runtime' : ''}"${elapsed ? ` data-started-at="${startedAt}"` : ''} title="${elapsed ? `Working for ${elapsed}` : `Last message: ${escape(new Date(activityAt!).toLocaleString())}`}">${age}</span>` : ''}${wakeGlyph(s.id)}`;
+    const signals = `${status ? `<span class="task-indicator ${status}" role="img" aria-label="${statusLabel}" title="${statusLabel}"></span>` : unread ? '<span class="task-indicator unread" role="img" aria-label="未读" title="未读"></span>' : '<span class="task-indicator" aria-hidden="true"></span>'}${word ? `<span class="task-status ${status}" aria-hidden="true">${word}</span>` : ''}${age && !word ? `<span class="task-age${elapsed ? ' task-runtime' : ''}"${elapsed ? ` data-started-at="${startedAt}"` : ''} title="${elapsed ? `Working for ${elapsed}` : `Last message: ${escape(new Date(activityAt!).toLocaleString())}`}">${age}</span>` : ''}${wakeGlyph(s.id)}`;
     const stage = taskStage(s), done = stage === 'completed';
     const selected = s.id === state.sessionId;
     const button = `<button class="task-item${card ? '' : ' task-oneline'}${selected ? ' selected' : ''}${unread ? ' unread' : ''}" data-action="select-task" data-id="${escape(s.id)}" data-activity="${activeTask(s, now) ? 'active' : 'inactive'}" draggable="true" data-reorderable="${reorderable}" data-pinned="${Boolean(s.pinned)}" tabindex="-1" ${reorderable ? 'aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"' : ''} ${selected ? 'aria-current="page"' : ''} aria-description="${shortProvider(s.provider)}" title="${escape([s.title, showProject || card ? chatTask(s) ? 'Chat' : p?.name ?? '' : '', s.worktreeBranch ?? ''].filter(Boolean).join('\n'))}">`;
-    const pin = s.pinned ? `<span class="task-pin" role="img" aria-label="Pinned">${icon('pin')}</span>` : '';
+    const pin = s.pinned ? `<span class="task-pin" role="img" aria-label="已置顶">${icon('pin')}</span>` : '';
     const projectLabel = `<span class="task-project">${escape(p?.name ?? 'Project')}</span>`;
     // Row actions sit beside the row's button (buttons cannot nest), over its right edge. They
     // are not Tab stops: ⌘↩ completes and the menu key or ⇧F10 opens the menu.
     const title = escape(s.title), id = escape(s.id), busy = isRunning(s.id) || configuringSession(s.id);
     const tick = busy ? '' : `<button class="task-action task-check${done ? ' checked' : ''}" data-action="${done ? 'sidebar-reopen' : 'sidebar-complete'}" data-task="${id}" tabindex="-1" aria-label="${done ? 'Reopen' : 'Settle'}: ${title}" title="${done ? 'Reopen task' : 'Settle task'}">${icon('check')}</button>`;
     // Delete and the rest sit in the row's menu.
-    const extra = `<button class="task-action task-more" data-action="sidebar-more" data-task="${id}" tabindex="-1" aria-haspopup="menu" aria-label="Task actions: ${title}" title="Task actions">${icon('more')}</button>`;
+    const extra = `<button class="task-action task-more" data-action="sidebar-more" data-task="${id}" tabindex="-1" aria-haspopup="menu" aria-label="任务操作：${title}" title="任务操作">${icon('more')}</button>`;
     const wrap = (content: string) => `<div class="task-row${card ? '' : ' task-row-oneline'}" id="task-row-${id}" data-stage="${stage}">${content}<span class="task-actions">${tick}${extra}</span></div>`;
     // One line: the title, then the worktree mark, linked PR or issue, status, age and harness.
     // A flat list names each row's project: its icon first, its name after the title.
@@ -2383,7 +2383,7 @@ function renderNavigation(): void {
   const completedRows = filtering ? sections.completed : shownTasks(sections.completed, false, state.sessionId, completedShown);
   const completedMore = sections.completed.length - completedRows.length;
   const completedSection = sections.completed.length
-    ? `<section class="task-group sidebar-section completed-group" data-thread-group="completed" aria-label="Settled tasks"><button class="group-heading section-heading section-toggle" data-action="toggle-completed" tabindex="-1" aria-expanded="${completedVisible}" aria-controls="completed-tasks">${icon('chevron')}Settled<span class="section-count">${sections.completed.length}</span></button><div id="completed-tasks" class="task-list" ${completedVisible ? '' : 'hidden'}>${completedVisible ? completedRows.map(s => row(s)).join('') + (completedMore ? `<button class="folder-more" data-action="completed-more" tabindex="-1">Show ${Math.min(COMPLETED_PAGE, completedMore)} more</button>` : '') : ''}</div></section>` : '';
+    ? `<section class="task-group sidebar-section completed-group" data-thread-group="completed" aria-label="已完成的任务"><button class="group-heading section-heading section-toggle" data-action="toggle-completed" tabindex="-1" aria-expanded="${completedVisible}" aria-controls="completed-tasks">${icon('chevron')}已完成<span class="section-count">${sections.completed.length}</span></button><div id="completed-tasks" class="task-list" ${completedVisible ? '' : 'hidden'}>${completedVisible ? completedRows.map(s => row(s)).join('') + (completedMore ? `<button class="folder-more" data-action="completed-more" tabindex="-1">再显示 ${Math.min(COMPLETED_PAGE, completedMore)} 项</button>` : '') : ''}</div></section>` : '';
   const sectioned = sections.active.length + sections.review.length + sections.completed.length;
   // Pinned keeps the order you gave it, whatever the task sort.
   const pinned = visible.filter(s => s.pinned).sort(compareManual);
@@ -2403,15 +2403,15 @@ function renderNavigation(): void {
     const { rows, more } = capped(key, tasks, sidebarSort.perProject);
     return rows.map(s => row(s, false, manual, showProject)).join('') + more;
   };
-  const chatGroup = section('chats', 'Chats', 'Chats', chats.length, listed('chats', chats, false));
-  const tasksGroup = section('all', 'Tasks', 'Tasks', others.length, listed('all', others, true));
+  const chatGroup = section('chats', '聊天', '聊天', chats.length, listed('chats', chats, false));
+  const tasksGroup = section('all', '任务', '任务', others.length, listed('all', others, true));
   // A selected project is already named by the filter above: list its tasks flat, with room for more.
   const project = single ? state.projects.find(p => p.id === state.projectFilter) : undefined;
   const projectTasks = project ? visible.filter(s => !s.pinned && s.projectId === project.id) : [];
   const projectList = project && (projectTasks.length || !filtering && !sectioned && !pinned.length) ? (() => {
     const { rows, more } = capped(project.id, projectTasks, PROJECT_LIMIT);
-    const list = rows.map(s => row(s, false, manual)).join('') || '<div class="no-tasks">No tasks yet</div>';
-    return `<section class="task-group folder-group single-project" data-thread-group="project:${escape(project.id)}" data-project="${escape(project.id)}" aria-label="${escape(project.name)} tasks"><div class="task-list">${list}${more}</div></section>`;
+    const list = rows.map(s => row(s, false, manual)).join('') || '<div class="no-tasks">暂无任务</div>';
+    return `<section class="task-group folder-group single-project" data-thread-group="project:${escape(project.id)}" data-project="${escape(project.id)}" aria-label="${escape(project.name)} 项任务"><div class="task-list">${list}${more}</div></section>`;
   })() : '';
   const nav = $('#navigation');
   nav.setAttribute('aria-busy', String(orderingBusy));
@@ -2420,12 +2420,12 @@ function renderNavigation(): void {
   const retainedMore = menuTrigger && nav.contains(menuTrigger) && menuTrigger.matches('.task-more') ? menuTrigger : null;
   const focused = nav.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
   const focusSelector = focused?.dataset.id ? `[data-id="${CSS.escape(focused.dataset.id)}"]` : focused?.dataset.action ? `[data-action="${CSS.escape(focused.dataset.action)}"]${focused.dataset.project ? `[data-project="${CSS.escape(focused.dataset.project)}"]` : ''}${focused.dataset.section ? `[data-section="${CSS.escape(focused.dataset.section)}"]` : ''}${focused.dataset.task ? `[data-task="${CSS.escape(focused.dataset.task)}"]` : ''}` : '';
-  const pinnedGroup = pinned.length ? `<section class="task-group pinned-group" data-thread-group="pinned" aria-label="Pinned tasks">${heading('pinned', 'Pinned', pinned.length)}<div class="task-list">${pinned.map(s => row(s, !single, true)).join('')}</div></section>` : '';
-  const empty = filtering ? '<div class="no-tasks sidebar-no-match">No tasks match</div>' : '';
+  const pinnedGroup = pinned.length ? `<section class="task-group pinned-group" data-thread-group="pinned" aria-label="置顶任务">${heading('pinned', '置顶', pinned.length)}<div class="task-list">${pinned.map(s => row(s, !single, true)).join('')}</div></section>` : '';
+  const empty = filtering ? '<div class="no-tasks sidebar-no-match">没有匹配的任务</div>' : '';
   // Morph rather than replace: unchanged rows keep their nodes, so nothing flickers.
   // Rows sit one level deeper than before (.task-row around .task-item), so morph one level deeper.
   retainedMore?.remove();
-  morph(nav, !userProjects().length && !chats.length && !pinned.length && !sectioned ? (projectsListed ? '<div class="sidebar-empty">Open a project to get started.</div>' : '')
+  morph(nav, !userProjects().length && !chats.length && !pinned.length && !sectioned ? (projectsListed ? '<div class="sidebar-empty">打开一个项目即可开始。</div>' : '')
     : `${pinnedGroup}${section('active', 'Active', 'Active tasks', sections.active.length, () => sections.active.map(s => row(s, !single)).join(''))}${section('review', 'Finished', 'Finished tasks', sections.review.length, () => { const { rows, more } = capped('review', sections.review, sidebarSort.perProject); return rows.map(s => row(s, !single, manual)).join('') + more; })}${chatGroup}${tasksGroup}${projectList}${filtering && !matching.length ? empty : ''}${completedSection}`, 6);
   if (retainedRow) {
     const replacement = nav.querySelector<HTMLElement>(`.task-item[data-id="${CSS.escape(retainedRow.dataset.id!)}"]`);
@@ -2442,7 +2442,7 @@ function renderNavigation(): void {
   if (retainedMore) {
     const replacement = nav.querySelector<HTMLElement>(`.task-more[data-task="${CSS.escape(retainedMore.dataset.task!)}"]`);
     if (replacement) {
-      retainedMore.setAttribute('aria-label', replacement.getAttribute('aria-label') ?? 'Task actions');
+      retainedMore.setAttribute('aria-label', replacement.getAttribute('aria-label') ?? '任务操作');
       replacement.replaceWith(retainedMore);
       nav.dispatchEvent(new Event('scroll'));
     } else closeChoiceMenu();
@@ -2488,13 +2488,13 @@ function renderHeader(): void {
   document.body.classList.toggle('shared-channel-thread', Boolean(state.sharedChannelId));
   if (state.sharedChannelId) {
     const channel = state.sharedChannelDetail;
-    $('#breadcrumb').innerHTML = `<button class="channel-back" data-action="close-shared-channel" aria-label="Back to conversation">${icon('chevron')}</button><span>${escape(channel ? `#${channel.name}` : 'Shared channel')}</span>`;
+    $('#breadcrumb').innerHTML = `<button class="channel-back" data-action="close-shared-channel" aria-label="返回对话">${icon('chevron')}</button><span>${escape(channel ? `#${channel.name}` : 'Shared channel')}</span>`;
     return;
   }
   // A chat has no project: no project bar, deploy or run script.
   document.body.classList.toggle('chat-thread', chat);
   $('.conversation-pane').classList.toggle('bot-thread', Boolean(bot));
-  const crumb = bot ? botCrumb(bot) : chat ? `${icon('chat')}<span>Chat</span>` : p && !fresh ? `${icon('folder')}<button data-action="select-project" data-id="${escape(p.id)}">${escape(p.name)}</button>` : '';
+  const crumb = bot ? botCrumb(bot) : chat ? `${icon('chat')}<span>聊天</span>` : p && !fresh ? `${icon('folder')}<button data-action="select-project" data-id="${escape(p.id)}">${escape(p.name)}</button>` : '';
   if (!showsHtml($('#breadcrumb'), crumb)) $('#breadcrumb').innerHTML = crumb;
   const s = session(), bar = document.querySelector<HTMLElement>('#composer-area .composer-context');
   if (s && bar) {
@@ -2519,7 +2519,7 @@ function contextBarHtml(s: Session, fresh: boolean): string {
   return template.innerHTML;
 }
 /** What the empty prompt invites: a task, or a message to the bot whose thread this is. */
-function composerPlaceholder(): string { const bot = botForThread(); return bot ? `Message ${escape(bot.name)}…` : chatTask(session()) ? 'Ask anything…' : newTaskView() ? 'Describe a task…' : 'Ask for follow-up changes…'; }
+function composerPlaceholder(): string { const bot = botForThread(); return bot ? `给 ${escape(bot.name)} 发消息…` : chatTask(session()) ? '随便问点什么…' : newTaskView() ? '描述任务…' : '说明接下来要改什么…'; }
 /** A bot thread's header: who you're talking to, where the thread comes from, and its settings. */
 function botCrumb(bot: import('./bots').Bot): string {
   const s = session();
@@ -2956,7 +2956,7 @@ function drawTranscript(preservePosition: boolean): void {
   if (state.sharedChannelId) {
     releaseTranscriptHold(transcript, false);
     const channel = state.sharedChannelDetail;
-    transcript.innerHTML = channel ? sharedChannelThreadHtml(channel, sidebarBots) : '<p class="history-notice" role="status">Loading channel…</p>';
+    transcript.innerHTML = channel ? sharedChannelThreadHtml(channel, sidebarBots) : '<p class="history-notice" role="status">正在加载频道…</p>';
     if (channel) {
       for (const node of transcript.querySelectorAll<HTMLElement>('.bc-message-text[data-message-id]')) {
         const message = channel.messages.find(item => item.id === node.dataset.messageId);
@@ -2981,13 +2981,13 @@ function drawTranscript(preservePosition: boolean): void {
     // After a hold the line shows at once (the 150 ms wait is spent); a line already up keeps its fade.
     const afterHold = Boolean(transcriptHold?.expired);
     releaseTranscriptHold(transcript, false);
-    if (state.messagesError) transcript.innerHTML = '<p class="history-notice" role="status"><span>Unable to load this task.</span> <button type="button" class="secondary-button" data-action="retry-task-load">Retry</button></p>';
-    else if (!(transcript.childElementCount === 1 && transcript.firstElementChild!.classList.contains('history-loading'))) transcript.innerHTML = `<p class="history-notice history-loading${afterHold ? ' after-hold' : ''}" role="status">Loading conversation…</p>`;
+    if (state.messagesError) transcript.innerHTML = '<p class="history-notice" role="status"><span>无法加载此任务。</span> <button type="button" class="secondary-button" data-action="retry-task-load">重试</button></p>';
+    else if (!(transcript.childElementCount === 1 && transcript.firstElementChild!.classList.contains('history-loading'))) transcript.innerHTML = `<p class="history-notice history-loading${afterHold ? ' after-hold' : ''}" role="status">正在加载对话…</p>`;
     return;
   }
   releaseTranscriptHold(transcript, true);
   if (state.view === 'board' && newTaskView()) {
-    transcript.innerHTML = '<p class="pending-comments">Start this task when you’re ready. Agent updates and your replies will appear here.</p><div id="stream-region"></div>';
+    transcript.innerHTML = '<p class="pending-comments">准备好后就可以开始。Agent 的进展和你的回复会显示在这里。</p><div id="stream-region"></div>';
     return;
   }
   const bot = botForThread();
@@ -2998,12 +2998,12 @@ function drawTranscript(preservePosition: boolean): void {
     return;
   }
   if (newTaskView() && chatTask(s)) {
-    transcript.innerHTML = `<div class="new-task-welcome chat-welcome"><span class="new-task-mark" aria-hidden="true">${icon('bamboo')}</span><h1>What’s on your mind?</h1><button id="welcome-project" class="welcome-project" data-action="change-task-project" aria-haspopup="dialog" aria-expanded="false">Move to project…</button></div><div id="stream-region"></div>`;
+    transcript.innerHTML = `<div class="new-task-welcome chat-welcome"><span class="new-task-mark" aria-hidden="true">${icon('bamboo')}</span><h1>想聊些什么？</h1><button id="welcome-project" class="welcome-project" data-action="change-task-project" aria-haspopup="dialog" aria-expanded="false">移到项目…</button></div><div id="stream-region"></div>`;
     return;
   }
   if (newTaskView() && !bot) {
-    const name = project()?.name ?? 'this project';
-    transcript.innerHTML = `<div class="new-task-welcome"><span class="new-task-mark" aria-hidden="true">${icon('bamboo')}</span><h1 aria-label="What should we build in ${escape(name)}?">What should we build in <button id="welcome-project" class="welcome-project" data-action="change-task-project" aria-label="Change task project" aria-haspopup="dialog" aria-expanded="false" title="${escape(project()?.path)}" ${s.worktreePath ? 'disabled' : ''}>${escape(name)}</button>?</h1></div><div id="stream-region"></div>`;
+    const name = project()?.name ?? '此项目';
+    transcript.innerHTML = `<div class="new-task-welcome"><span class="new-task-mark" aria-hidden="true">${icon('bamboo')}</span><h1 aria-label="想在 ${escape(name)} 中做什么？">想在 <button id="welcome-project" class="welcome-project" data-action="change-task-project" aria-label="更改任务所属项目" aria-haspopup="dialog" aria-expanded="false" title="${escape(project()?.path)}" ${s.worktreePath ? 'disabled' : ''}>${escape(name)}</button> 中做什么？</h1></div><div id="stream-region"></div>`;
     return;
   }
   const { saved, earlier, running } = shownTurns(s.id, Boolean(bot));
@@ -3037,7 +3037,7 @@ function drawTranscript(preservePosition: boolean): void {
   if (left) transcript.replaceChildren(...left.rows.flatMap(row => row.nodes));
   const previousMarkdown = new Map([...transcript.querySelectorAll<HTMLElement>('[data-markdown]')]
     .map(node => [node.dataset.markdown!, node]));
-  const emptyHtml = state.messages.length === 0 && !bot ? '<div class="empty-conversation"><h2>What would you like to do?</h2><div class="prompt-suggestions"><button data-action="suggest" data-text="Explore this project and explain its architecture.">Explore this project '+icon('chevron')+'</button><button data-action="suggest" data-text="Review the current changes for bugs and suggest improvements.">Review my changes '+icon('chevron')+'</button></div></div>' : '';
+  const emptyHtml = state.messages.length === 0 && !bot ? '<div class="empty-conversation"><h2>想做些什么？</h2><div class="prompt-suggestions"><button data-action="suggest" data-text="Explore this project and explain its architecture.">了解这个项目 '+icon('chevron')+'</button><button data-action="suggest" data-text="Review the current changes for bugs and suggest improvements.">审查我的更改 '+icon('chevron')+'</button></div></div>' : '';
   // A thread opens from its newest turns; a redraw keeps the window and every row that did not change.
   // Bot threads draw whole: bot-thread.ts decorates and groups the transcript's children across all of them.
   const rowsView = transcriptView.view, intact = rowsView.sessionId === s.id && rowsIntact(transcript, rowsView.rows);
@@ -3339,7 +3339,7 @@ function messageHtml(m: Message, afterTrace = false, actions = true, thread = sh
   if (m.role === 'handoff') {
     const handoff = decodeHandoff(m);
     if (!handoff) return '';
-    return `<details class="provider-handoff"><summary>${providerLogo(handoff.fromProvider)}${icon('forward')}${providerLogo(handoff.toProvider)}<span>Conversation carried forward</span>${icon('down')}</summary><p>${escape(handoff.summary)}</p></details>`;
+    return `<details class="provider-handoff"><summary>${providerLogo(handoff.fromProvider)}${icon('forward')}${providerLogo(handoff.toProvider)}<span>已接续对话</span>${icon('down')}</summary><p>${escape(handoff.summary)}</p></details>`;
   }
   if (m.role === 'coordination') return renderCoordination(m);
   if (m.role === 'tool') {
@@ -3367,7 +3367,7 @@ function userContent(content: string, messageId: number): string {
   const { typed, blocks, wake } = contextBlocks(content);
   const items = parseAttachments(blocks);
   for (const item of items) if (item.kind === 'image' && item.imageId) loadSentImage(item.imageId);
-  const details = wake.length ? `<details class="message-context"><summary>${icon('clock')}Wake-up details</summary><pre>${escape(wake.join('\n\n'))}</pre></details>` : '';
+  const details = wake.length ? `<details class="message-context"><summary>${icon('clock')}唤醒详情</summary><pre>${escape(wake.join('\n\n'))}</pre></details>` : '';
   return `<div class="user-prose" dir="auto">${escape(typed)}</div>` + attachmentChips(items, messageId, sentImages) + details;
 }
 // Sent images live in the capture registry for a week; null marks one that is gone.
@@ -3394,7 +3394,7 @@ async function openMessageAttachment(element: HTMLElement): Promise<void> {
   if (item.kind === 'image') {
     const url = item.imageId ? sentImages.get(item.imageId) : null;
     if (url) { modal(item.name, `<img class="message-attachment-image" src="${escape(url)}" alt="${escape(item.name)}">`, 'message-attachment-dialog'); return; }
-    modal(item.name, `<p class="dialog-description">This image is no longer stored. Here is what was sent with it.</p><pre class="message-attachment-raw">${escape(item.raw)}</pre>`, 'message-attachment-dialog'); return;
+    modal(item.name, `<p class="dialog-description">图片已不在本地。以下是当时随图片发送的文字。</p><pre class="message-attachment-raw">${escape(item.raw)}</pre>`, 'message-attachment-dialog'); return;
   }
   if (item.kind === 'raw') { modal(item.name, `<pre class="message-attachment-raw">${escape(item.raw)}</pre>`, 'message-attachment-dialog'); return; }
   // Project files are workspace-relative; documents and folders carry the path they came from.
@@ -3404,8 +3404,8 @@ async function openMessageAttachment(element: HTMLElement): Promise<void> {
   if (relative && item.kind !== 'folder') { await openFile(relative, 'file'); return; }
   if (!/^(?:\/|[A-Za-z]:[\\/])/.test(item.path)) throw new Error(`${item.name} was dropped from a browser, so its location is unknown.`);
   if (webMode) {
-    const dialog = modal(item.name, `<p class="dialog-description">This path is on the PandaCode machine and can’t be revealed from a browser tab.</p><pre class="message-attachment-raw">${escape(item.path)}</pre><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Close</button><button type="button" class="primary-button" data-copy-attachment-path>${icon('copy')}Copy path</button></div>`, 'message-attachment-dialog');
-    dialog.querySelector<HTMLButtonElement>('[data-copy-attachment-path]')?.addEventListener('click', () => copyInGesture(item.path, 'Path copied', 'Couldn’t copy the path. Select it above and copy it instead.'));
+    const dialog = modal(item.name, `<p class="dialog-description">此路径位于运行 PandaCode 的电脑上，浏览器无法打开。</p><pre class="message-attachment-raw">${escape(item.path)}</pre><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">关闭</button><button type="button" class="primary-button" data-copy-attachment-path>${icon('copy')}复制路径</button></div>`, 'message-attachment-dialog');
+    dialog.querySelector<HTMLButtonElement>('[data-copy-attachment-path]')?.addEventListener('click', () => copyInGesture(item.path, '路径已复制', '无法自动复制路径，请选中上方路径后手动复制。'));
     return;
   }
   await call('reveal_path', { path: item.path });
@@ -3414,7 +3414,7 @@ async function openMessageAttachment(element: HTMLElement): Promise<void> {
 const restoreTools = (root: ParentNode, views: Map<string, ToolView>): void => restoreToolViews(root, views, fillToolBody);
 function accountSwitchHtml(message: Message): string | null {
   const detail = accountSwitchDetail(message.content);
-  return detail === null ? null : `<details class="account-switch-note" data-account-switch="${escape(message.sessionId)}:${message.id}" data-account-switch-session="${escape(message.sessionId)}"><summary>${icon('refresh')}<span>Account switched</span>${icon('chevron')}</summary><p>${escape(detail)}</p></details>`;
+  return detail === null ? null : `<details class="account-switch-note" data-account-switch="${escape(message.sessionId)}:${message.id}" data-account-switch-session="${escape(message.sessionId)}"><summary>${icon('refresh')}<span>已切换账号</span>${icon('chevron')}</summary><p>${escape(detail)}</p></details>`;
 }
 function paintAccountSwitches(host: HTMLElement, messages: LiveAccountSwitch[]): void {
   const views = captureAccountSwitches(host), keys = new Set(messages.map(message => `${message.sessionId}:${message.id}`));
@@ -3473,8 +3473,8 @@ function paintStream(region: HTMLElement, sessionId: string, transcript: HTMLEle
   const readingTool = readingTranscriptTool() && (main || transcript.contains(document.activeElement)), scrollTop = readingTool ? transcript.scrollTop : 0;
   let parts = streamParts.get(region);
   if (region.dataset.sessionId !== sessionId || !parts || !region.contains(parts.output)) {
-    const thinkingHtml = `<details class="thinking-block" hidden><summary class="tool-group-summary"><span class="tool-group-label">Thinking</span>${icon('chevron')}</summary><div class="tool-group-body thinking-text"></div></details>`;
-    const liveMessageHtml = `<article class="message agent-message live-message" hidden><div class="message-meta"><span class="message-avatar">${providerLogo(harness)}</span><strong data-author="${escape(harness)}">${escape(authorName(harness))}</strong><span class="streaming-label">Generating</span></div><div class="message-content streaming-content live-text"></div>${messageActionsHtml(state.sessionId, 'live', false)}</article>`;
+    const thinkingHtml = `<details class="thinking-block" hidden><summary class="tool-group-summary"><span class="tool-group-label">思考中</span>${icon('chevron')}</summary><div class="tool-group-body thinking-text"></div></details>`;
+    const liveMessageHtml = `<article class="message agent-message live-message" hidden><div class="message-meta"><span class="message-avatar">${providerLogo(harness)}</span><strong data-author="${escape(harness)}">${escape(authorName(harness))}</strong><span class="streaming-label">生成中</span></div><div class="message-content streaming-content live-text"></div>${messageActionsHtml(state.sessionId, 'live', false)}</article>`;
     const trace = (meta = '', before = '') => activityHtml(current.turnKey, '', `${before}<div class="live-tools"></div><div class="live-status"></div>`, { live: true, meta });
     const earlier = main ? current.earlier?.turn : undefined;
     // Bot threads and the side panel keep their chat rows; every other turn streams into its card (turn-card.ts).
@@ -3578,7 +3578,7 @@ type CountedMessage = Message & { count?: number; savedIds?: number[] };
 /** "3 errors dismissed" where an emptied turn's error box was; plain muted text, not announced (the toast was). */
 function dismissedNoteHtml(turn: ShownTurn): string {
   const count = turn.dismissedErrors ?? 0;
-  return count && !turn.errors.length ? `<p class="errors-dismissed-note">${count === 1 ? '1 error' : `${count} errors`} dismissed</p>` : '';
+  return count && !turn.errors.length ? `<p class="errors-dismissed-note">已关闭 ${count === 1 ? '1 error' : `${count} errors`}</p>` : '';
 }
 /** Drops dismissed error rows (hiddenErrors, and a mirrored thread's run copies, runHides) and folds errors-only turns
  * into the turn before (foldErrorTurns). */
@@ -3599,9 +3599,9 @@ function errorRowHtml(group: ErrorGroup, scope: string, sessionId: string, live 
   // Unique per session, scope and row; the By the way panel prefixes its copies (scopeErrorIds), tiles drop ids.
   const baseId = `err-${[sessionId, scope, String(group.ids[0])].join('-').replace(/[^\w-]/g, '_')}`, detailId = `${baseId}-detail`;
   const open = detail !== null && (openErrors.has(`${scope}|${group.key}`) || liveErrorOpen(group, sessionId, live));
-  const count = group.count > 1 ? `<span class="error-row-count"><span aria-hidden="true">×${group.count}</span><span class="sr-only">Repeated ${group.count} times</span></span>` : '';
-  const toggle = detail === null ? '' : `<button type="button" class="error-row-button error-row-toggle" data-action="toggle-error" aria-label="Error details" aria-describedby="${baseId}-summary" aria-expanded="${open}" aria-controls="${detailId}">${icon('chevron')}</button>`;
-  const dismiss = `<button type="button" class="error-row-button error-row-dismiss" data-action="dismiss-error" aria-label="Dismiss error" aria-describedby="${baseId}-summary">${icon('close')}</button>`;
+  const count = group.count > 1 ? `<span class="error-row-count"><span aria-hidden="true">×${group.count}</span><span class="sr-only">重复 ${group.count} 次</span></span>` : '';
+  const toggle = detail === null ? '' : `<button type="button" class="error-row-button error-row-toggle" data-action="toggle-error" aria-label="错误详情" aria-describedby="${baseId}-summary" aria-expanded="${open}" aria-controls="${detailId}">${icon('chevron')}</button>`;
+  const dismiss = `<button type="button" class="error-row-button error-row-dismiss" data-action="dismiss-error" aria-label="关闭错误提示" aria-describedby="${baseId}-summary">${icon('close')}</button>`;
   // Focusable so the keyboard can scroll a long detail (WKWebView does not scroll an unfocusable overflow box); a named
   // region, so a screen reader reads its text after the summary that names it.
   const body = detail === null ? '' : `<pre class="error-row-detail" id="${detailId}" role="region" aria-labelledby="${baseId}-summary" tabindex="0"${open ? '' : ' hidden'}>${escape(detail)}</pre>`;
@@ -3614,7 +3614,7 @@ function scopeErrorIds(root: HTMLElement): void {
     root.querySelectorAll<HTMLElement>(`.message-error [${attribute}^="err-"]`).forEach(node => node.setAttribute(attribute, 'btw-' + node.getAttribute(attribute)));
   }
 }
-const dismissAllHtml = (groups: number): string => groups > 1 ? '<div class="error-dismiss-all-row"><button type="button" class="error-dismiss-all" data-action="dismiss-errors">Dismiss all</button></div>' : '';
+const dismissAllHtml = (groups: number): string => groups > 1 ? '<div class="error-dismiss-all-row"><button type="button" class="error-dismiss-all" data-action="dismiss-errors">全部关闭</button></div>' : '';
 /** A turn's saved errors, grouped, in one `.thread-errors` box (none at all when every error was dismissed). */
 function savedErrorsHtml(errors: Message[], scope: string, sessionId: string, extraClass = ''): string {
   if (!errors.length) return '';
@@ -3657,7 +3657,7 @@ function paintRetryRow(container: HTMLElement, sessionId: string, loadError?: st
   retry = document.createElement('div');
   retry.className = 'message-error error-row live-retry'; retry.dataset.loadError = loadError;
   if (announcedLoadErrors.get(sessionId) !== loadError) { retry.setAttribute('role', 'alert'); announcedLoadErrors.set(sessionId, loadError); }
-  retry.innerHTML = `<div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary">Couldn't load the saved response. ${escape(loadError)}</span><button type="button" class="secondary-button" data-action="retry-response">Retry loading response</button></div>`;
+  retry.innerHTML = `<div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary">无法加载已保存的回复。${escape(loadError)}</span><button type="button" class="secondary-button" data-action="retry-response">重试加载回复</button></div>`;
   container.append(retry);
 }
 function refocusError(root: ParentNode, key: string | undefined, action: string, scope?: string): void {
@@ -3754,7 +3754,7 @@ function dismissErrors(target: HTMLElement | null): void {
   const active = document.activeElement;
   if (!active || active === document.body || !active.isConnected) document.querySelector<HTMLTextAreaElement>('#prompt')?.focus({ preventScroll: true });
   // Replacing this toast with another dismissal settles (commits) the one before; other notices wait (toastQueue).
-  notify(rows.length === 1 ? 'Error dismissed' : `${rows.length} errors dismissed`, () => undoDismiss(pending), { settle: () => commitDismiss(pending) });
+  notify(rows.length === 1 ? '已关闭错误提示' : `已关闭 ${rows.length} 条错误提示`, () => undoDismiss(pending), { settle: () => commitDismiss(pending) });
   pendingDismiss = pending;
   journalDismissals();
 }
@@ -3841,7 +3841,7 @@ async function deleteSavedErrors(sessionId: string, ids: number[]): Promise<void
   if (!failed.length) return;
   for (const id of failed) hiddenErrors.delete(id);
   redrawErrors(sessionId);
-  notifyError("Couldn't dismiss the error. It's shown again.");
+  notifyError("无法关闭错误提示，已重新显示。");
 }
 const DISMISS_JOURNAL_KEY = 'pandacode.errors.pendingDeletes';
 /** Stores what a quit right now would lose: unconfirmed deletes and the pending dismissal (leaving commits it).
@@ -3882,7 +3882,7 @@ function paintLiveActivity(region: HTMLElement, current: Stream, transcript: HTM
   if (current.omittedActivity) {
     const note = previous.get('omitted') ?? document.createElement('p');
     note.className = 'activity-limit'; note.dataset.streamKey = 'omitted';
-    note.textContent = 'Earlier activity will be available in saved history.';
+    note.textContent = '可以在已保存的历史记录中查看更早的活动。';
     next.push(note);
   }
   for (const run of runs) {
@@ -4063,7 +4063,7 @@ function paintLiveHeader(activity: HTMLDetailsElement, current: Stream, workedMs
     if (workedMs !== undefined && time.hasAttribute('data-live')) {
       time.removeAttribute('data-live');
       const lead = time.previousElementSibling;
-      if (lead?.classList.contains('turn-card-time-lead')) lead.textContent = 'took ';
+      if (lead?.classList.contains('turn-card-time-lead')) lead.textContent = '用时 ';
     }
   }
   if (changed) { label.dataset.mode = mode; label.dataset.step = step; }
@@ -4121,14 +4121,14 @@ function updateWorkTimer(): void {
   workTimer = window.setTimeout(() => {
     workTimer = 0;
     const current = state.streams.get(state.sessionId), summary = document.querySelector<HTMLElement>('#stream-region .live-activity:not([data-folded]) .turn-activity-summary');
-    if (current && summary && !summary.closest('.turn-card')) summary.title = `Working for ${formatDuration(Date.now() - current.startedAt)}`;
+    if (current && summary && !summary.closest('.turn-card')) summary.title = `已运行 ${formatDuration(Date.now() - current.startedAt)}`;
     const time = document.querySelector<HTMLElement>('#stream-region .turn-card-time[data-live]');
     if (current && time) time.textContent = formatDuration(Date.now() - workStart(current));
     const now = Date.now();
     for (const timer of document.querySelectorAll<HTMLElement>('.task-runtime')) {
       const elapsed = formatDuration(now - Number(timer.dataset.startedAt));
       timer.textContent = elapsed;
-      timer.title = `Working for ${elapsed}`;
+      timer.title = `已运行 ${elapsed}`;
     }
     updateWorkTimer();
   }, wait);
@@ -4137,8 +4137,8 @@ function updateWorkTimer(): void {
 // keeps the prompt's focus and caret when something is pasted or dropped mid-sentence.
 function attachmentBar(s: Session): string {
   const boardItems = (state.moodboardAttachments.get(s.id) ?? []).filter(item => item.projectId === s.projectId);
-  return state.attachments.map(path => `<span>${icon('file')}${escape(path.split('/').pop())}<button type="button" data-action="detach" data-path="${escape(path)}" aria-label="Remove ${escape(path)}">${icon('close')}</button></span>`).join('')
-    + boardItems.map(item => `<span>${icon('images')}${escape(item.name)}<button type="button" data-action="detach-moodboard" data-id="${escape(item.id)}" aria-label="Remove moodboard ${escape(item.name)}">${icon('close')}</button></span>`).join('')
+  return state.attachments.map(path => `<span>${icon('file')}${escape(path.split('/').pop())}<button type="button" data-action="detach" data-path="${escape(path)}" aria-label="移除 ${escape(path)}">${icon('close')}</button></span>`).join('')
+    + boardItems.map(item => `<span>${icon('images')}${escape(item.name)}<button type="button" data-action="detach-moodboard" data-id="${escape(item.id)}" aria-label="移除灵感板 ${escape(item.name)}">${icon('close')}</button></span>`).join('')
     + attachments.chips(s.id);
 }
 function renderAttachmentBar(): void {
@@ -4418,20 +4418,20 @@ function renderComposer(): void {
   const s = session();
   if (!s) { voiceDictation.bind(null); $('#composer-area').innerHTML = ''; browserPanel?.refresh(); return; }
   syncOverlayContext({ projectId: s.projectId, provider: s.provider, model: s.model || 'default', mode: s.mode, reasoningEffort: s.reasoningEffort ?? null });
-  if (taskStage(s) === 'completed') { voiceDictation.bind(null); $('#composer-area').innerHTML = `<div class="board-completed-note">This task is settled.${state.view === 'conversation' ? '<button type="button" class="secondary-button" data-action="board-reopen">Reopen task</button>' : ' Reopen it above to continue.'}</div>`; browserPanel?.refresh(); return; }
+  if (taskStage(s) === 'completed') { voiceDictation.bind(null); $('#composer-area').innerHTML = `<div class="board-completed-note">此任务已完成。${state.view === 'conversation' ? '<button type="button" class="secondary-button" data-action="board-reopen">重新打开任务</button>' : ' 在上方重新打开后可继续。'}</div>`; browserPanel?.refresh(); return; }
   const previous = state.drafts.get(s.id) ?? '';
   const running = isRunning();
   // A bot's next model can be picked mid-turn; it applies from the next turn.
   const team = teams.get(s.id), togglingTeam = teamToggles.has(s.id), modelLocked = (running && !team && !botForThread()) || togglingTeam;
   const target = remoteTargetFor(s), offline = remoteOffline(s), checking = remoteChecks.has(s.id), retrying = target ? remoteRetries.has(target.deviceId) : false;
   const sendControl = running
-    ? `<button type="button" class="send-button stop-button" data-action="stop" title="Stop task (Esc)" aria-label="${remoteStartCancels.has(s.id) ? 'Stopping…' : 'Stop task'}" ${remoteStartCancels.has(s.id) ? 'disabled' : ''}>${icon('stop')}</button>`
-    : checking ? '<button type="button" class="secondary-button remote-checking" aria-label="Checking…" disabled>Checking…</button>'
+    ? `<button type="button" class="send-button stop-button" data-action="stop" title="停止任务 (Esc)" aria-label="${remoteStartCancels.has(s.id) ? 'Stopping…' : 'Stop task'}" ${remoteStartCancels.has(s.id) ? 'disabled' : ''}>${icon('stop')}</button>`
+    : checking ? '<button type="button" class="secondary-button remote-checking" aria-label="检查中…" disabled>检查中…</button>'
     : offline ? `<button type="button" class="secondary-button remote-composer-retry" data-action="remote-retry" aria-label="${retrying ? 'Reconnecting…' : 'Retry connection'}" ${retrying ? 'disabled' : ''}>${icon('refresh')}<span>${retrying ? 'Reconnecting…' : 'Retry'}</span></button>`
-    : `<button type="submit" class="send-button" title="Send message (${shortcut('Enter')})" aria-label="Send message" ${togglingTeam ? 'disabled' : ''}>${icon('arrow')}</button>`;
+    : `<button type="submit" class="send-button" title="发送消息 (${shortcut('Enter')})" aria-label="发送消息" ${togglingTeam ? 'disabled' : ''}>${icon('arrow')}</button>`;
   // The composer redraws on every session change; the orchestration slot's nodes outlive it.
   const orchestrationSlot = document.querySelector('#machine-orchestration');
-  $('#composer-area').innerHTML = `<form id="composer" class="composer ${running ? 'composer-running' : ''}">${wakeStrip(s.id)}${queuePanel({ entries: state.queues.get(s.id) ?? [], hold: state.queueHolds.get(s.id) ?? null, running, steerable: !team && !offline, sendable: !botProjects.has(s.projectId) && !offline, editingId: state.queueEditing || null, busy: state.queueBusy.has(s.id), steering: steeringQueued, notSteered, agentName: botForThread()?.name ?? provider(s.provider)?.name })}${s.remoteDevice ? '' : council.strip(s.id)}<div id="attachments" class="attachments">${attachmentBar(s)}</div>${running && !team ? `<div class="composer-steer-bar"><button type="button" class="icon-button composer-steer-edit" data-action="steer-edit" title="Edit draft" aria-label="Edit draft">${icon('edit')}</button><button type="button" class="steer-button" data-action="steer" title="Steer: send into the running turn (${shortcut('Enter')})" aria-label="Steer the running turn">${STEER_ICON}<span class="sr-only">Steer</span></button><button type="button" class="icon-button composer-steer-clear" data-action="steer-clear" title="Clear draft" aria-label="Clear draft">${icon('close')}</button></div>` : !team && finishingStreams.has(s.id) && !finishingStreams.get(s.id)!.error ? '<div class="composer-steer-bar" data-holding aria-hidden="true"></div>' : ''}<div class="composer-input"><textarea id="prompt" dir="auto" data-session-id="${escape(s.id)}" aria-label="Message your coding agent" placeholder="${running ? (team ? 'Queue a follow-up…' : 'Queue a follow-up · ⌘↩ steers now') : composerPlaceholder()}" aria-description="${escape(promptDescription())}" rows="2"></textarea><div class="composer-actions">${button('attach', 'Attach files for context', 'attach', '', 'type="button"')}${webMode ? '' : voiceButtonHtml}<span class="composer-pill">${sendControl}</span></div></div><div class="composer-toolbar composer-tray"><div class="composer-tools">${modelTriggerHtml(s, modelLocked, true)}${modeTriggerHtml(s, running || togglingTeam, true)}${teamButton(s)}${tokenSaver.button(s.id)}${s.remoteDevice ? '' : council.button(s.id)}</div>${contextBarHtml(s, newTaskView())}</div></form>`;
+  $('#composer-area').innerHTML = `<form id="composer" class="composer ${running ? 'composer-running' : ''}">${wakeStrip(s.id)}${queuePanel({ entries: state.queues.get(s.id) ?? [], hold: state.queueHolds.get(s.id) ?? null, running, steerable: !team && !offline, sendable: !botProjects.has(s.projectId) && !offline, editingId: state.queueEditing || null, busy: state.queueBusy.has(s.id), steering: steeringQueued, notSteered, agentName: botForThread()?.name ?? provider(s.provider)?.name })}${s.remoteDevice ? '' : council.strip(s.id)}<div id="attachments" class="attachments">${attachmentBar(s)}</div>${running && !team ? `<div class="composer-steer-bar"><button type="button" class="icon-button composer-steer-edit" data-action="steer-edit" title="编辑草稿" aria-label="编辑草稿">${icon('edit')}</button><button type="button" class="steer-button" data-action="steer" title="在本轮运行中补充指令 (${shortcut('Enter')})" aria-label="本轮补充指令">${STEER_ICON}<span class="sr-only">补充指令</span></button><button type="button" class="icon-button composer-steer-clear" data-action="steer-clear" title="清空草稿" aria-label="清空草稿">${icon('close')}</button></div>` : !team && finishingStreams.has(s.id) && !finishingStreams.get(s.id)!.error ? '<div class="composer-steer-bar" data-holding aria-hidden="true"></div>' : ''}<div class="composer-input"><textarea id="prompt" dir="auto" data-session-id="${escape(s.id)}" aria-label="给代码 Agent 发消息" placeholder="${running ? (team ? '将后续消息加入队列…' : '将后续消息加入队列 · ⌘↩ 补充指令') : composerPlaceholder()}" aria-description="${escape(promptDescription())}" rows="2"></textarea><div class="composer-actions">${button('attach', '附上参考文件', 'attach', '', 'type="button"')}${webMode ? '' : voiceButtonHtml}<span class="composer-pill">${sendControl}</span></div></div><div class="composer-toolbar composer-tray"><div class="composer-tools">${modelTriggerHtml(s, modelLocked, true)}${modeTriggerHtml(s, running || togglingTeam, true)}${teamButton(s)}${tokenSaver.button(s.id)}${s.remoteDevice ? '' : council.button(s.id)}</div>${contextBarHtml(s, newTaskView())}</div></form>`;
   // A refresh replaces the textarea and its native undo history with it (#277); the same thread's node goes back in carrying the refresh's attributes.
   if (oldPrompt && oldPrompt.dataset.sessionId === s.id) {
     const fresh = document.querySelector<HTMLTextAreaElement>('#prompt');
@@ -4480,7 +4480,7 @@ function renderComposer(): void {
   const steerBar = document.querySelector<HTMLElement>('#composer-area .composer-steer-bar');
   if (steerBar && !hadSteerBar && oldPrompt?.dataset.sessionId === s.id) settleUnfolded(steerBar);
   if (botForThread()) botThread.paintReplyChip(s.id);
-  $('#attachments').insertAdjacentHTML('beforebegin', '<div class="browser-context-attachments" role="group" aria-label="Browser attachments"></div>');
+  $('#attachments').insertAdjacentHTML('beforebegin', '<div class="browser-context-attachments" role="group" aria-label="浏览器附件"></div>');
   renderBrowserAttachments(); browserPanel?.refresh();
   if (prompt && !prompt.disabled) {
     slashPicker = mountSlashCommands(prompt, {
@@ -4530,7 +4530,7 @@ function modeTriggerHtml(s: Session, disabled: boolean, main = false): string {
 }
 function renderBrowserAttachments(): void {
   const target = document.querySelector('.browser-context-attachments'); if (!target) return;
-  target.innerHTML = (state.browserAttachments.get(state.sessionId) ?? []).map(item => `<div class="browser-context-chip" data-attachment-id="${escape(item.id)}">${item.kind === 'screenshot' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(item.dataUrl) ? `<img src="${item.dataUrl}" alt="Screenshot preview">` : icon('select')}<span><strong>${escape(item.kind === 'screenshot' ? 'Screenshot' : item.selector)}</strong><small>${escape(item.title || item.url)}</small></span><button type="button" data-action="detach-browser" data-id="${escape(item.id)}" aria-label="Remove ${item.kind === 'screenshot' ? 'screenshot' : 'element'}">${icon('close')}</button></div>`).join('');
+  target.innerHTML = (state.browserAttachments.get(state.sessionId) ?? []).map(item => `<div class="browser-context-chip" data-attachment-id="${escape(item.id)}">${item.kind === 'screenshot' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(item.dataUrl) ? `<img src="${item.dataUrl}" alt="截图预览">` : icon('select')}<span><strong>${escape(item.kind === 'screenshot' ? 'Screenshot' : item.selector)}</strong><small>${escape(item.title || item.url)}</small></span><button type="button" data-action="detach-browser" data-id="${escape(item.id)}" aria-label="移除 ${item.kind === 'screenshot' ? 'screenshot' : 'element'}">${icon('close')}</button></div>`).join('');
 }
 function attachBrowserContext(taskId: string, attachment: BrowserAttachment): void {
   if (!state.sessions.some(s => s.id === taskId)) return;
@@ -4570,7 +4570,7 @@ function renderBoardView(): void {
   subagents.setTask(state.sessionId, !pane.hidden);
   syncOrchestration();
   jevActivity.setTask(pane.hidden ? '' : state.sessionId);
-  if (board || hub) { pane.setAttribute('role', 'region'); pane.setAttribute('aria-label', 'Task details'); }
+  if (board || hub) { pane.setAttribute('role', 'region'); pane.setAttribute('aria-label', '任务详情'); }
   else { pane.removeAttribute('role'); pane.removeAttribute('aria-label'); }
   $('#project-board').hidden = !board;
   $('#task-details-heading').hidden = !board && !(hub && state.boardPanel);
@@ -4661,7 +4661,7 @@ function renderSidebarVisibility(): void {
   viewDivider.hidden = viewHost.classList.contains('brand');
   if (viewMenu.nextElementSibling !== viewDivider) viewMenu.after(viewDivider);
   toggle.setAttribute('aria-expanded', String(!collapsed));
-  const label = collapsed ? 'Show sidebar' : 'Hide sidebar';
+  const label = collapsed ? '显示侧边栏' : '隐藏侧边栏';
   toggle.setAttribute('aria-label', label);
   toggle.title = `${label} (${shortcut('B')})`;
   const utilityHost = board || collapsed ? $('.header-leading') : $('.sidebar-bottom');
@@ -4691,14 +4691,14 @@ function toggleSidebar(): void {
   // Refits existing terminals and keeps floating menus/native browser bounds aligned.
   window.dispatchEvent(new Event('resize'));
 }
-const WORKSPACE_VIEWS: { id: WorkspaceView; label: string; icon: string }[] = [{ id: 'conversation', label: 'Conversation', icon: 'thread' }, { id: 'board', label: 'Board', icon: 'kanban' }, { id: 'github', label: 'GitHub', icon: 'github' }];
+const WORKSPACE_VIEWS: { id: WorkspaceView; label: string; icon: string }[] = [{ id: 'conversation', label: '对话', icon: 'thread' }, { id: 'board', label: '看板', icon: 'kanban' }, { id: 'github', label: 'GitHub', icon: 'github' }];
 async function showViewMenu(anchor: HTMLElement): Promise<void> {
   // In the sidebar the menu ends at the trigger's right edge, so it stays inside the sidebar; in the header it starts at its left edge.
   if (choiceMenuCleanup && choiceMenuAnchor === anchor) { closeChoiceMenu(); return; }
   const width = 200, rect = anchor.getBoundingClientRect();
   const inSidebar = Boolean(anchor.closest('.sidebar'));
   const point = { x: inSidebar ? Math.max(8, rect.right - width) : rect.left, y: rect.bottom };
-  await showChoices(anchor, { title: 'Workspace view', width, point, items: WORKSPACE_VIEWS.filter(view => view.id !== 'github' || githubEnabled()).map(view => ({ id: view.id, label: view.label, icon: view.icon, selected: view.id === state.view })), onSelect: id => setWorkspaceView(id as WorkspaceView) });
+  await showChoices(anchor, { title: '工作区视图', width, point, items: WORKSPACE_VIEWS.filter(view => view.id !== 'github' || githubEnabled()).map(view => ({ id: view.id, label: view.label, icon: view.icon, selected: view.id === state.view })), onSelect: id => setWorkspaceView(id as WorkspaceView) });
 }
 function setWorkspaceView(view: WorkspaceView): void {
   if (state.view === view) return;
@@ -4728,11 +4728,11 @@ async function editBoardTask(): Promise<void> {
 }
 function showBoardTaskForm(task?: Session): void {
   const p = task ? state.projects.find(p => p.id === task.projectId) : project() ?? state.projects[0];
-  if (!p) { notify('Open a project to add a task.'); return; }
-  modal(task ? 'Task details' : 'Add task', `<form id="board-task-form" class="board-task-form" data-project-id="${escape(p.id)}" ${task ? `data-session-id="${escape(task.id)}"` : ''}><p class="board-task-project">${icon('folder')}${escape(p.name)}</p><label class="field-label" for="board-task-title">Task title</label><input id="board-task-title" name="title" maxlength="200" placeholder="What needs to be done?" value="${escape(task?.title ?? '')}" required><label class="field-label" for="board-task-description">Task description</label><textarea id="board-task-description" name="description" rows="5" maxlength="${MESSAGE_LIMIT}" placeholder="Describe the outcome, context, and anything the agent should know.">${escape(task?.taskDescription ?? '')}</textarea><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button">${task ? 'Save details' : 'Add to pending'}</button></div></form>`);
+  if (!p) { notify('打开项目后即可添加任务。'); return; }
+  modal(task ? '任务详情' : '添加任务', `<form id="board-task-form" class="board-task-form" data-project-id="${escape(p.id)}" ${task ? `data-session-id="${escape(task.id)}"` : ''}><p class="board-task-project">${icon('folder')}${escape(p.name)}</p><label class="field-label" for="board-task-title">任务标题</label><input id="board-task-title" name="title" maxlength="200" placeholder="需要做什么？" value="${escape(task?.title ?? '')}" required><label class="field-label" for="board-task-description">任务说明</label><textarea id="board-task-description" name="description" rows="5" maxlength="${MESSAGE_LIMIT}" placeholder="说明预期结果和 Agent 需要了解的背景。">${escape(task?.taskDescription ?? '')}</textarea><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button">${task ? '保存详情' : '加入待处理'}</button></div></form>`);
   document.querySelector<HTMLInputElement>('#board-task-title')?.focus();
   const description = document.querySelector<HTMLTextAreaElement>('#board-task-description')!;
-  description.setAttribute('aria-description', 'Type @ to mention a project file.');
+  description.setAttribute('aria-description', '输入 @ 引用项目文件。');
   boardMentionPicker = mountFileMentions(description, {
     contextKey: () => `${p.id}:${task?.id ?? ''}:${task?.worktreePath ?? p.path}`,
     search: query => call<FileEntry[]>('search_files', { projectId: p.id, ...(task ? { sessionId: task.id } : {}), query, limit: 40 }),
@@ -4759,7 +4759,7 @@ async function saveBoardTaskForm(form: HTMLFormElement, data: FormData): Promise
   const current = form.isConnected && document.querySelector<HTMLDialogElement>('#dialog')!.open && generation === state.generation;
   if (current) closeModal();
   if (!id && current) { state.query = ''; await selectSession(saved.id); }
-  else { renderBoardView(); if (!id) notify('Task added to Pending.'); }
+  else { renderBoardView(); if (!id) notify('已将任务添加到待处理。'); }
   renderNavigation();
 }
 async function changeBoardStage(stage: 'review' | 'completed'): Promise<void> {
@@ -4816,7 +4816,7 @@ async function startBoardTask(id: string): Promise<void> {
         if (outcome === 'missing') {
           const live = state.sessions.find(task => task.id === id);
           if (live && live.id === state.sessionId) showMissingHarness(live);
-          notify('Open Settings to check your installed agents.');
+          notify('请打开设置，查看已安装的 Agent。');
           return;
         }
         if (outcome === 'stale' && !explicitHarnessSaves.has(id)) return;
@@ -4955,7 +4955,7 @@ async function loadOlderMessages(anywhere = false, whole = anywhere): Promise<vo
     if (earlier.length) showFetchedPage(earlier, whole);
   } catch {
     olderFailedAt = beforeId;
-    if (sessionId === state.sessionId && generation === state.generation) notifyError('Could not load earlier messages. Scroll up to retry.');
+    if (sessionId === state.sessionId && generation === state.generation) notifyError('无法加载更早的消息。向上滚动可重试。');
   } finally {
     if (olderMessagesRequest === request) { olderMessagesRequest = undefined; transcript.removeAttribute('aria-busy'); }
     if (mirrorOlderPending === sessionId) { mirrorOlderPending = ''; void mirrorMessages({ sessionId, older: true }); }
@@ -5024,10 +5024,10 @@ async function forkAtMessage(sessionId: string, messageId: number, draft?: strin
     if (generation === state.generation) {
       await selectSession(fork.id, true);
       if (draft !== undefined) document.querySelector<HTMLTextAreaElement>('#prompt')?.focus();
-      notify(draft !== undefined ? 'Rewound to before your message. Edit it and send.' : 'Conversation forked. Both tasks use the same checkout.');
+      notify(draft !== undefined ? '已回到发送前。编辑后即可发送。' : '已分出新对话，两个任务共用同一份代码。');
     } else {
       scheduleNavigation();
-      notify('Conversation forked. Your new task is in the task list.');
+      notify('已分出新对话，可在任务列表中查看。');
     }
   } finally { pendingMessageForks.delete(key); }
 }
@@ -5386,12 +5386,12 @@ async function addProject(path: string): Promise<void> {
       await changeTaskProject(added.id);
       if (target === openingProjectForTask) { closeModal(); document.querySelector<HTMLTextAreaElement>('#prompt')?.focus(); }
     } else { if (target === openingProjectForTask) closeModal(); renderNavigation(); }
-    notify(`Opened ${added.name}`); return;
+    notify(`已打开 ${added.name}`); return;
   }
   leaveDraft(''); saveThreadPanel();
   const generation = ++state.generation; activateProject(added.id, false); setProjectFilter(added.id); clearOpenSession(); restoreThreadPanel(); renderInspector(); state.messages = []; state.attachments = []; state.hasOlder = false;
   closeModal(); render(); if (generation !== state.generation) return; await refreshInspector();
-  notify(`Opened ${added.name}`);
+  notify(`已打开 ${added.name}`);
 }
 /** A project folder renamed or moved outside PandaCode: pick its new location and repoint the project. */
 async function locateProjectFolder(): Promise<void> {
@@ -5402,7 +5402,7 @@ async function locateProjectFolder(): Promise<void> {
   try {
     const updated = await call<Project>('relink_project', { projectId: p.id, path });
     state.projects = await call<Project[]>('list_projects');
-    notify(`Relinked ${updated.name}`);
+    notify(`已重新关联 ${updated.name}`);
   } catch (error) { report(error); return; }
   renderNavigation(); renderHeader();
   refreshFileLinks(workspaceContext());
@@ -5434,7 +5434,7 @@ async function btwSlash(side: Session, text: string, toolbar: HTMLElement | null
   }
   if (action === 'rename' && args) { await call('update_session', { sessionId: side.id, title: args }); side.title = args; renderNavigation(); btwPanel.refresh(); return true; }
   if (SIDE_SAFE_SLASH.has(action) || (action === 'plan' && (!args || ['on', 'off'].includes(args)))) { await performSlashAction(action, args, side); return true; }
-  notify(`Open the side thread as a full thread to use ${text.split(/\s/)[0]}.`);
+  notify(`将旁支对话单独打开后即可使用 ${text.split(/\s/)[0]}。`);
   return true;
 }
 /** The context line in `/status`: what the harness last reported, kept current while the dialog stays open. */
@@ -5466,7 +5466,7 @@ async function performSlashAction(action: string, argumentsText: string, task: S
     case 'export': await exportTask(task, argumentsText || undefined); break;
     case 'worktree': worktrees.openDialog(newTaskView() ? 'attach' : 'new', argumentsText); break;
     case 'agents': showCommands(); break;
-    case 'subagents': { const trigger = document.querySelector<HTMLButtonElement>('#agents-toggle:not([hidden])'); if (trigger) trigger.click(); else modal('Subagents', '<p class="dialog-description">No subagents have been reported for this task yet.</p>'); break; }
+    case 'subagents': { const trigger = document.querySelector<HTMLButtonElement>('#agents-toggle:not([hidden])'); if (trigger) trigger.click(); else modal('子 Agent', '<p class="dialog-description">此任务暂无子 Agent 记录。</p>'); break; }
     case 'mention':
       if (argumentsText) { await projectFileText(task, argumentsText); if (task.id === state.sessionId) attachFile(argumentsText); }
       else { inspectorSuppressed = false; state.inspector = chooseInspector(true); state.inspectorTab = 'files'; renderInspector(); }
@@ -5497,9 +5497,9 @@ async function performSlashAction(action: string, argumentsText: string, task: S
       break;
     }
     case 'diff': inspectorSuppressed = false; state.inspector = chooseInspector(true); state.inspectorTab = 'changes'; state.selectedFile = ''; renderInspector(); await refreshInspector(); break;
-    case 'status': modal('Task status', `<p class="dialog-description">${escape(provider(task.provider)?.name ?? task.provider)} · ${escape(modelLabel(task))}</p><p>${escape(approvalMode(task.provider, task.mode).label)} approvals</p><p data-status-usage="${escape(task.id)}">${escape(contextDetail(task))}</p><p class="muted">${escape(workspacePath())}</p>`); break;
+    case 'status': modal('任务状态', `<p class="dialog-description">${escape(provider(task.provider)?.name ?? task.provider)} · ${escape(modelLabel(task))}</p><p>${escape(approvalMode(task.provider, task.mode).label)} 项待批准</p><p data-status-usage="${escape(task.id)}">${escape(contextDetail(task))}</p><p class="muted">${escape(workspacePath())}</p>`); break;
     case 'integrations': {
-      if (task.provider !== 'codex') { modal('Integrations', '<p class="dialog-description">Use the harness’s advertised MCP commands. Refresh the slash-command menu to sync the current list.</p>'); break; }
+      if (task.provider !== 'codex') { modal('集成', '<p class="dialog-description">可使用 CLI 提供的 MCP 命令。刷新斜杠命令菜单可同步列表。</p>'); break; }
       if (state.sessionId === task.id) await showAgentIntegrations(workspaceContext(task));
       break;
     }
@@ -5511,11 +5511,11 @@ async function performSlashAction(action: string, argumentsText: string, task: S
     case 'copy': {
       const answer = [...state.messages].reverse().find(message => message.role === 'assistant' && message.content.trim());
       if (!answer) throw new Error('There is no agent response to copy yet.');
-      await navigator.clipboard.writeText(answer.content); notify('Response copied'); break;
+      await navigator.clipboard.writeText(answer.content); notify('回复已复制'); break;
     }
     case 'btw': { const refusal = btwRefusal(task); if (refusal) throw new Error(refusal); openBtw(); if (argumentsText) await sendBtw(argumentsText); else btwPanel.focus(); break; }
-    case 'pwd': modal('Working directory', `<p class="dialog-description">${escape(workspacePath())}</p>`); break;
-    default: throw new Error('This command is not available in PandaCode yet.');
+    case 'pwd': modal('工作目录', `<p class="dialog-description">${escape(workspacePath())}</p>`); break;
+    default: throw new Error('PandaCode 暂不支持此命令。');
   }
 }
 
@@ -5688,7 +5688,7 @@ function clearSavedDrafts(): void {
   if (prompt?.dataset.sessionId && prompt.value) shown.add(prompt.dataset.sessionId);
   if (state.sharedChannelId && document.querySelector<HTMLTextAreaElement>('#shared-channel-prompt')?.value) shown.add(channelDraftKey(state.sharedChannelId));
   state.drafts.clearStored(id => shown.has(id));
-  notify('Saved drafts cleared.');
+  notify('已清除保存的草稿。');
 }
 /** Rejected sends come back before newer draft text, in written order (composer-restore.ts). */
 const committedDrafts = createCommittedDrafts();
@@ -5755,14 +5755,14 @@ async function requeueSteer(sessionId: string, text: string, reason: string): Pr
   const entry = await call<QueuedMessage>('queue_add', { sessionId, text, attachments: [] }).catch(() => null);
   const s = state.sessions.find(item => item.id === sessionId);
   if (entry) notSteered.set(entry.id, reason);
-  if (entry) { setQueue(sessionId, [...queueOf(sessionId).filter(item => item.id !== entry.id), entry]); notifyError('The agent could not take that message, so it was queued.'); }
-  else { if (s) restoreComposer(s, text, [], []); notifyError('The agent could not take that message; it is back in the prompt.'); }
+  if (entry) { setQueue(sessionId, [...queueOf(sessionId).filter(item => item.id !== entry.id), entry]); notifyError('Agent 暂时无法接收消息，已加入队列。'); }
+  else { if (s) restoreComposer(s, text, [], []); notifyError('Agent 暂时无法接收消息，已放回输入框。'); }
   if (sessionId === state.sessionId) renderComposer();
 }
 function steerStateHtml(m: Message): string {
   const steer = [...steers.values()].find(item => item.messageId === m.id && item.status !== 'delivered');
   if (!steer) return '';
-  if (steer.status === 'failed') return `<div class="steer-state failed">${icon('alert')}<span>Not taken by the agent · moved to the queue</span></div>`;
+  if (steer.status === 'failed') return `<div class="steer-state failed">${icon('alert')}<span>Agent 暂未接收 · 已加入队列</span></div>`;
   return `<div class="steer-state" role="status"><span class="support-spinner" aria-hidden="true"></span><span>${steer.mode === 'next-turn' ? 'Sends when this turn ends' : 'Steering…'}</span></div>`;
 }
 /** Sends the composer's text into the running turn; anything that cannot steer is queued instead. */
@@ -5778,12 +5778,12 @@ async function steerDraft(): Promise<void> {
   const bot = sidebarBots.find(item => item.desktopSession === s.id);
   if (bot?.whileWorking === 'steer') return enqueueFromComposer(true);
   if (bot && (items.length || (state.browserAttachments.get(s.id) ?? []).length || (state.moodboardAttachments.get(s.id) ?? []).length)) {
-    notify('Attachments travel with queued messages, so this one was queued.');
+    notify('附件需要随排队消息发送，已加入队列。');
     return enqueueFromComposer();
   }
   if (!text) { document.querySelector<HTMLTextAreaElement>('#prompt')?.focus(); return; }
   if (items.length || teams.get(s.id)) {
-    notify(items.length ? 'Attachments travel with queued messages, so this one was queued.' : 'A team takes messages between runs, so this one was queued.');
+    notify(items.length ? '附件需要随排队消息发送，已加入队列。' : '团队在两轮之间接收消息，已加入队列。');
     return enqueueFromComposer();
   }
   const finishSubmit = voiceDictation.beginSubmit(s.id); if (!finishSubmit) return;
@@ -5796,7 +5796,7 @@ async function steerOrQueue(s: Session, text: string): Promise<void> {
   const starting = remoteStart(s.id);
   if (starting && starting.stage !== 'error') {
     const entry = await call<QueuedMessage>('queue_add', { sessionId: s.id, text, attachments: [] }).catch(() => null);
-    if (entry) { setQueue(s.id, [...queueOf(s.id).filter(item => item.id !== entry.id), entry]); notify(`${starting.device} is still starting this task; your message is queued for after it.`); }
+    if (entry) { setQueue(s.id, [...queueOf(s.id).filter(item => item.id !== entry.id), entry]); notify(`${starting.device} 正在启动任务，消息已加入队列。`); }
     else restoreComposer(s, text, [], []);
     refreshComposer(s);
     return;
@@ -5808,7 +5808,7 @@ async function steerOrQueue(s: Session, text: string): Promise<void> {
     if (remoteRefusal(s, error)) { restoreComposer(s, text, [], []); refreshComposer(s); return; }
     // Not taken mid-turn: keep it for after the run instead of losing it.
     const reason = errorText(error);
-    notifyError(/\bqueued\b/i.test(reason) ? reason : `${reason} Queued instead.`);
+    notifyError(/\bqueued\b/i.test(reason) ? reason : `${reason} 已改为排队发送。`);
     const entry = await call<QueuedMessage>('queue_add', { sessionId: s.id, text, attachments: [] }).catch(() => null);
     if (entry) notSteered.set(entry.id, reason);
     if (entry) setQueue(s.id, [...queueOf(s.id).filter(item => item.id !== entry.id), entry]); else restoreComposer(s, text, [], []);
@@ -5818,9 +5818,9 @@ async function steerOrQueue(s: Session, text: string): Promise<void> {
 /** Steers a queued entry; it leaves the queue only once the running turn has taken it. */
 async function steerQueued(s: Session, id: string): Promise<void> {
   const entry = queueOf(s.id).find(item => item.id === id); if (!entry || steeringQueued.has(id)) return;
-  if (entry.attachments.length) { notify('Queued messages with attachments are sent after the run.'); return; }
+  if (entry.attachments.length) { notify('带附件的消息将在本轮结束后发送。'); return; }
   const starting = remoteStart(s.id);
-  if (starting && starting.stage !== 'error') { notify(`${starting.device} is still starting this task; the message stays queued.`); return; }
+  if (starting && starting.stage !== 'error') { notify(`${starting.device} 正在启动任务，消息仍在队列中。`); return; }
   steeringQueued.add(id); refreshComposer(s);
   try {
     await steer(s, entry.text);
@@ -5871,7 +5871,7 @@ async function sendQueuedNow(s: Session, id: string): Promise<void> {
   runEndings.set(s.id, 'stopped');
   const team = teams.get(s.id) && !s.remoteDevice;
   await call(team ? 'architect_control' : 'stop_session', { sessionId: s.id, ...(team ? { action: 'stop' } : {}) });
-  notify('Stopping the run to send this message…');
+  notify('正在停止本轮以发送消息…');
 }
 /** Runs the optional turn-end project check (Settings → Agents) for a clean finish, queueing one repair on failure. */
 async function maybeTurnChecks(id: string): Promise<void> {
@@ -5959,7 +5959,7 @@ async function deliverQueued(task: Session, entry: QueuedMessage): Promise<void>
     if (entry.id) {
       const restored = await call<QueuedMessage>('queue_restore', { entry }).catch(() => null);
       if (restored) setQueue(task.id, [restored, ...queueOf(task.id).filter(item => item.id !== restored.id)]);
-      else notifyError('A queued message could not be put back; it was not sent.');
+      else notifyError('消息未发送，也无法放回队列。');
     }
     throw error;
   }
@@ -6059,7 +6059,7 @@ async function fileContext(s: Session, path: string): Promise<string> {
   return `\n\nFile context: ${path}\n\`\`\`\n${content.slice(0, 32768)}${content.length > 32768 ? '\n[Context truncated at 32 KiB]' : ''}\n\`\`\``;
 }
 /** `/wake` is handled here for every harness, so it works whether or not the CLI knows it. */
-const WAKE_SLASH: SlashCommand = { id: 'pandacode:wake', name: '/wake', description: 'Wake this thread later', argumentHint: '[30m | 9:00 | tomorrow] [message]', kind: 'action', source: 'PandaCode' };
+const WAKE_SLASH: SlashCommand = { id: 'pandacode:wake', name: '/wake', description: '稍后唤醒此对话', argumentHint: '[30m | 9:00 | tomorrow] [message]', kind: 'action', source: 'PandaCode' };
 function withWake(catalog: { commands: SlashCommand[]; warnings: string[] }): { commands: SlashCommand[]; warnings: string[] } {
   return catalog.commands.some(command => command.name === '/wake') ? catalog : { ...catalog, commands: [WAKE_SLASH, ...catalog.commands] };
 }
@@ -6200,7 +6200,7 @@ async function sendDraft(): Promise<void> {
   // Enter meanwhile; a failure is shown, and the message still goes.
   if (!s.remoteDevice && !state.messages.length && !bot) {
     councilFirstSends.add(s.id);
-    try { const failed = await council.enableForNewThread(s.id); if (failed) notifyError(`Council did not turn on: ${failed}`); }
+    try { const failed = await council.enableForNewThread(s.id); if (failed) notifyError(`未能启用讨论组：${failed}`); }
     finally { councilFirstSends.delete(s.id); }
     if (state.sessionId !== s.id || (intent && !intentHolds(intent))) return;
     if (provisionalCorrections.has(s.id) || explicitHarnessSaves.has(s.id) || (!s.remoteDevice && providersKnown && provisionalTasks.has(s.id))) { await sendDraft(); return; }
@@ -6347,12 +6347,12 @@ const btwPanel = new BtwPanel({
   toolsHtml: shown => {
     // Before the side thread exists, the choices apply to the one /btw creates (btwDraftTask).
     const side = shown ?? btwDraftTask();
-    if (!side) return `<div class="composer-tools"></div><button type="submit" class="send-button btw-send" aria-label="Send to side thread" title="Send to side thread (${shortcut('Enter')})">${icon('arrow')}</button>`;
+    if (!side) return `<div class="composer-tools"></div><button type="submit" class="send-button btw-send" aria-label="发送到旁支对话" title="发送到旁支对话 (${shortcut('Enter')})">${icon('arrow')}</button>`;
     // A pick made while /btw creates the side thread could miss it, so the pickers wait.
     const running = isRunning(side.id), busy = configuringSession(side.id) || btwSending.has(state.sessionId);
     const send = running
-      ? `${teams.get(side.id) ? '' : `<button type="button" class="steer-button" data-btw="steer" title="Send into the side thread's running turn (${shortcut('Enter')})" aria-label="Steer the side thread">${icon('spark')}<span>Steer</span></button>`}<button type="button" class="send-button stop-button" data-action="stop" title="Stop the side thread" aria-label="Stop side thread">${icon('stop')}</button>`
-      : `<button type="submit" class="send-button btw-send" aria-label="Send to side thread" title="Send to side thread (${shortcut('Enter')})" ${busy ? 'disabled' : ''}>${icon('arrow')}</button>`;
+      ? `${teams.get(side.id) ? '' : `<button type="button" class="steer-button" data-btw="steer" title="向旁支对话的当前轮次发送消息 (${shortcut('Enter')})" aria-label="给旁支对话补充指令">${icon('spark')}<span>补充指令</span></button>`}<button type="button" class="send-button stop-button" data-action="stop" title="停止旁支对话" aria-label="停止旁支对话">${icon('stop')}</button>`
+      : `<button type="submit" class="send-button btw-send" aria-label="发送到旁支对话" title="发送到旁支对话 (${shortcut('Enter')})" ${busy ? 'disabled' : ''}>${icon('arrow')}</button>`;
     return `<div class="composer-tools">${modelTriggerHtml(side, running || busy)}<span class="composer-separator"></span>${modeTriggerHtml(side, running || busy)}</div>${send}`;
   },
   menuBusy: root => Boolean(root.querySelector('[aria-expanded="true"]') || (pendingMenuOpen && root.contains(pendingMenuOpen.anchor))),
@@ -6406,7 +6406,7 @@ const btwDrafts = new Map<string, Session>();
 const isBtwDraft = (task: Session): boolean => task.id.startsWith(BTW_DRAFT);
 function btwDraftTask(): Session | undefined {
   const main = session();
-  return main && (btwDrafts.get(main.id) ?? { ...main, id: BTW_DRAFT + main.id, status: 'idle', contextUsage: null, title: 'Side thread' });
+  return main && (btwDrafts.get(main.id) ?? { ...main, id: BTW_DRAFT + main.id, status: 'idle', contextUsage: null, title: '旁支对话' });
 }
 /** Records a pick on the stand-in task; the next side thread starts with it. */
 function saveBtwDraft(task: Session, change: Partial<Session>): void {
@@ -6456,7 +6456,7 @@ function btwFromComposer(): boolean {
   const refusal = btwRefusal(s);
   if (refusal) { notify(refusal); return true; }
   if (text && (composerPayload(s).items.length || state.browserAttachments.get(s.id)?.length || state.moodboardAttachments.get(s.id)?.length)) {
-    notify('Side questions cannot carry attachments. Remove them, or send without /btw.'); return true;
+    notify('旁支提问不支持附件。请移除附件，或去掉 /btw 后发送。'); return true;
   }
   const draft = prompt.value;
   voiceDictation.draftCleared(s.id);
@@ -6691,7 +6691,7 @@ function onAgent(event: AgentEvent): void {
     if (event.kind === 'approval' || event.kind === 'input_request') {
       const owner = [...teams.values()].flatMap(team => team?.workers ?? []).find(worker => worker.sessionId === event.sessionId);
       if (workerActive(owner)) {
-        notify(event.kind === 'approval' ? 'A worker needs your approval. Open Architect & workers.' : 'A worker needs your input. Open Architect & workers.', undefined, { important: true });
+        notify(event.kind === 'approval' ? '有成员需要你批准。请打开「架构师与成员」。' : '有成员需要你回复。请打开「架构师与成员」。', undefined, { important: true });
         notifyEvent(event.kind === 'approval' ? 'approval' : 'input', event.sessionId, 'A worker', event.requestId);
       }
     }
@@ -6846,7 +6846,7 @@ function onAgent(event: AgentEvent): void {
     if (event.text === 'Stopping agent') clearAgentInputs(current);
   }
   if (event.kind === 'error') { if (runEndings.get(event.sessionId) !== 'limited') runEndings.set(event.sessionId, 'failed'); addLiveError(current, event.sessionId, event.text, savedErrorId(event.data)); }
-  if (event.kind === 'approval' && event.requestId) { current.approvals.set(event.requestId, event.text); current.revision++; updateStreamStatus(current, 'Waiting for approval'); if (event.sessionId !== state.sessionId) notify(`${(s?.title ?? 'Task').replace(/ · You$/, '')} needs approval`, undefined, { important: true }); notifyEvent('approval', event.sessionId, (s?.title ?? 'Task').replace(/ · You$/, ''), event.requestId); }
+  if (event.kind === 'approval' && event.requestId) { current.approvals.set(event.requestId, event.text); current.revision++; updateStreamStatus(current, 'Waiting for approval'); if (event.sessionId !== state.sessionId) notify(`${(s?.title ?? 'Task').replace(/ · You$/, '')} 需要批准`, undefined, { important: true }); notifyEvent('approval', event.sessionId, (s?.title ?? 'Task').replace(/ · You$/, ''), event.requestId); }
   if (event.kind === 'approval_cancelled' && event.requestId && current.approvals.delete(event.requestId)) {
     current.revision++; if (!current.approvals.size && current.status === 'Waiting for approval') updateStreamStatus(current, 'Continuing task');
     cancelRequest('approval', event.sessionId, event.requestId);
@@ -6863,7 +6863,7 @@ function onAgent(event: AgentEvent): void {
       scheduleNavigation();
     }, Boolean(s?.remoteDevice)));
     current.revision++; updateStreamStatus(current, 'Waiting for your answer');
-    if (event.sessionId !== state.sessionId) notify(`${(s?.title ?? 'Task').replace(/ · You$/, '')} needs your answer`, undefined, { important: true });
+    if (event.sessionId !== state.sessionId) notify(`${(s?.title ?? 'Task').replace(/ · You$/, '')} 等待你回复`, undefined, { important: true });
     notifyEvent('input', event.sessionId, (s?.title ?? 'Task').replace(/ · You$/, ''), requestId);
   }
   if (event.kind === 'input_cancelled' && event.requestId) {
@@ -6948,10 +6948,10 @@ async function refreshInspector(): Promise<void> {
   inspectorLoaded = results.every(result => result.status === 'fulfilled') ? { key, at: Date.now() } : undefined;
   // Also what the idle diff preload asks: a project with nothing changed never starts the engine at idle.
   noteChangedPaths(state.git?.files.map(file => file.path) ?? []);
-  state.gitError = results[0].status === 'rejected' ? errorText(results[0].reason) || 'Git status could not be loaded.' : '';
+  state.gitError = results[0].status === 'rejected' ? errorText(results[0].reason) || '无法加载 Git 状态。' : '';
   state.files = results[1].status === 'fulfilled' ? results[1].value : [];
   state.jj = results[2].status === 'fulfilled' ? results[2].value : null;
-  state.filesError = results[1].status === 'rejected' ? errorText(results[1].reason) || 'The folder could not be read.' : '';
+  state.filesError = results[1].status === 'rejected' ? errorText(results[1].reason) || '无法读取文件夹。' : '';
   renderInspector(); renderHeader(); fileTabs.reload();
 }
 /** The simulator panel stays mounted once opened; hiding it stops its frames. */
@@ -7189,7 +7189,7 @@ function closeInspectorTab(view: PanelView): void {
 async function showInspectorViews(anchor: HTMLElement): Promise<void> {
   const pullLinked = Boolean(githubEnabled() && session()?.pullRequest);
   const views = closedViews(inspectorTabs, INSPECTOR_AVAILABLE.filter(view => view !== 'pull' || pullLinked));
-  await showChoices(anchor, { title: 'Open view', width: 240, actions: true, items: views.map(view => ({ id: view, label: INSPECTOR_TITLES[view], icon: INSPECTOR_ICONS[view] })), onSelect: id => { closeChoiceMenu(); openInspectorView(id as InspectorView); } });
+  await showChoices(anchor, { title: '打开视图', width: 240, actions: true, items: views.map(view => ({ id: view, label: INSPECTOR_TITLES[view], icon: INSPECTOR_ICONS[view] })), onSelect: id => { closeChoiceMenu(); openInspectorView(id as InspectorView); } });
 }
 /** One Changes view lives while the Changes tab shows the same checkout, so folds, scroll and loaded diffs survive refreshes. */
 let changesView: ChangesView | undefined, changesViewKey = '';
@@ -7203,7 +7203,7 @@ function showChangesView(target: HTMLElement, key: string): void {
     changesView = mountChangesView(host, {
       loadDiff: (path, staged) => call<string>('git_diff', { ...context, path, staged }),
       stage: (paths, staged) => stage(paths, staged),
-      commit: async message => { const result = await call<string>('git_commit', { ...context, message }); await refreshInspector(); notify(result || 'Changes committed'); },
+      commit: async message => { const result = await call<string>('git_commit', { ...context, message }); await refreshInspector(); notify(result || '更改已提交'); },
       openFile: path => { state.inspectorTab = 'files'; run(openFile(path, 'file')); },
       refresh: () => run(refreshInspector()),
       notify, notifyError,
@@ -7218,7 +7218,7 @@ function showChangesView(target: HTMLElement, key: string): void {
 function fileTree(files: FileEntry[], depth: number): string {
   return files.map(file => {
     const open = file.isDir && state.openFolders.has(file.path), path = escape(file.path);
-    const row = `<div class="file-row" data-id="file:${path}" style="--depth:${depth}"><button data-action="${file.isDir ? 'toggle-file-folder' : 'open-file'}" data-path="${path}"${file.isDir ? ` aria-expanded="${open}"` : ''}>${file.isDir ? icon('chevron', 'file-twisty') : '<span class="file-twisty"></span>'}${fileIcon(file.name, file.isDir)}<span>${escape(file.name)}</span></button>${!file.isDir && /\.svg$/i.test(file.path) ? button('view-source', 'View source of ' + file.name, 'file', 'file-attach', `data-path="${path}"`) : ''}${!file.isDir ? button('attach-file', 'Attach ' + file.name, 'plus', 'file-attach', `data-path="${path}"`) : ''}${button('file-menu', 'Actions for ' + file.name, 'more', 'file-attach', `data-path="${path}" data-directory="${file.isDir}" aria-haspopup="menu"`)}</div>`;
+    const row = `<div class="file-row" data-id="file:${path}" style="--depth:${depth}"><button data-action="${file.isDir ? 'toggle-file-folder' : 'open-file'}" data-path="${path}"${file.isDir ? ` aria-expanded="${open}"` : ''}>${file.isDir ? icon('chevron', 'file-twisty') : '<span class="file-twisty"></span>'}${fileIcon(file.name, file.isDir)}<span>${escape(file.name)}</span></button>${!file.isDir && /\.svg$/i.test(file.path) ? button('view-source', '查看源文件 ' + file.name, 'file', 'file-attach', `data-path="${path}"`) : ''}${!file.isDir ? button('attach-file', '添加附件 ' + file.name, 'plus', 'file-attach', `data-path="${path}"`) : ''}${button('file-menu', '操作 ' + file.name, 'more', 'file-attach', `data-path="${path}" data-directory="${file.isDir}" aria-haspopup="menu"`)}</div>`;
     return row + (open ? fileTree(state.folderFiles.get(file.path) ?? [], depth + 1) : '');
   }).join('');
 }
@@ -7285,9 +7285,9 @@ function drawInspector(): void {
   if (state.inspectorTab === 'pull' && !pullTask) { const shown = inspectorTabs.open.filter(view => view !== 'pull'); state.inspectorTab = shown.includes('changes') || !shown.length ? 'changes' : shown[0]; }
   renderInspectorTabs(Boolean(pullTask));
   const pullTab = $('.inspector-tabs').querySelector<HTMLButtonElement>('[data-action="tab-pull"]')!;
-  if (pullTask) { pullTab.title = `Pull request #${pullTask.pullRequest!.number}`; pullTab.setAttribute('aria-label', `Pull request #${pullTask.pullRequest!.number}`); }
+  if (pullTask) { pullTab.title = `PR #${pullTask.pullRequest!.number}`; pullTab.setAttribute('aria-label', `PR #${pullTask.pullRequest!.number}`); }
   const changeCount = state.git?.files.length ?? 0;
-  $('.inspector-tabs [data-action="tab-changes"]').setAttribute('aria-label', changeCount ? `Changes, ${changeCount} changed ${changeCount === 1 ? 'file' : 'files'}` : 'Changes');
+  $('.inspector-tabs [data-action="tab-changes"]').setAttribute('aria-label', changeCount ? `更改：${changeCount} 个${changeCount === 1 ? '文件' : '文件'}` : '更改');
   $('#inspector-title').textContent = INSPECTOR_TITLES[state.inspectorTab];
   $('#changes-count').textContent = state.git?.files.length ? String(state.git.files.length) : '';
   const changesKey = `${state.projectId}\0${state.sessionId}\0${workspacePath()}`;
@@ -7303,9 +7303,9 @@ function drawInspector(): void {
   pullView.dispose();
   if (state.inspectorTab === 'btw' && visible) { btwPanel.show(target); return; }
   btwPanel.dispose();
-  if (!project()) { target.innerHTML = '<div class="inspector-empty">Open a project to browse files and review changes.</div>'; return; }
+  if (!project()) { target.innerHTML = '<div class="inspector-empty">打开项目即可浏览文件和审查更改。</div>'; return; }
   const remote = session()?.remoteDevice;
-  if (remote) { $('#changes-count').textContent = ''; target.innerHTML = `<div class="inspector-empty">${icon('monitor')}<h3>Runs on ${escape(remote.name)}</h3><p>Its changes and files are on that computer, so review and commit them there.</p></div>`; return; }
+  if (remote) { $('#changes-count').textContent = ''; target.innerHTML = `<div class="inspector-empty">${icon('monitor')}<h3>运行于 ${escape(remote.name)}</h3><p>请在文件所在的电脑上审查并提交更改。</p></div>`; return; }
   if (state.inspectorTab === 'search' && !state.selectedKind) { searchPanel.show(target); return; }
   // A refresh keeps the mounted Changes view on screen until the new status arrives.
   if (state.inspectorLoading && changesView) return;
@@ -7314,17 +7314,17 @@ function drawInspector(): void {
   if (loadError) {
     // A project folder that was renamed or moved on disk can be relinked; worktree and chat folders cannot.
     const relocatable = loadError.startsWith('Project folder is unavailable') && !isChatProject(project());
-    target.innerHTML = `<div class="inspector-empty" role="alert">${icon('alert')}<h3>${state.inspectorTab === 'changes' ? 'Unable to load changes' : 'Unable to read folder'}</h3><p>${escape(loadError)}</p><button class="secondary-button" data-action="refresh-inspector">${icon('refresh')}Retry</button>${relocatable ? `<button class="secondary-button" data-action="locate-project-folder">${icon('folder')}Locate folder…</button>` : ''}</div>`;
+    target.innerHTML = `<div class="inspector-empty" role="alert">${icon('alert')}<h3>${state.inspectorTab === 'changes' ? '无法加载更改' : '无法读取文件夹'}</h3><p>${escape(loadError)}</p><button class="secondary-button" data-action="refresh-inspector">${icon('refresh')}重试</button>${relocatable ? `<button class="secondary-button" data-action="locate-project-folder">${icon('folder')}定位文件夹…</button>` : ''}</div>`;
     target.querySelector('p')!.style.overflowWrap = 'anywhere';
     return;
   }
   if (state.selectedKind) {
-    if (state.filePreviewLoading) { target.innerHTML = '<div class="inspector-empty" role="status">Loading file…</div>'; return; }
-    target.innerHTML = `<div class="file-preview-header"><button data-action="back-inspector">${icon('chevron', 'rotate-180')} Back</button><div class="file-preview-actions">${isPreviewableFile(state.selectedFile) ? button('preview-selected-file', 'Preview in browser', 'globe') : ''}${button('copy-file', 'Copy file', 'copy')}${button('toggle-diff-stage', state.selectedStaged ? 'Unstage file' : 'Stage file', state.selectedStaged ? 'close' : 'plus')}</div></div><div class="file-preview-title">${icon('file')}<span title="${escape(state.selectedFile)}">${escape(state.selectedFile)}</span></div><div class="inspector-diff-host"></div>`;
+    if (state.filePreviewLoading) { target.innerHTML = '<div class="inspector-empty" role="status">正在加载文件…</div>'; return; }
+    target.innerHTML = `<div class="file-preview-header"><button data-action="back-inspector">${icon('chevron', 'rotate-180')} 返回</button><div class="file-preview-actions">${isPreviewableFile(state.selectedFile) ? button('preview-selected-file', '在浏览器中预览', 'globe') : ''}${button('copy-file', '复制文件', 'copy')}${button('toggle-diff-stage', state.selectedStaged ? '取消暂存文件' : '暂存文件', state.selectedStaged ? 'close' : 'plus')}</div></div><div class="file-preview-title">${icon('file')}<span title="${escape(state.selectedFile)}">${escape(state.selectedFile)}</span></div><div class="inspector-diff-host"></div>`;
     if (state.selectedKind === 'diff' && state.inspector) {
       const host = target.querySelector<HTMLElement>('.inspector-diff-host')!;
       const patch = state.selectedContent, path = state.selectedFile;
-      host.innerHTML = '<p class="inspector-hint" role="status">Loading diff…</p>';
+      host.innerHTML = '<p class="inspector-hint" role="status">正在加载 Diff…</p>';
       // Mounted after the next paint: a thread switch restoring its file paints the thread first.
       void import('./diff-viewer').then(module => new Promise<typeof module>(resolve => requestAnimationFrame(() => setTimeout(() => resolve(module))))).then(({ mountDiffViewer }) => {
         if (diffEpoch !== inspectorDiffEpoch || !host.isConnected) return;
@@ -7335,7 +7335,7 @@ function drawInspector(): void {
   }
   if (state.inspectorTab === 'files') {
     // Morphed once the tree is up, so a folder's chevron survives to turn.
-    const tree = `<section class="file-explorer" aria-label="File explorer"><div class="file-folder-path"><span title="${escape(workspacePath())}">${escape(project()?.name)}</span><div class="file-explorer-tools">${button('new-workspace-file', 'New file', 'file')}${button('new-workspace-folder', 'New folder', 'folder')}${button('file-menu', 'File actions', 'more', '', 'data-path="" data-directory="true" aria-haspopup="menu"')}${state.openFolders.size ? button('collapse-folders', 'Collapse folders', 'minimize') : ''}</div></div><div class="file-list">${fileTree(state.files, 0) || '<div class="inspector-empty">This folder is empty.</div>'}</div></section>`;
+    const tree = `<section class="file-explorer" aria-label="文件资源管理器"><div class="file-folder-path"><span title="${escape(workspacePath())}">${escape(project()?.name)}</span><div class="file-explorer-tools">${button('new-workspace-file', '新建文件', 'file')}${button('new-workspace-folder', '新建文件夹', 'folder')}${button('file-menu', '文件操作', 'more', '', 'data-path="" data-directory="true" aria-haspopup="menu"')}${state.openFolders.size ? button('collapse-folders', '折叠文件夹', 'minimize') : ''}</div></div><div class="file-list">${fileTree(state.files, 0) || '<div class="inspector-empty">此文件夹为空。</div>'}</div></section>`;
     if (target.querySelector(':scope>.file-explorer')) morph(target, tree, 6); else target.innerHTML = tree;
     return;
   }
@@ -7346,7 +7346,7 @@ function drawInspector(): void {
     });
     return;
   }
-  if (!state.git?.isRepo) { target.innerHTML = '<div class="inspector-empty">'+icon('branch')+'<h3>No Git repository</h3><p>Open a Git repository to review changes.</p></div>'; return; }
+  if (!state.git?.isRepo) { target.innerHTML = '<div class="inspector-empty">'+icon('branch')+'<h3>无 Git 仓库</h3><p>打开 Git 仓库即可审查更改。</p></div>'; return; }
   showChangesView(target, changesKey);
 }
 async function openRunPreview(url: string, context: { projectId: string; sessionId?: string }): Promise<void> {
@@ -7385,10 +7385,10 @@ async function openFile(path: string, kind: 'file' | 'diff', staged = false, con
   state.selectedFile = path; state.selectedContent = content; state.selectedKind = kind; state.selectedStaged = staged; state.filePreviewLoading = false; inspectorSuppressed = false; state.inspector = userInitiated ? chooseInspector(true) : true; renderInspector();
 }
 function attachFile(path: string): void {
-  if (!session()) { notify('Start a task before attaching files.'); return; }
-  if (state.attachments.includes(path)) { notify('File already attached.'); return; }
-  if (state.attachments.length >= 5) { notify('Attach up to 5 files per message.'); return; }
-  state.attachments.push(path); renderComposer(); notify('Attached ' + path.split('/').pop());
+  if (!session()) { notify('请先启动任务，再添加文件。'); return; }
+  if (state.attachments.includes(path)) { notify('已添加此文件。'); return; }
+  if (state.attachments.length >= 5) { notify('每条消息最多添加 5 个文件。'); return; }
+  state.attachments.push(path); renderComposer(); notify('已添加附件 ' + path.split('/').pop());
 }
 async function stage(paths: string[], staged: boolean): Promise<void> {
   if (!project() || !paths.length) return;
@@ -7460,7 +7460,7 @@ async function showTurnDiff(element: HTMLElement): Promise<void> {
   await openSavedDiff(request.sessionId, request.changes, request.path);
 }
 async function openSavedDiff(sessionId: string, changes: TurnChanges, path?: string): Promise<void> {
-  const dialog = modal('Changed files', '<div id="change-review-host"><p role="status">Loading diff viewer…</p></div>', 'change-review-dialog');
+  const dialog = modal('已更改文件', '<div id="change-review-host"><p role="status">正在加载 Diff 查看器…</p></div>', 'change-review-dialog');
   const host = dialog.querySelector<HTMLElement>('#change-review-host')!;
   try {
     const { mountChangeReview } = await import('./change-review');
@@ -7472,11 +7472,11 @@ async function openSavedDiff(sessionId: string, changes: TurnChanges, path?: str
     }
     changeReviewCleanup = mountChangeReview(host, sessionId, changes, path, jevDecisionsEnabled ? () => run(openJevAssist('review', sessionId, changes)) : undefined);
   } catch (error) {
-    if (dialog.open && host.isConnected) host.innerHTML = `<p role="alert">Unable to load the diff viewer. Close this window and try again. ${escape(errorText(error))}</p>`;
+    if (dialog.open && host.isConnected) host.innerHTML = `<p role="alert">无法加载 Diff 查看器。关闭此窗口后请重试。${escape(errorText(error))}</p>`;
   }
 }
 function showOpenProject(forTask = false): void {
-  modal('Open project', `<form id="open-project-form"><label class="field-label" for="project-folder">Project folder</label><input id="project-folder" name="path" placeholder="/Users/you/Projects/my-app" autocomplete="off" spellcheck="false" required><p class="field-help">Enter a full path or choose Browse.</p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="browse-project">${icon('folder')}Browse…</button><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button">Open project</button></div></form>`);
+  modal('打开项目', `<form id="open-project-form"><label class="field-label" for="project-folder">项目文件夹</label><input id="project-folder" name="path" placeholder="C:/Projects/my-app" autocomplete="off" spellcheck="false" required><p class="field-help">输入完整路径，或点击「浏览」。</p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="browse-project">${icon('folder')}浏览…</button><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button">打开项目</button></div></form>`);
   if (forTask && newTaskView()) openingProjectForTask = { id: state.sessionId, generation: state.generation };
 }
 async function changeTaskProject(projectId: string): Promise<void> {
@@ -7507,7 +7507,7 @@ async function changeTaskProject(projectId: string): Promise<void> {
     terminalPanel.minimize();
     if (currentGeneration !== state.generation) return;
     await refreshInspector();
-    if (hadAttachments) notify('Attachments cleared for the new project.');
+    if (hadAttachments) notify('已清除原项目的附件。');
   } finally { configuringSessions.delete(selected.id); }
 }
 async function showProjectPicker(anchor: HTMLElement): Promise<void> {
@@ -7680,7 +7680,7 @@ async function showModel(anchor: HTMLElement, target = session()): Promise<void>
               setMessagePage(page);
             } catch {
               if (selected.id !== state.sessionId || generation !== state.generation) return;
-              notify('Harness changed. Reopen this task to refresh its conversation.');
+              notify('已切换 CLI。重新打开任务即可刷新对话。');
             }
           }
           renderComposer(); renderHeader(); renderNavigation(); renderTranscript();
@@ -7693,10 +7693,10 @@ async function showModel(anchor: HTMLElement, target = session()): Promise<void>
 }
 /** Deploy: pick a connected platform, then a new task in this project ships it end to end. */
 async function showDeploy(anchor: HTMLElement): Promise<void> {
-  if (!project() || chatTask(session())) { notify('Open a project to deploy it.'); return; }
+  if (!project() || chatTask(session())) { notify('打开项目后即可部署。'); return; }
   await showChoices(anchor, async () => {
     const [{ deployItems, deployBrief }, connections] = await Promise.all([import('./deploy'), call<import('./cloud-settings').CloudConnection[]>('cloud_connections').catch(() => [])]);
-    return { title: 'Deploy', width: 300, actions: true, items: deployItems(connections), onSelect: async id => {
+    return { title: '部署', width: 300, actions: true, items: deployItems(connections), onSelect: async id => {
       closeChoiceMenu();
       const projectId = state.projectId;
       // Reuse a same-project New task already opening, as another New task press would.
@@ -7774,7 +7774,7 @@ async function startTask(projectId: string): Promise<boolean> {
   const projects = state.projects.filter(p => !isChatProject(p));
   const active = projects.find(p => p.id === projectId)
     ?? projects.find(p => p.id === localStorage.getItem('pandacode.project')) ?? userProjects()[0];
-  if (!active) { notify('Open a project to start a task.'); return false; }
+  if (!active) { notify('打开项目后即可启动任务。'); return false; }
   closeModelPicker();
   closeProjectPicker();
   const generation = state.generation;
@@ -7784,7 +7784,7 @@ async function startTask(projectId: string): Promise<boolean> {
   try {
     const harness = pickHarness(await providersForChoice());
     if (generation !== state.generation) return false;
-    if (!harness) { notify('Open Settings to check your installed agents.'); return false; }
+    if (!harness) { notify('请打开设置，查看已安装的 Agent。'); return false; }
     // An untouched draft is replaced so current defaults apply. Coming from elsewhere, a kept draft
     // (typed text or a worktree) is reopened; from inside one, New task starts another.
     const current = state.sessionId;
@@ -7821,7 +7821,7 @@ async function createChat(from?: Session): Promise<void> {
   try {
     const harness = pickHarness(await providersForChoice());
     if (generation !== state.generation) return;
-    if (!harness) { notify('Open Settings to check your installed agents.'); return; }
+    if (!harness) { notify('请打开设置，查看已安装的 Agent。'); return; }
     if (from) {
       while (provisionalCorrections.has(from.id)) await provisionalCorrections.get(from.id)?.catch(() => undefined);
       if (generation !== state.generation || from.id !== state.sessionId || deletedSessions.has(from.id)) return;
@@ -7855,7 +7855,7 @@ async function createChat(from?: Session): Promise<void> {
     if (browserItems?.length) state.browserAttachments.set(created.id, browserItems);
     state.browserAttachments.delete(from.id);
     // Project files and moodboards belong to the project, so a chat cannot send them.
-    if ((from.id === state.sessionId && state.attachments.length) || state.moodboardAttachments.get(from.id)?.length) notify('Project files and moodboards stay with the project, so they were not moved to the chat.');
+    if ((from.id === state.sessionId && state.attachments.length) || state.moodboardAttachments.get(from.id)?.length) notify('项目文件和灵感板保留在原项目中。');
     state.moodboardAttachments.delete(from.id);
   }
   if (generation !== state.generation) { renderNavigation(); return; }
@@ -7899,7 +7899,7 @@ async function showMode(anchor: HTMLElement, target = session()): Promise<void> 
   const generation = state.generation, inPanel = s.id !== state.sessionId;
   const current = () => inPanel ? (btwSideTask() ?? btwDraftTask())?.id === s.id : s.id === state.sessionId;
   const modes = approvalModes(s.provider, s.mode);
-  await showChoices(anchor, { title: 'Permissions', width: 320, items: modes.map(mode => ({ ...mode, leading: toned(icon(mode.icon), MODE_TONES[mode.id]), selected: s.mode === mode.id })), onSelect: async id => {
+  await showChoices(anchor, { title: '权限', width: 320, items: modes.map(mode => ({ ...mode, leading: toned(icon(mode.icon), MODE_TONES[mode.id]), selected: s.mode === mode.id })), onSelect: async id => {
     if (!current() || generation !== state.generation || isRunning(s.id) || taskBusyConfiguring(s.id)) throw new Error('Select the task again to change its permissions.');
     if (isBtwDraft(s)) {
       const chosen = modes.find(mode => mode.id === id); if (!chosen) throw new Error('Choose an available approval behavior.');
@@ -7931,18 +7931,18 @@ async function showMode(anchor: HTMLElement, target = session()): Promise<void> 
 async function showTaskMenu(anchor: HTMLElement): Promise<void> {
   const s = session(); if (!s) { await createTask(); return; }
   const generation = state.generation;
-  await showChoices(anchor, { title: 'Task actions', actions: true, items: [
-    { id: 'pin-task', label: s.pinned ? 'Unpin task' : 'Pin task', icon: 'pin', disabled: orderingBusy },
-    { id: 'rename', label: 'Rename task', icon: 'edit' },
-    { id: 'jev-tests', label: 'Browser tests with Jev', icon: 'spark' },
-    ...jevDecisionsEnabled ? [{ id: 'jev-assist', label: 'Jev assistance', icon: 'spark' }] : [],
-    taskStage(s) === 'completed' ? { id: 'board-reopen', label: 'Reopen task', icon: 'undo' } : { id: 'board-complete', label: 'Settle task', icon: 'check', disabled: isRunning(s.id) || configuringSession(s.id) },
-    ...s.provider === 'codex' ? [{ id: 'goal', label: 'Manage goal', icon: 'spark' }, { id: 'jobs', label: 'Background commands', icon: 'terminal' }, { id: 'usage', label: 'Codex usage', icon: 'activity' }] : [],
-    { id: 'harness-console', label: 'Open harness console', icon: 'terminal' },
-    { id: 'export-debug', label: 'Export debug session…', icon: 'download' },
-    { id: 'copy-path', label: s.worktreePath ? 'Copy worktree path' : 'Copy project path', icon: 'copy' },
-    ...s.worktreePath ? [] : [{ id: 'worktree', label: newTaskView() ? 'Work in a new worktree…' : 'New task in a worktree…', icon: 'worktree' }],
-    { id: 'delete-task', label: 'Delete task…', icon: 'trash', danger: true, disabled: isRunning(s.id) || configuringSession(s.id) || finishingStreams.has(s.id), description: isRunning(s.id) ? 'Stop the agent before deleting this task.' : undefined },
+  await showChoices(anchor, { title: '任务操作', actions: true, items: [
+    { id: 'pin-task', label: s.pinned ? '取消置顶' : '置顶任务', icon: 'pin', disabled: orderingBusy },
+    { id: 'rename', label: '重命名任务', icon: 'edit' },
+    { id: 'jev-tests', label: 'Jev 浏览器测试', icon: 'spark' },
+    ...jevDecisionsEnabled ? [{ id: 'jev-assist', label: 'Jev 协助', icon: 'spark' }] : [],
+    taskStage(s) === 'completed' ? { id: 'board-reopen', label: '重新打开任务', icon: 'undo' } : { id: 'board-complete', label: '完成任务', icon: 'check', disabled: isRunning(s.id) || configuringSession(s.id) },
+    ...s.provider === 'codex' ? [{ id: 'goal', label: '管理目标', icon: 'spark' }, { id: 'jobs', label: '后台命令', icon: 'terminal' }, { id: 'usage', label: 'Codex 用量', icon: 'activity' }] : [],
+    { id: 'harness-console', label: '打开 CLI 控制台', icon: 'terminal' },
+    { id: 'export-debug', label: '导出调试会话…', icon: 'download' },
+    { id: 'copy-path', label: s.worktreePath ? '复制 Worktree 路径' : '复制项目路径', icon: 'copy' },
+    ...s.worktreePath ? [] : [{ id: 'worktree', label: newTaskView() ? '在新 Worktree 中工作…' : '在 Worktree 中新建任务…', icon: 'worktree' }],
+    { id: 'delete-task', label: '删除任务…', icon: 'trash', danger: true, disabled: isRunning(s.id) || configuringSession(s.id) || finishingStreams.has(s.id), description: isRunning(s.id) ? '请先停止 Agent，再删除任务。' : undefined },
   ], onSelect: id => {
     if (s.id !== state.sessionId || generation !== state.generation) return;
     closeChoiceMenu(); run(action(id, anchor));
@@ -7956,7 +7956,7 @@ async function pinTask(id: string): Promise<void> {
     const saved = await call<Session>('pin_session', { sessionId: id, pinned: !task.pinned });
     const current = state.sessions.find(item => item.id === id);
     if (current) { current.pinned = saved.pinned; current.sidebarOrder = saved.sidebarOrder; }
-    notify(saved.pinned ? 'Task pinned' : 'Task unpinned', saved.pinned ? undefined : () => run(pinTask(id)));
+    notify(saved.pinned ? '任务已置顶' : '已取消置顶', saved.pinned ? undefined : () => run(pinTask(id)));
   } finally { orderingBusy = false; renderNavigation(); }
 }
 async function reorderThreads(ids: string[], focus: string): Promise<void> {
@@ -7986,7 +7986,7 @@ function sidebarTaskAction(kind: 'complete' | 'reopen' | 'delete', id: string): 
     const before = taskStage(task), unread = unreviewed?.has(id) ?? false;
     run(changeTaskStage(task, kind === 'complete' ? 'completed' : 'review').then(() => {
       const saved = current();
-      if (kind === 'complete' && saved && taskStage(saved) === 'completed') notify('Task settled', () => {
+      if (kind === 'complete' && saved && taskStage(saved) === 'completed') notify('任务已完成', () => {
         const again = current(); if (!again) return;
         run(changeTaskStage(again, before).then(() => {
           if (!unread || id === state.sessionId) return;
@@ -8006,23 +8006,23 @@ async function showSidebarTaskMenu(row: HTMLElement, point?: { x: number; y: num
   const fixed = row.dataset.reorderable !== 'true', busy = isRunning(id) || configuringSession(id), done = taskStage(task) === 'completed';
   const unread = unreviewed?.has(id) ?? false, path = task.worktreePath ?? state.projects.find(p => p.id === task.projectId)?.path ?? '';
   const branch = task.worktreeBranch ?? '';
-  await showChoices(anchor, { title: 'Task actions', point, actions: true, width: 280, items: [
-    { id: 'pin', label: task.pinned ? 'Unpin task' : 'Pin task', icon: 'pin', disabled: orderingBusy },
+  await showChoices(anchor, { title: '任务操作', point, actions: true, width: 280, items: [
+    { id: 'pin', label: task.pinned ? '取消置顶' : '置顶任务', icon: 'pin', disabled: orderingBusy },
     ...movable ? [
-      { id: 'up', label: 'Move up', icon: 'arrow', disabled: fixed || orderingBusy || index < 1 },
-      { id: 'down', label: 'Move down', leading: icon('arrow', 'icon-down'), disabled: fixed || orderingBusy || index === ids.length - 1 },
+      { id: 'up', label: '上移', icon: 'arrow', disabled: fixed || orderingBusy || index < 1 },
+      { id: 'down', label: '下移', leading: icon('arrow', 'icon-down'), disabled: fixed || orderingBusy || index === ids.length - 1 },
     ] : [],
-    ...id === state.sessionId || tiles.has(id) ? [] : [{ id: 'beside', label: 'Open beside', icon: 'panel', separator: true }],
-    { id: 'rename', label: 'Rename…', icon: 'edit', separator: id === state.sessionId || tiles.has(id) },
-    ...task.archived ? [] : [{ id: 'wake', label: 'Schedule a wake-up…', icon: 'clock' }],
-    ...id === state.sessionId ? [] : [{ id: 'unread', label: unread ? 'Mark as read' : 'Mark as unread', icon: 'chat' }],
-    ...branch && !task.archived && !task.remoteDevice ? [{ id: 'branch-task', label: `New task from ${branch}…`, icon: 'worktree' }] : [],
-    ...branch ? [{ id: 'copy-branch', label: 'Copy branch name', icon: 'copy', separator: true }] : [],
-    ...path ? [{ id: 'copy-path', label: task.worktreePath ? 'Copy worktree path' : 'Copy project path', icon: 'copy', separator: !branch }] : [],
-    { id: 'copy-id', label: 'Copy task ID', icon: 'copy', separator: !branch && !path },
-    { id: 'export-debug', label: 'Export debug session…', icon: 'download' },
-    { id: 'stage', label: done ? 'Reopen' : 'Settle', icon: done ? 'undo' : 'check', disabled: busy, separator: true },
-    { id: 'delete', label: 'Delete task…', icon: 'trash', danger: true, disabled: busy || finishingStreams.has(id), description: isRunning(id) ? 'Stop the agent before deleting this task.' : undefined },
+    ...id === state.sessionId || tiles.has(id) ? [] : [{ id: 'beside', label: '在侧边打开', icon: 'panel', separator: true }],
+    { id: 'rename', label: '重命名…', icon: 'edit', separator: id === state.sessionId || tiles.has(id) },
+    ...task.archived ? [] : [{ id: 'wake', label: '安排唤醒…', icon: 'clock' }],
+    ...id === state.sessionId ? [] : [{ id: 'unread', label: unread ? '标为已读' : '标为未读', icon: 'chat' }],
+    ...branch && !task.archived && !task.remoteDevice ? [{ id: 'branch-task', label: `基于 ${branch} 新建任务…`, icon: 'worktree' }] : [],
+    ...branch ? [{ id: 'copy-branch', label: '复制分支名', icon: 'copy', separator: true }] : [],
+    ...path ? [{ id: 'copy-path', label: task.worktreePath ? '复制 Worktree 路径' : '复制项目路径', icon: 'copy', separator: !branch }] : [],
+    { id: 'copy-id', label: '复制任务 ID', icon: 'copy', separator: !branch && !path },
+    { id: 'export-debug', label: '导出调试会话…', icon: 'download' },
+    { id: 'stage', label: done ? '重新打开' : '完成', icon: done ? 'undo' : 'check', disabled: busy, separator: true },
+    { id: 'delete', label: '删除任务…', icon: 'trash', danger: true, disabled: busy || finishingStreams.has(id), description: isRunning(id) ? '请先停止 Agent，再删除任务。' : undefined },
   ], onSelect: async choice => {
     closeChoiceMenu();
     if (choice === 'beside') { tiles.open(id); return; }
@@ -8040,7 +8040,7 @@ async function showSidebarTaskMenu(row: HTMLElement, point?: { x: number; y: num
     if (choice === 'export-debug') { await exportDebugBundle(task, anchor); return; }
     if (choice === 'copy-branch' || choice === 'copy-path' || choice === 'copy-id') {
       await navigator.clipboard.writeText(choice === 'copy-branch' ? branch : choice === 'copy-path' ? path : id);
-      notify(choice === 'copy-branch' ? 'Branch name copied' : choice === 'copy-path' ? 'Path copied' : 'Task ID copied'); return;
+      notify(choice === 'copy-branch' ? '分支名已复制' : choice === 'copy-path' ? '路径已复制' : '任务 ID 已复制'); return;
     }
     // Resolve the current list after an agent activity change or project filter.
     const row = $('#navigation').querySelector<HTMLElement>(`.task-item[data-id="${CSS.escape(id)}"]`);
@@ -8058,12 +8058,12 @@ async function showFolderMenu(heading: HTMLElement, point?: { x: number; y: numb
   const id = heading.dataset.project!, project = state.projects.find(p => p.id === id);
   if (!project) return;
   const anchor = heading.parentElement?.querySelector<HTMLElement>('.folder-actions') ?? heading;
-  await showChoices(anchor, { title: 'Project actions', point, actions: true, width: 280, items: [
-    { id: 'new', label: 'New task', icon: 'plus' },
-    { id: 'collapse', label: 'Collapse other projects', icon: 'folder' },
+  await showChoices(anchor, { title: '项目操作', point, actions: true, width: 280, items: [
+    { id: 'new', label: '新建任务', icon: 'plus' },
+    { id: 'collapse', label: '折叠其他项目', icon: 'folder' },
     // A browser tab cannot reveal a folder on the PandaCode machine.
     ...(webMode ? [] : [{ id: 'reveal', label: REVEAL_LABEL, icon: 'folder', separator: true }]),
-    { id: 'remove', label: 'Remove project…', icon: 'trash', danger: true, separator: true },
+    { id: 'remove', label: '移除项目…', icon: 'trash', danger: true, separator: true },
   ], onSelect: async choice => {
     closeChoiceMenu();
     if (choice === 'new') { await createTask(id); return; }
@@ -8074,7 +8074,7 @@ async function showFolderMenu(heading: HTMLElement, point?: { x: number; y: numb
   } });
 }
 function showRemoveProject(project: Project): Promise<boolean> {
-  const dialog = modal(`Remove ${project.name}?`, `<form id="remove-project-form" data-project-id="${escape(project.id)}"><p class="dialog-description">Its tasks are removed from PandaCode. The folder stays on disk.</p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button type="submit" class="primary-button danger">Remove project</button></div></form>`, 'compact-dialog');
+  const dialog = modal(`移除 ${project.name}？`, `<form id="remove-project-form" data-project-id="${escape(project.id)}"><p class="dialog-description">这会从 PandaCode 中移除相关任务。磁盘上的文件夹会保留。</p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button danger">移除项目</button></div></form>`, 'compact-dialog');
   const form = dialog.querySelector<HTMLFormElement>('#remove-project-form')!;
   form.querySelector<HTMLButtonElement>('[data-action="close-dialog"]')!.focus();
   return new Promise(resolve => {
@@ -8109,11 +8109,11 @@ function reorderFolders(ids: string[], focus: string): void {
 /** Sort and view: task order and tasks per section. Saved per window. */
 async function showSidebarSort(anchor: HTMLElement): Promise<void> {
   const sort = sidebarSort;
-  await showChoices(anchor, { title: 'Sort and view', width: 280, items: [
-    { id: 'tasks:manual', label: 'Manual', description: 'drag to arrange', heading: 'Sort tasks', selected: sort.tasks === 'manual' },
-    { id: 'tasks:recent', label: 'Recent activity', selected: sort.tasks === 'recent' },
-    { id: 'tasks:created', label: 'Created', selected: sort.tasks === 'created' },
-    ...PER_PROJECT.map(count => ({ id: `perProject:${count}`, label: `${count} tasks`, short: String(count), segment: 'Show per section', selected: sort.perProject === count })),
+  await showChoices(anchor, { title: '排序与视图', width: 280, items: [
+    { id: 'tasks:manual', label: '手动', description: '拖动排序', heading: 'Sort tasks', selected: sort.tasks === 'manual' },
+    { id: 'tasks:recent', label: '最近活动', selected: sort.tasks === 'recent' },
+    { id: 'tasks:created', label: '创建时间', selected: sort.tasks === 'created' },
+    ...PER_PROJECT.map(count => ({ id: `perProject:${count}`, label: `${count} 项任务`, short: String(count), segment: 'Show per section', selected: sort.perProject === count })),
   ], onSelect: id => {
     const [key, value] = id.split(':');
     const next: SidebarSort = key === 'perProject' ? { ...sidebarSort, perProject: Number(value) } : { ...sidebarSort, [key]: value };
@@ -8166,8 +8166,8 @@ function projectAppIcon(projectId: string, name: string): string {
   return projectIconHtml(projectId, name, id => call<string | null>('project_icon', { projectId: id }), () => renderNavigation());
 }
 async function showProjectFilter(anchor: HTMLElement): Promise<void> {
-  await showChoices(anchor, { title: 'Filter projects', searchPlaceholder: 'Search projects…', width: 300, items: [
-    { id: '', label: 'All projects', icon: 'folder', selected: !state.projectFilter },
+  await showChoices(anchor, { title: '筛选项目', searchPlaceholder: 'Search projects…', width: 300, items: [
+    { id: '', label: '所有项目', icon: 'folder', selected: !state.projectFilter },
     ...userProjects().map(p => ({ id: p.id, label: p.name, description: p.path, leading: projectAppIcon(p.id, p.name), selected: p.id === state.projectFilter })),
   ], onSelect: async id => {
     setProjectFilter(id);
@@ -8187,7 +8187,7 @@ async function showDefaultProvider(anchor: HTMLElement): Promise<void> {
     if (epoch !== menuEpoch || generation !== state.generation || !live || !settingsView) return;
     anchor = live;
   }
-  await showChoices(anchor, { title: 'Default agent', items: providers.map(p => ({ id: p.id, label: p.name, provider: p.id, selected: state.defaultProvider === p.id })), onSelect: id => {
+  await showChoices(anchor, { title: '默认 Agent', items: providers.map(p => ({ id: p.id, label: p.name, provider: p.id, selected: state.defaultProvider === p.id })), onSelect: id => {
     state.defaultProvider = id as ProviderId; localStorage.setItem('pandacode.provider', id);
     localStorage.setItem('pandacode.defaultProvider', id);
     refreshDefaultAgent();
@@ -8224,7 +8224,7 @@ async function showDefaultModel(anchor: HTMLElement): Promise<void> {
 }
 function showDeleteTask(task = session()): void {
   if (!task || isRunning(task.id) || configuringSession(task.id)) return;
-  const dialog = modal('Delete task?', `<form id="delete-task-form"><p class="delete-task-name">${escape(task.title)}</p><p class="delete-task-description">Permanently delete this conversation and its worker history from PandaCode? This cannot be undone. Its terminal tabs close and running commands may stop. Project files and worktrees stay.</p><p class="delete-task-error" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button type="submit" class="secondary-button delete-task-confirm">Delete task</button></div></form>`, 'delete-task-dialog');
+  const dialog = modal('删除任务？', `<form id="delete-task-form"><p class="delete-task-name">${escape(task.title)}</p><p class="delete-task-description">永久删除这段对话及其成员记录？此操作无法撤销。相关终端会关闭，运行中的命令可能停止。项目文件和 Worktree 会保留。</p><p class="delete-task-error" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button type="submit" class="secondary-button delete-task-confirm">删除任务</button></div></form>`, 'delete-task-dialog');
   const form = dialog.querySelector<HTMLFormElement>('#delete-task-form')!;
   const confirm = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
   const error = form.querySelector<HTMLElement>('[role="alert"]')!;
@@ -8240,7 +8240,7 @@ function showDeleteTask(task = session()): void {
         if (chatTask(task)) await forgetChat(task.projectId);
         removeDeletedSessions(result.deletedSessionIds);
         if (ownsDialog()) closeModal();
-        notify('Task deleted');
+        notify('任务已删除');
       } catch (failure) {
         if (ownsDialog()) { error.textContent = String(failure instanceof Error ? failure.message : failure); error.hidden = false; }
         else report(failure);
@@ -8248,7 +8248,7 @@ function showDeleteTask(task = session()): void {
     })();
   });
 }
-function showRename(task?: Session): void { const s = task ?? session(); if (!s) return; modal('Rename task', `<form id="rename-form" data-session-id="${escape(s.id)}"><label for="task-title" class="field-label">Task name</label><input id="task-title" name="title" value="${escape(s.title)}" maxlength="200" required><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button">Save</button></div></form>`); document.querySelector<HTMLInputElement>('#task-title')?.select(); }
+function showRename(task?: Session): void { const s = task ?? session(); if (!s) return; modal('重命名任务', `<form id="rename-form" data-session-id="${escape(s.id)}"><label for="task-title" class="field-label">任务名称</label><input id="task-title" name="title" value="${escape(s.title)}" maxlength="200" required><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button">保存</button></div></form>`); document.querySelector<HTMLInputElement>('#task-title')?.select(); }
 async function discoverSettingsProviders(): Promise<Provider[]> {
   // Refresh also retries unchanged harnesses and invalidates their older in-flight metadata.
   modelCatalogs.clear();
@@ -8361,7 +8361,7 @@ function toggleTheme(): void {
 }
 let colorsSettingsCleanup: (() => void) | undefined;
 async function showColorsSettings(): Promise<void> {
-  const dialog = modal('Colors', '<div id="colors-settings-content"><div class="dialog-loading">Loading themes…</div></div><div class="dialog-footer"><button class="secondary-button" data-action="settings">Back to settings</button><button class="primary-button" data-action="close-dialog">Done</button></div>', 'colors-dialog');
+  const dialog = modal('颜色', '<div id="colors-settings-content"><div class="dialog-loading">正在加载主题…</div></div><div class="dialog-footer"><button class="secondary-button" data-action="settings">返回设置</button><button class="primary-button" data-action="close-dialog">完成</button></div>', 'colors-dialog');
   const host = dialog.querySelector<HTMLElement>('#colors-settings-content')!;
   const { mountThemeSettings } = await import('./theme-settings');
   if (!dialog.open || !host.isConnected) return;
@@ -8370,14 +8370,14 @@ async function showColorsSettings(): Promise<void> {
   dialog.addEventListener('close', () => { colorsSettingsCleanup?.(); colorsSettingsCleanup = undefined; }, { once: true });
 }
 async function showWallpaperSettings(): Promise<void> {
-  const dialog = modal('Wallpapers', '<div id="wallpaper-settings-content"><div class="dialog-loading">Loading scenes…</div></div><div class="dialog-footer"><button class="secondary-button" data-action="settings">Back to settings</button><button class="primary-button" data-action="close-dialog">Done</button></div>', 'wallpaper-settings-dialog');
+  const dialog = modal('壁纸', '<div id="wallpaper-settings-content"><div class="dialog-loading">正在加载场景…</div></div><div class="dialog-footer"><button class="secondary-button" data-action="settings">返回设置</button><button class="primary-button" data-action="close-dialog">完成</button></div>', 'wallpaper-settings-dialog');
   const host = dialog.querySelector<HTMLElement>('#wallpaper-settings-content')!;
   const { mountWallpaperSettings } = await import('./wallpaper-settings');
   if (!dialog.open || !host.isConnected) return;
   wallpaperSettingsCleanup = mountWallpaperSettings(host, wallpapers);
 }
 async function showProviderConnections(): Promise<void> {
-  const dialog = modal('Provider connections', '<div id="provider-connections-content"><p class="dialog-loading">Loading connections…</p></div><div class="dialog-footer"><button class="secondary-button" data-action="settings">Back to settings</button><button class="primary-button" data-action="close-dialog">Done</button></div>', 'provider-connections-dialog');
+  const dialog = modal('服务商连接', '<div id="provider-connections-content"><p class="dialog-loading">正在加载连接…</p></div><div class="dialog-footer"><button class="secondary-button" data-action="settings">返回设置</button><button class="primary-button" data-action="close-dialog">完成</button></div>', 'provider-connections-dialog');
   const host = dialog.querySelector<HTMLElement>('#provider-connections-content')!;
   const [{ mountProviderSettings }, providers] = await Promise.all([import('./provider-settings'), Promise.resolve(knownProviders()).catch(() => state.providers)]);
   if (!dialog.open || !host.isConnected) return;
@@ -8389,37 +8389,37 @@ function invalidateModels(id: ProviderId): void {
   window.dispatchEvent(new CustomEvent(TEAM_MODELS_EVENT, { detail: id }));
 }
 async function showOpenCodeModels(): Promise<void> {
-  const dialog = modal('OpenCode models', '<div id="opencode-model-settings"></div><div class="dialog-footer"><button class="secondary-button" data-action="settings">Back to settings</button><button class="primary-button" data-action="close-dialog">Done</button></div>', 'opencode-model-dialog');
+  const dialog = modal('OpenCode 模型', '<div id="opencode-model-settings"></div><div class="dialog-footer"><button class="secondary-button" data-action="settings">返回设置</button><button class="primary-button" data-action="close-dialog">完成</button></div>', 'opencode-model-dialog');
   const host = dialog.querySelector<HTMLElement>('#opencode-model-settings')!;
   const {mountOpenCodeModels} = await import('./opencode-model-settings');
   if (!dialog.open || !host.isConnected) return;
   openCodeModelsCleanup = mountOpenCodeModels(host, () => invalidateModels('opencode'));
 }
 async function showMoodboards(): Promise<void> {
-  const p = project(); if (!p) { notify('Open a project to create a moodboard.'); return; }
+  const p = project(); if (!p) { notify('打开项目后即可创建灵感板。'); return; }
   const task = session();
-  const dialog = modal('Moodboards', '<div id="moodboards-content"><p class="dialog-loading">Loading moodboards…</p></div>', 'moodboards-dialog');
+  const dialog = modal('灵感板', '<div id="moodboards-content"><p class="dialog-loading">正在加载灵感板…</p></div>', 'moodboards-dialog');
   const host = dialog.querySelector<HTMLElement>('#moodboards-content')!;
   const { mountMoodboards } = await import('./moodboards');
   if (!host.isConnected || !dialog.open) return;
   moodboardsCleanup = mountMoodboards(host, { projectId: p.id, onAttach: board => {
-    if (!task || task.id !== state.sessionId || task.projectId !== board.projectId || isRunning() || task.archived || taskStage(task) === 'completed') { notify('Open an idle task in this project to attach a moodboard.'); return; }
+    if (!task || task.id !== state.sessionId || task.projectId !== board.projectId || isRunning() || task.archived || taskStage(task) === 'completed') { notify('打开该项目中一个空闲的任务，即可附上灵感板。'); return; }
     const items = state.moodboardAttachments.get(task.id) ?? [];
-    if (items.some(item => item.id === board.id)) { notify('Moodboard already attached.'); return; }
-    if (items.length >= 8) { notify('Attach up to eight moodboards per message.'); return; }
+    if (items.some(item => item.id === board.id)) { notify('已附上此灵感板。'); return; }
+    if (items.length >= 8) { notify('每条消息最多附上 8 个灵感板。'); return; }
     state.moodboardAttachments.set(task.id, [...items, { id: board.id, projectId: board.projectId, name: board.name }]);
     closeModal(); renderComposer(); document.querySelector<HTMLTextAreaElement>('#prompt')?.focus();
   } });
 }
 async function showAgentIntegrations(context: { projectId: string; sessionId?: string }): Promise<void> {
-  const dialog = modal('Tools & integrations', '<div class="dialog-loading">Loading integrations…</div>', 'integrations-dialog');
+  const dialog = modal('工具与集成', '<div class="dialog-loading">正在加载集成…</div>', 'integrations-dialog');
   const loadingView = dialog.firstElementChild;
   const { showIntegrations } = await import('./integrations');
   if (!dialog.open || dialog.firstElementChild !== loadingView) return;
   await showIntegrations(dialog, context);
 }
 async function openJevSettings(): Promise<void> {
-  const dialog = modal('Jev add-on', '<div class="dialog-loading">Loading Jev settings…</div>', 'jev-dialog');
+  const dialog = modal('Jev 扩展', '<div class="dialog-loading">正在加载 Jev 设置…</div>', 'jev-dialog');
   const loading = dialog.firstElementChild;
   const { showJevSettings } = await import('./jev');
   if (dialog.open && dialog.firstElementChild === loading) await showJevSettings(dialog);
@@ -8427,7 +8427,7 @@ async function openJevSettings(): Promise<void> {
 async function openJevAssist(kind: import('./jev-assist').AssistKind = 'review', sessionId = state.sessionId, changes?: TurnChanges): Promise<void> {
   if (!sessionId) return;
   const ownerId = state.sessionId;
-  const dialog = modal('Jev assistance', '<div class="dialog-loading">Preparing Jev assistance…</div>', 'jev-dialog');
+  const dialog = modal('Jev 协助', '<div class="dialog-loading">正在准备 Jev 协助…</div>', 'jev-dialog');
   const loading = dialog.firstElementChild;
   const { showJevAssist } = await import('./jev-assist');
   if (!dialog.open || dialog.firstElementChild !== loading) return;
@@ -8447,7 +8447,7 @@ async function openJevAssist(kind: import('./jev-assist').AssistKind = 'review',
     },
     attach: text => {
       const current = session();
-      if (!current || current.id !== ownerId || isRunning() || current.archived || taskStage(current) === 'completed') { notify('Open this task while it is idle to add the report.'); return; }
+      if (!current || current.id !== ownerId || isRunning() || current.archived || taskStage(current) === 'completed') { notify('任务空闲时打开它，再添加报告。'); return; }
       const prompt = document.querySelector<HTMLTextAreaElement>('#prompt'); if (!prompt) return;
       prompt.value = [prompt.value.trim(), text].filter(Boolean).join('\n\n');
       state.drafts.set(ownerId, prompt.value); closeModal(); resizePrompt(); prompt.focus();
@@ -8456,7 +8456,7 @@ async function openJevAssist(kind: import('./jev-assist').AssistKind = 'review',
 }
 async function openJevTests(url?: string, anchor?: HTMLElement): Promise<void> {
   const task = session();
-  if (!task) { notify('Open a task to save browser test results.'); return; }
+  if (!task) { notify('打开任务以保存浏览器测试结果。'); return; }
   const context = { sessionId: task.id, url,
     settings: () => run(openJevSettings()),
     watch: (runId: string) => run((async () => {
@@ -8467,7 +8467,7 @@ async function openJevTests(url?: string, anchor?: HTMLElement): Promise<void> {
     })()),
     attach: (text: string) => {
       const current = session();
-      if (!current || current.id !== task.id || isRunning() || current.archived || taskStage(current) === 'completed') { notify('Open this task while it is idle to add its test report.'); return; }
+      if (!current || current.id !== task.id || isRunning() || current.archived || taskStage(current) === 'completed') { notify('任务空闲时打开它，再添加测试报告。'); return; }
       const prompt = document.querySelector<HTMLTextAreaElement>('#prompt');
       if (!prompt) return;
       prompt.value = [prompt.value.trim(), text].filter(Boolean).join('\n\n');
@@ -8483,14 +8483,14 @@ async function openJevTests(url?: string, anchor?: HTMLElement): Promise<void> {
     jevTestCleanup = showJevTestPopover(anchor, { ...context, onClose: () => { jevTestCleanup = undefined; } });
     return;
   }
-  const dialog = modal('Browser tests', '<div class="dialog-loading">Loading browser tests…</div>', 'jev-dialog');
+  const dialog = modal('浏览器测试', '<div class="dialog-loading">正在加载浏览器测试…</div>', 'jev-dialog');
   const loading = dialog.firstElementChild;
   const { showJevTests } = await import('./jev');
   if (!dialog.open || dialog.firstElementChild !== loading) return;
   await showJevTests(dialog, context);
 }
 async function showConversationImport(): Promise<void> {
-  const dialog = modal('Import conversations', '<div id="conversation-import-host"><p role="status">Loading…</p></div>', 'conversation-import-dialog');
+  const dialog = modal('导入对话', '<div id="conversation-import-host"><p role="status">加载中…</p></div>', 'conversation-import-dialog');
   const host = dialog.querySelector<HTMLElement>('#conversation-import-host')!;
   try {
     const { mountConversationImport } = await import('./conversation-import');
@@ -8512,7 +8512,7 @@ async function showConversationImport(): Promise<void> {
       })()),
     });
   } catch {
-    if (dialog.open && host.isConnected) host.innerHTML = '<p role="alert">Unable to open the importer. Close this window and try again.</p>';
+    if (dialog.open && host.isConnected) host.innerHTML = '<p role="alert">无法打开导入器。关闭此窗口后请重试。</p>';
   }
 }
 /** What the Bots window and a bot's page share: native calls, live turns and approvals. */
@@ -8526,7 +8526,7 @@ function botsOptions(providers: Provider[]): import('./bots').BotsOptions {
   };
 }
 async function showBots(open: { botId?: string; startNew?: boolean } = {}): Promise<void> {
-  const dialog = modal(open.startNew ? 'New bot' : 'Bots', '<div id="bots-host"><p role="status">Loading bots…</p></div>', 'bots-dialog');
+  const dialog = modal(open.startNew ? '新建 Bot' : 'Bot', '<div id="bots-host"><p role="status">正在加载 Bot…</p></div>', 'bots-dialog');
   const host = dialog.querySelector<HTMLElement>('#bots-host')!;
   try {
     const [{ mountBots }, providers] = await Promise.all([
@@ -8536,20 +8536,20 @@ async function showBots(open: { botId?: string; startNew?: boolean } = {}): Prom
     if (!dialog.open || !host.isConnected) return;
     botsView = mountBots(host, { ...botsOptions(providers), initialBot: open.botId, startNew: open.startNew });
   } catch {
-    if (dialog.open && host.isConnected) host.innerHTML = '<p role="alert">Unable to open bots. Close this window and try again.</p>';
+    if (dialog.open && host.isConnected) host.innerHTML = '<p role="alert">无法打开 Bot。关闭此窗口后请重试。</p>';
   }
 }
 /** One bot's settings as a modal: profile, conversations, memory, schedules, channels, rules and activity. */
 async function showBotSettings(botId: string, tab?: import('./bots').Section): Promise<void> {
   const name = sidebarBots.find(bot => bot.id === botId)?.name;
-  const dialog = modal(name ? `${name} settings` : 'Bot settings', '<div id="bots-host"><p role="status">Loading…</p></div>', 'bot-settings-dialog');
+  const dialog = modal(name ? `${name} 设置` : 'Bot 设置', '<div id="bots-host"><p role="status">加载中…</p></div>', 'bot-settings-dialog');
   const host = dialog.querySelector<HTMLElement>('#bots-host')!;
   try {
     const [{ mountBots }, providers] = await Promise.all([import('./bots'), (providersKnown ? Promise.resolve(state.providers) : providersReady)]);
     if (!dialog.open || !host.isConnected) return;
     botsView = mountBots(host, { ...botsOptions(providers), layout: 'settings', initialBot: botId, initialTab: tab, onDeleted: () => run((async () => { closeModal(); await reloadBotProjects(); await reloadSessions(); if (!session()) clearOpenSession(); render(); })()) });
   } catch {
-    if (dialog.open && host.isConnected) host.innerHTML = '<p role="alert">Unable to open bot settings. Close this window and try again.</p>';
+    if (dialog.open && host.isConnected) host.innerHTML = '<p role="alert">无法打开 Bot 设置。关闭此窗口后请重试。</p>';
   }
 }
 /** Bots shown in the sidebar. Their workspaces stay out of the project tree, and their
@@ -8595,15 +8595,15 @@ let taskBots = new Map<string, string>();
 const NO_BOT = 'none';
 function botTaskControl(task: Session, fresh: boolean): string {
   const bot = sidebarBots.find(item => item.id === taskBots.get(task.id));
-  if (!fresh) return bot ? `<span class="composer-computer composer-computer-fixed" role="img" tabindex="0" aria-label="Bot: ${escape(bot.name)} (fixed for this task)" data-tip="With ${escape(bot.name)}">${icon('bot')}<span class="sr-only">with ${escape(bot.name)}</span></span>` : '';
+  if (!fresh) return bot ? `<span class="composer-computer composer-computer-fixed" role="img" tabindex="0" aria-label="Bot：${escape(bot.name)}（此任务固定使用）" data-tip="With ${escape(bot.name)}">${icon('bot')}<span class="sr-only">with ${escape(bot.name)}</span></span>` : '';
   if (!sidebarBots.length || botProjects.has(task.projectId) || chatTask(task) || task.remoteDevice || task.cloud || remoteChoice !== LOCAL) return '';
   const name = bot?.name ?? 'No bot';
-  return `<button type="button" id="composer-bot" class="composer-computer" data-action="bot-task-menu" aria-label="Bot: ${escape(name)}" aria-haspopup="dialog" aria-expanded="false" data-tip="${escape(name)}: start this task with a bot">${icon('bot')}<span class="sr-only">${escape(name)}</span>${icon('down')}</button>`;
+  return `<button type="button" id="composer-bot" class="composer-computer" data-action="bot-task-menu" aria-label="Bot：${escape(name)}" aria-haspopup="dialog" aria-expanded="false" data-tip="${escape(name)}: start this task with a bot">${icon('bot')}<span class="sr-only">${escape(name)}</span>${icon('down')}</button>`;
 }
 async function showBotTaskMenu(anchor: HTMLElement): Promise<void> {
   const task = session(); if (!task) return;
   const chosen = taskBots.get(task.id) ?? NO_BOT;
-  const items = [{ id: NO_BOT, label: 'No bot', icon: 'close', selected: chosen === NO_BOT }, ...sidebarBots.map(bot => ({ id: bot.id, label: bot.name, description: bot.role, icon: 'bot', selected: bot.id === chosen }))];
+  const items = [{ id: NO_BOT, label: '不使用 Bot', icon: 'close', selected: chosen === NO_BOT }, ...sidebarBots.map(bot => ({ id: bot.id, label: bot.name, description: bot.role, icon: 'bot', selected: bot.id === chosen }))];
   await showChoices(anchor, { title: 'Bot', width: 280, items, onSelect: id => { closeChoiceMenu(); run(assignTaskBot(task, id === NO_BOT ? null : id)); } });
 }
 async function assignTaskBot(task: Session, botId: string | null): Promise<void> {
@@ -8659,7 +8659,7 @@ function remoteMissing(s: Session): string | undefined {
 }
 function remoteMissingNote(s: Session): string {
   const name = remoteMissing(s);
-  return name ? `<div class="composer-inline-note remote-missing-note"><span>${escape(name)} is no longer paired.</span><button type="button" class="remote-note-action" data-action="remote-choose-computer">Choose another</button></div>` : '';
+  return name ? `<div class="composer-inline-note remote-missing-note"><span>${escape(name)} 已解除配对。</span><button type="button" class="remote-note-action" data-action="remote-choose-computer">另选设备</button></div>` : '';
 }
 function remoteComposerKey(s: Session): string {
   const target = remoteTargetFor(s);
@@ -8670,7 +8670,7 @@ function syncRemoteConnection(): void {
   const region = document.querySelector<HTMLElement>('#stream-region'), s = session(), old = region?.querySelector<HTMLElement>(':scope > .remote-connection');
   if (!region || !s?.remoteDevice || !remoteOffline(s)) { old?.remove(); return; }
   const target = remoteTargetFor(s)!, retrying = remoteRetries.has(target.deviceId), failure = remoteRetryErrors.get(target.deviceId);
-  const text = retrying ? `Reconnecting to ${target.name}…` : failure ? `Couldn’t reconnect to ${target.name}: ${failure}` : remoteSignedIn && !remoteConnected ? `Reconnecting to ${target.name}…` : `${target.name} is offline · ${lastSeenText(target)}`;
+  const text = retrying ? `Reconnecting to ${target.name}…` : failure ? `无法重新连接 ${target.name}：${failure}` : remoteSignedIn && !remoteConnected ? `Reconnecting to ${target.name}…` : `${target.name} is offline · ${lastSeenText(target)}`;
   const markup = `<div class="remote-connection"><span>${escape(text)}</span><button type="button" class="secondary-button" data-action="remote-retry" aria-label="${retrying ? 'Reconnecting…' : 'Retry connection'}" ${retrying ? 'disabled' : ''}>${icon('refresh')}${retrying ? 'Reconnecting…' : 'Retry'}</button></div>`;
   if (old?.outerHTML === markup) return;
   if (old?.querySelector('span')?.textContent !== text) announce(text);
@@ -8787,17 +8787,17 @@ async function initCloudAgents(): Promise<void> {
 }
 async function showCloudMenu(anchor: HTMLElement): Promise<void> {
   const s = session(); if (!s?.cloud) return;
-  await showChoices(anchor, { title: 'Cloud machine', width: 240, items: cloudActionItems(s), onSelect: async id => {
+  await showChoices(anchor, { title: '云主机', width: 240, items: cloudActionItems(s), onSelect: async id => {
     closeChoiceMenu();
     if (id === 'delete' && !await confirmDeleteMachine(s)) return;
     try { await call('cloud_agent_action', { sessionId: s.id, action: id }); }
     catch (error) { notifyError(errorText(error)); return; }
     if (id === 'open') openVm(true);
-    else if (id === 'delete') notify('Deleted the cloud machine. Your next message creates a new one.');
+    else if (id === 'delete') notify('云主机已删除。发送下一条消息时会创建新主机。');
   } });
 }
 function confirmDeleteMachine(s: Session): Promise<boolean> {
-  const dialog = modal('Delete cloud machine?', deleteMachineDialog(s));
+  const dialog = modal('删除云主机？', deleteMachineDialog(s));
   const form = dialog.querySelector<HTMLFormElement>('#cloud-delete-form')!;
   return new Promise(resolve => {
     dialog.addEventListener('close', () => resolve(false), { once: true });
@@ -8847,7 +8847,7 @@ async function initRemote(): Promise<void> {
   if (status) { signedIn = status.signedIn; remoteConnected = status.connected; await refreshRemoteTargets(signedIn); }
 }
 async function showComputerMenu(anchor: HTMLElement): Promise<void> {
-  await showChoices(anchor, { title: 'Run on', width: 280, items: computerItems(remoteTargets, remoteChoice, cloudTargets), onSelect: id => {
+  await showChoices(anchor, { title: '运行位置', width: 280, items: computerItems(remoteTargets, remoteChoice, cloudTargets), onSelect: id => {
     closeChoiceMenu();
     if (id === SETUP_CHOICE) { run(showSettings('cloud')); return; }
     if (id === CONNECT_SETUP) { run(showSettings('remote')); return; }
@@ -8860,7 +8860,7 @@ async function showComputerMenu(anchor: HTMLElement): Promise<void> {
 }
 /** Resolves true on Continue; Cancel or closing the dialog resolves false. */
 function confirmBehind(name: string, check: RemoteRepoCheck): Promise<boolean> {
-  const dialog = modal('GitHub is behind this computer', behindDialog(name, check));
+  const dialog = modal('此处 GitHub 操作由远程电脑执行', behindDialog(name, check));
   const form = dialog.querySelector<HTMLFormElement>('#remote-behind-form')!;
   return new Promise(resolve => {
     dialog.addEventListener('close', () => resolve(false), { once: true });
@@ -9063,12 +9063,12 @@ function bindBotRows(list: HTMLElement): void {
 async function showBotMenu(anchor: HTMLElement, botId: string): Promise<void> {
   const bot = sidebarBots.find(item => item.id === botId); if (!bot) return;
   const pinned = pinnedBots().has(bot.id);
-  await showChoices(anchor, { title: `${bot.name} actions`, actions: true, items: [
-    { id: 'pin', label: pinned ? 'Unpin' : 'Pin', icon: 'pin' },
-    { id: 'edit', label: 'Edit bot', icon: 'edit' },
-    { id: 'duplicate', label: 'Duplicate bot', icon: 'copy' },
-    { id: 'hide', label: bot.paused ? 'Restore' : 'Hide (pause)', icon: bot.paused ? 'play' : 'pause' },
-    { id: 'delete', label: 'Delete bot…', icon: 'trash', danger: true },
+  await showChoices(anchor, { title: `${bot.name} 的操作`, actions: true, items: [
+    { id: 'pin', label: pinned ? '取消置顶' : '置顶', icon: 'pin' },
+    { id: 'edit', label: '编辑 Bot', icon: 'edit' },
+    { id: 'duplicate', label: '复制 Bot', icon: 'copy' },
+    { id: 'hide', label: bot.paused ? '恢复' : '隐藏（暂停）', icon: bot.paused ? 'play' : 'pause' },
+    { id: 'delete', label: '删除 Bot…', icon: 'trash', danger: true },
   ], onSelect: id => { closeChoiceMenu(); run(botMenuAction(id, bot.id)); } });
 }
 async function showCreateBotMenu(anchor: HTMLElement): Promise<void> {
@@ -9144,8 +9144,8 @@ async function openSharedChannel(id: string): Promise<void> {
 async function showSharedChannelMenu(anchor: HTMLElement, channelId: string): Promise<void> {
   const channel = sidebarChannels.find(item => item.id === channelId); if (!channel) return;
   await showChoices(anchor, { title: `#${channel.name} actions`, actions: true, items: channel.archived
-    ? [{ id: 'restore', label: 'Restore', icon: 'undo' }]
-    : [{ id: 'edit', label: 'Edit', icon: 'edit' }, { id: 'delete', label: 'Delete', icon: 'trash', danger: true }],
+    ? [{ id: 'restore', label: '恢复', icon: 'undo' }]
+    : [{ id: 'edit', label: '编辑', icon: 'edit' }, { id: 'delete', label: '删除', icon: 'trash', danger: true }],
   onSelect: id => { closeChoiceMenu(); run(sharedChannelMenuAction(id, channel)); } });
 }
 async function sharedChannelMenuAction(action: string, channel: SharedChannelSummary): Promise<void> {
@@ -9171,7 +9171,7 @@ async function botMenuAction(id: string, botId: string): Promise<void> {
 async function setBotPaused(bot: import('./bots').Bot, paused: boolean): Promise<void> {
   try {
     await call('bot_set_paused', { botId: bot.id, paused });
-    notify(paused ? `${bot.name} paused` : `${bot.name} resumed`);
+    notify(paused ? `${bot.name} 已暂停` : `${bot.name} 已恢复`);
   } catch (error) {
     notifyError(`Couldn’t ${paused ? 'pause' : 'resume'} ${bot.name}: ${errorText(error)}`);
   }
@@ -9182,24 +9182,24 @@ async function duplicateBot(bot: import('./bots').Bot): Promise<void> {
     const { bot: source } = await call<import('./bots').BotDetail>('bot_detail', { botId: bot.id });
     const input: import('./bots').BotInput = { name: `${[...source.name].slice(0, 55).join('')} copy`, role: source.role, instructions: source.instructions, goals: source.goals, avatar: source.avatar, provider: source.provider, model: source.model, mode: source.mode, heartbeatMinutes: source.heartbeatMinutes, color: source.color ?? '', reasoningEffort: source.reasoningEffort ?? '', backupModels: source.backupModels ?? [], fallbackMode: source.fallbackMode ?? 'ask', notify: source.notify ?? true, whileWorking: source.whileWorking ?? 'queue', showPlan: source.showPlan ?? false };
     await call('bot_create', { input });
-    notify(`${input.name} created`);
+    notify(`已创建 ${input.name}`);
   } catch (error) {
-    notifyError(`Couldn’t duplicate ${bot.name}: ${errorText(error)}`);
+    notifyError(`无法复制 ${bot.name}：${errorText(error)}`);
   }
   await reloadBotProjects();
 }
 async function deleteBot(bot: import('./bots').Bot): Promise<void> {
   if (!await confirmBotDelete(bot.name)) return;
   try { await call('bot_delete', { botId: bot.id }); }
-  catch (error) { notifyError(`Couldn’t delete ${bot.name}: ${errorText(error)}`); return; }
+  catch (error) { notifyError(`无法删除 ${bot.name}：${errorText(error)}`); return; }
   setBotPinned(bot.id, false);
-  notify(`${bot.name} deleted`);
+  notify(`已删除 ${bot.name}`);
   await reloadBotProjects(); await reloadSessions();
   if (!session()) clearOpenSession();
   render();
 }
 function confirmBotDelete(name: string): Promise<boolean> {
-  const dialog = modal(`Delete ${name}?`, '<form id="delete-bot-form"><p class="delete-task-description">This removes the bot, its conversations and its channel connections. Its workspace folder stays on disk.</p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button type="submit" class="secondary-button delete-task-confirm">Delete bot</button></div></form>', 'delete-task-dialog');
+  const dialog = modal(`删除 ${name}？`, '<form id="delete-bot-form"><p class="delete-task-description">这会删除 Bot 及其对话和频道连接。工作区文件夹会保留。</p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button type="submit" class="secondary-button delete-task-confirm">删除 Bot</button></div></form>', 'delete-task-dialog');
   const form = dialog.querySelector<HTMLFormElement>('#delete-bot-form')!;
   form.querySelector<HTMLButtonElement>('[data-action="close-dialog"]')!.focus();
   return new Promise(resolve => {
@@ -9259,7 +9259,7 @@ function renderBotFailover(): void {
   // Every composer rebuild redraws this bar: the alert is said only the first time an error shows (as paintRetryRow).
   const fresh = error !== undefined && announcedFailoverErrors.get(state.sessionId) !== error;
   if (error === undefined) announcedFailoverErrors.delete(state.sessionId); else announcedFailoverErrors.set(state.sessionId, error);
-  if (host) host.innerHTML = `${botThread.failoverHtml(ask)}${error !== undefined ? `<div class="bot-failover-error message-error error-row"><div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary"${fresh ? ' role="alert"' : ''}>${escape(error)}</span><button type="button" class="error-row-button error-row-dismiss" data-action="dismiss-failover-error" aria-label="Dismiss error">${icon('close')}</button></div></div>` : ''}`;
+  if (host) host.innerHTML = `${botThread.failoverHtml(ask)}${error !== undefined ? `<div class="bot-failover-error message-error error-row"><div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary"${fresh ? ' role="alert"' : ''}>${escape(error)}</span><button type="button" class="error-row-button error-row-dismiss" data-action="dismiss-failover-error" aria-label="关闭错误提示">${icon('close')}</button></div></div>` : ''}`;
 }
 /** A model picked during a bot's turn takes over once the turn ends; if the next turn already
  *  started (a queued message), it stays pending and is tried again at that turn's end. */
@@ -9282,7 +9282,7 @@ async function openBot(botId: string): Promise<void> {
   await selectSession(id, true);
 }
 async function showAgentUsage(): Promise<void> {
-  const dialog = modal('Agent usage', '<div id="agent-usage-host"><p role="status">Loading usage panel…</p></div>', 'agent-usage-dialog');
+  const dialog = modal('Agent 用量', '<div id="agent-usage-host"><p role="status">正在加载用量…</p></div>', 'agent-usage-dialog');
   const host = dialog.querySelector<HTMLElement>('#agent-usage-host')!;
   try {
     const [{ mountAgentUsage }, providers] = await Promise.all([
@@ -9292,24 +9292,24 @@ async function showAgentUsage(): Promise<void> {
     if (!dialog.open || !host.isConnected) return;
     agentUsageCleanup = mountAgentUsage(host, providers);
   } catch {
-    if (dialog.open && host.isConnected) host.innerHTML = '<p role="alert">Unable to load usage. Close this window and try again.</p>';
+    if (dialog.open && host.isConnected) host.innerHTML = '<p role="alert">无法加载用量。关闭此窗口后请重试。</p>';
   }
 }
 function showCommands(): void {
-  modal('Go to anything', `<div class="command-search">${icon('search')}<input id="command-query" aria-label="Search tasks and commands" placeholder="Search tasks and commands…" autocomplete="off"></div><div id="command-results" class="command-results"></div><div class="command-footer"><span>↑ ↓ to navigate</span><span>↵ to open</span><span>esc to close</span></div>`, 'command-dialog'); renderCommands('');
+  modal('快速查找', `<div class="command-search">${icon('search')}<input id="command-query" aria-label="搜索任务和命令" placeholder="搜索任务和命令…" autocomplete="off"></div><div id="command-results" class="command-results"></div><div class="command-footer"><span>↑ ↓ 移动</span><span>↵ 打开</span><span>Esc 关闭</span></div>`, 'command-dialog'); renderCommands('');
 }
 /** Every Settings page, findable by page or section name or a page's keywords; only listed once there is a query. */
-const settingsPageCommands = () => SECTIONS.flatMap(section => section.pages.map(item => ({ action: 'settings-page', page: item.id, label: `Settings › ${section.pages.length > 1 ? `${section.label} › ` : ''}${item.label}`, keywords: item.keywords ?? '', icon: section.icon, shortcut: '' })));
+const settingsPageCommands = () => SECTIONS.flatMap(section => section.pages.map(item => ({ action: 'settings-page', page: item.id, label: `设置 › ${section.pages.length > 1 ? `${section.label} › ` : ''}${item.label}`, keywords: item.keywords ?? '', icon: section.icon, shortcut: '' })));
 /** Every whitespace-separated word of the query appears somewhere in the text (case-insensitive). */
 const matchesWords = (text: string, query: string): boolean => { const hay = text.toLowerCase(); return query.toLowerCase().split(/\s+/).filter(Boolean).every(word => hay.includes(word)); };
 function renderCommands(query: string): void {
-  const commands = [{ action: 'new-task', label: 'New task', icon: 'plus', shortcut: shortcut('N') }, { action: 'new-chat', label: 'New chat (no project)', icon: 'chat', shortcut: '' }, { action: 'add-project', label: 'Open project', icon: 'folder', shortcut: '' }, { action: 'browser', label: 'Open browser', icon: 'globe', shortcut: '' }, { action: 'terminal', label: 'Toggle terminal', icon: 'terminal', shortcut: shortcut('J') }, { action: 'settings', label: 'Settings', icon: 'settings', shortcut: shortcut(',') }, { action: 'agent-usage', label: 'Agent usage', icon: 'activity', shortcut: '' }, { action: 'bots', label: 'Bots', icon: 'bot', shortcut: '' }, { action: 'import-conversations', label: 'Import conversations', icon: 'download', shortcut: '' }, { action: 'worktree', label: 'Create worktree', icon: 'branch', shortcut: '' }, { action: 'conversation-view', label: 'Conversation', icon: 'thread', shortcut: '' }, { action: 'board-view', label: 'Board', icon: 'kanban', shortcut: '' }, ...(session() && !session()!.archived ? [{ action: 'wake-later', label: 'Schedule a wake-up…', icon: 'clock', shortcut: '' }] : []), ...(session() ? [{ action: 'export-debug', label: 'Export debug session…', icon: 'download', shortcut: '' }] : []), ...(githubEnabled() ? [{ action: 'github-view', label: 'GitHub', icon: 'github', shortcut: '' }] : []), ...(query ? settingsPageCommands() : [])].filter(c => matchesWords(`${c.label} ${'keywords' in c ? c.keywords : ''}`, query));
+  const commands = [{ action: 'new-task', label: '新建任务', icon: 'plus', shortcut: shortcut('N') }, { action: 'new-chat', label: '新建独立聊天', icon: 'chat', shortcut: '' }, { action: 'add-project', label: '打开项目', icon: 'folder', shortcut: '' }, { action: 'browser', label: '打开浏览器', icon: 'globe', shortcut: '' }, { action: 'terminal', label: '切换终端', icon: 'terminal', shortcut: shortcut('J') }, { action: 'settings', label: '设置', icon: 'settings', shortcut: shortcut(',') }, { action: 'agent-usage', label: 'Agent 用量', icon: 'activity', shortcut: '' }, { action: 'bots', label: 'Bot', icon: 'bot', shortcut: '' }, { action: 'import-conversations', label: '导入对话', icon: 'download', shortcut: '' }, { action: 'worktree', label: '创建 Worktree', icon: 'branch', shortcut: '' }, { action: 'conversation-view', label: '对话', icon: 'thread', shortcut: '' }, { action: 'board-view', label: '看板', icon: 'kanban', shortcut: '' }, ...(session() && !session()!.archived ? [{ action: 'wake-later', label: '安排唤醒…', icon: 'clock', shortcut: '' }] : []), ...(session() ? [{ action: 'export-debug', label: '导出调试会话…', icon: 'download', shortcut: '' }] : []), ...(githubEnabled() ? [{ action: 'github-view', label: 'GitHub', icon: 'github', shortcut: '' }] : []), ...(query ? settingsPageCommands() : [])].filter(c => matchesWords(`${c.label} ${'keywords' in c ? c.keywords : ''}`, query));
   const tasks = listedSessions().filter(s => matchesWords(s.title, query)).slice(0, 12);
-  $('#command-results').innerHTML = `${commands.length ? '<div class="command-section">Commands</div>' : ''}${commands.map(c => `<button data-action="${c.action}"${'page' in c ? ` data-id="${c.page}"` : ''} data-command="true">${icon(c.icon)}<span>${c.label}</span><kbd>${c.shortcut}</kbd></button>`).join('')}${tasks.length ? '<div class="command-section">Tasks</div>' : ''}${tasks.map(s => `<button data-action="select-task" data-id="${escape(s.id)}" data-command="true">${providerLogo(s.provider)}<span>${escape(s.title)}<small>${escape(state.projects.find(p => p.id === s.projectId)?.name)} · ${shortProvider(s.provider)}</small></span></button>`).join('')}${!commands.length && !tasks.length ? '<div class="inspector-empty">No matching tasks or commands.</div>' : ''}`;
+  $('#command-results').innerHTML = `${commands.length ? '<div class="command-section">命令</div>' : ''}${commands.map(c => `<button data-action="${c.action}"${'page' in c ? ` data-id="${c.page}"` : ''} data-command="true">${icon(c.icon)}<span>${c.label}</span><kbd>${c.shortcut}</kbd></button>`).join('')}${tasks.length ? '<div class="command-section">任务</div>' : ''}${tasks.map(s => `<button data-action="select-task" data-id="${escape(s.id)}" data-command="true">${providerLogo(s.provider)}<span>${escape(s.title)}<small>${escape(state.projects.find(p => p.id === s.projectId)?.name)} · ${shortProvider(s.provider)}</small></span></button>`).join('')}${!commands.length && !tasks.length ? '<div class="inspector-empty">没有匹配的任务或命令。</div>' : ''}`;
   $('#command-results').querySelector('button')?.classList.add('command-selected');
 }
 async function toggleTerminal(): Promise<void> {
-  if (!project()) { notify('Open a project before starting a terminal.'); return; }
+  if (!project()) { notify('请先打开项目，再启动终端。'); return; }
   await terminalPanel.toggle();
 }
 
@@ -9436,8 +9436,8 @@ async function action(name: string, element: HTMLElement): Promise<void> {
     case 'default-provider': await showDefaultProvider(element); break;
     case 'default-model': await showDefaultModel(element); break;
     case 'close-dialog': closeModal(); break;
-    case 'copy-file': await navigator.clipboard.writeText(state.selectedContent); notify('File copied'); break;
-    case 'copy-path': await navigator.clipboard.writeText(workspacePath()); notify(session()?.worktreePath ? 'Worktree path copied' : 'Project path copied'); break;
+    case 'copy-file': await navigator.clipboard.writeText(state.selectedContent); notify('文件已复制'); break;
+    case 'copy-path': await navigator.clipboard.writeText(workspacePath()); notify(session()?.worktreePath ? '已复制 Worktree 路径' : '已复制项目路径'); break;
     case 'terminal': await toggleTerminal(); break;
     case 'toggle-inspector': state.inspector = chooseInspector(inspectorSuppressed || !state.inspector); inspectorSuppressed = false; renderInspector(); break;
     case 'toggle-files': state.inspector = chooseInspector(inspectorSuppressed || !state.inspector || state.inspectorTab !== 'files'); inspectorSuppressed = false; state.inspectorTab = 'files'; state.selectedKind = ''; renderInspector(); break;
@@ -9505,7 +9505,7 @@ async function action(name: string, element: HTMLElement): Promise<void> {
       break;
     }
     case 'remote-retry': await retryRemoteConnection(); break;
-    case 'stop': { const task = actionTask(element); if (task) { notify('Stopping task…'); await stopTask(task); } break; }
+    case 'stop': { const task = actionTask(element); if (task) { notify('正在停止任务…'); await stopTask(task); } break; }
     case 'approval-allow': case 'approval-deny': await respondApproval(actionTask(element)?.id ?? state.sessionId, element.dataset.request!, name === 'approval-allow'); break;
     case 'approval-allow-all': case 'approval-deny-all': { const sessionId = actionTask(element)?.id ?? state.sessionId; for (const id of [...state.streams.get(sessionId)?.approvals.keys() ?? []]) await respondApproval(sessionId, id, name === 'approval-allow-all'); break; }
     case 'approval-group': { const id = actionTask(element)?.id ?? state.sessionId; if (!approvalGroupsOpen.delete(id)) approvalGroupsOpen.add(id); renderApprovalBar(); btwPanel.refresh(); break; }
@@ -9585,7 +9585,7 @@ document.addEventListener('submit', event => {
       } else if (form.id === 'rename-form') { const title = String(data.get('title') || '').trim(); if (!title) return; await call('update_session', { sessionId: form.dataset.sessionId || state.sessionId, title }); closeModal(); await reloadSessions(); }
       else if (form.id.startsWith('worktree-')) { await worktrees.submit(form, data); }
       else if (form.id.startsWith('github-')) { await github.submit(form, data); }
-      else if (form.id === 'commit-form') { const message = document.querySelector<HTMLTextAreaElement>('#commit-message')!.value.trim(); if (!message) { notify('Enter a commit message.'); return; } const result = await call<string>('git_commit', { ...workspaceContext(), message }); await refreshInspector(); notify(result || 'Changes committed'); }
+      else if (form.id === 'commit-form') { const message = document.querySelector<HTMLTextAreaElement>('#commit-message')!.value.trim(); if (!message) { notify('请输入提交说明。'); return; } const result = await call<string>('git_commit', { ...workspaceContext(), message }); await refreshInspector(); notify(result || '更改已提交'); }
     } finally { if (submitter?.isConnected) submitter.disabled = false; }
   })());
 });
@@ -9743,7 +9743,7 @@ async function boot(): Promise<void> {
   if (!webMode) {
     listening.push(
       subscribe('web-server-cli-started' as 'web-server-changed', event => run(webServerCliStarted(event))),
-      subscribe('web-server-cli-failed' as 'web-server-changed', (event: { error?: unknown } | null) => notifyError(typeof event?.error === 'string' && event.error.trim() ? event.error : 'Could not start web access.')),
+      subscribe('web-server-cli-failed' as 'web-server-changed', (event: { error?: unknown } | null) => notifyError(typeof event?.error === 'string' && event.error.trim() ? event.error : '无法启动 Web 访问。')),
     );
   }
   // An agent booted or asked to show a simulator: bring the panel forward.
@@ -9795,7 +9795,7 @@ async function boot(): Promise<void> {
   }).then(() => undefined));
   // Bots appear in the sidebar once loaded; startup does not wait for them.
   botProjectsLoad = reloadBotProjects(false); run(botProjectsLoad);
-  run(subscribe('bot-pairing', event => { if (event?.code) notify(`${event.senderName || 'Someone'} wants to talk to a bot. Approve code ${event.code} in Bots.`, undefined, { important: true }); }).then(() => undefined));
+  run(subscribe('bot-pairing', event => { if (event?.code) notify(`${event.senderName || 'Someone'} 请求与 Bot 对话。请在「Bot」中批准配对码 ${event.code}。`, undefined, { important: true }); }).then(() => undefined));
   // Wake-ups for the open thread and the sidebar's clocks; refreshed on schedules-changed.
   // Motion only when the user opens these: a remembered thread or a redraw restores them still.
   document.addEventListener('click', event => {
@@ -10062,7 +10062,7 @@ function providersLanded(found: Provider[], generation: number, force = false): 
   run(correctProvisionalTasks());
   if (!force && !preview && !state.providers.some(p => p.installed)) {
     const pending = bootPending;
-    void (pending ?? Promise.resolve()).catch(() => undefined).then(() => notify('Open Settings to check your installed agent CLIs.'));
+    void (pending ?? Promise.resolve()).catch(() => undefined).then(() => notify('请打开设置，查看已安装的 Agent CLI。'));
   }
 }
 /** Tasks created from the last launch's list while the real one was late: one whose harness turns out to be missing,
@@ -10077,7 +10077,7 @@ async function correctProvisionalTasks(): Promise<void> {
     if (!task) { if (deletedSessions.has(id)) provisionalTasks.delete(id); continue; }
     if (task.lastPromptAt != null || isRunning(id)) { provisionalTasks.delete(id); continue; }
     const outcome = await correctProvisionalTask(task);
-    if (outcome === 'missing') notify('Open Settings to check your installed agents.');
+    if (outcome === 'missing') notify('请打开设置，查看已安装的 Agent。');
   }
 }
 /** Checks one provisional task against the real list: 'ok' when its harness is installed (or it moved to the harness a

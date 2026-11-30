@@ -67,16 +67,16 @@ export function signInCommand(provider: string, dir?: string): string {
 }
 
 const copyButton = (command: string, hint: string) =>
-  `<p class="usage-fix-hint">${hint.replace('{command}', `<code>${escape(command)}</code>`)}</p><button type="button" class="secondary-button usage-fix" data-usage-copy="${escape(command)}">Copy command</button>`;
+  `<p class="usage-fix-hint">${hint.replace('{command}', `<code>${escape(command)}</code>`)}</p><button type="button" class="secondary-button usage-fix" data-usage-copy="${escape(command)}">复制命令</button>`;
 
 /** The button for a fix PandaCode can start or hand over: Settings for a switch that is off; the sign-in (`dir`: the setup's own config folder) or update command to copy, with what to do with it; Refresh for a passing problem, an expired login or a Keychain to unlock, and for a rate limit once the server's wait ends (disabled until `retryAt`). A Refresh that can't run Claude Code yet (`retryAt`) still reads again; `data-until` marks when the card's "Next try after" ends. */
 export function fixButton(action: UsageAction | null | undefined, retryAt?: number | null, now = Date.now(), dir?: string): string {
-  if (action === 'settings') return '<button type="button" class="secondary-button usage-fix" data-action="settings-page" data-id="providers" data-reveal="claude-cli-refresh">Open Settings</button>';
-  if (action === 'claude') return `${copyButton(signInCommand('claude', dir), 'Run {command} in a terminal, or /login in Claude Code, then press Refresh.')}<button type="button" class="secondary-button usage-fix" data-usage-refresh>Refresh</button>`;
+  if (action === 'settings') return '<button type="button" class="secondary-button usage-fix" data-action="settings-page" data-id="providers" data-reveal="claude-cli-refresh">打开设置</button>';
+  if (action === 'claude') return `${copyButton(signInCommand('claude', dir), 'Run {command} in a terminal, or /login in Claude Code, then press Refresh.')}<button type="button" class="secondary-button usage-fix" data-usage-refresh>刷新</button>`;
   if (action === 'updateClaude') return copyButton('claude update', 'Run {command} in a terminal, then press Refresh.');
-  if (action === 'rateLimited') return `<button type="button" class="secondary-button usage-fix" data-usage-refresh${(retryAt ?? 0) > now ? ` data-until="${retryAt}" data-wait disabled` : ''}>Refresh</button>`;
+  if (action === 'rateLimited') return `<button type="button" class="secondary-button usage-fix" data-usage-refresh${(retryAt ?? 0) > now ? ` data-until="${retryAt}" data-wait disabled` : ''}>刷新</button>`;
   // A Refresh always reads the login and the service again; only its run of Claude Code waits (`data-until`).
-  if (action === 'expired' && (retryAt ?? 0) > now) return `<button type="button" class="secondary-button usage-fix" data-usage-refresh data-until="${retryAt}">Refresh</button>`;
-  if (action === 'refresh' || action === 'retry' || action === 'expired' || action === 'unlock') return '<button type="button" class="secondary-button usage-fix" data-usage-refresh>Refresh</button>';
+  if (action === 'expired' && (retryAt ?? 0) > now) return `<button type="button" class="secondary-button usage-fix" data-usage-refresh data-until="${retryAt}">刷新</button>`;
+  if (action === 'refresh' || action === 'retry' || action === 'expired' || action === 'unlock') return '<button type="button" class="secondary-button usage-fix" data-usage-refresh>刷新</button>';
   return '';
 }

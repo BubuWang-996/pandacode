@@ -108,7 +108,7 @@ export async function mountJevLive(host: HTMLElement, options: Options): Promise
     query('.jev-live-current').textContent = running && last ? `${last.operation.replaceAll('_', ' ')}${last.target ? ` · ${last.target}` : ''}` : report.summary;
     query('.jev-live-count').textContent = String(report.events.length);
     query('figcaption').textContent = running ? 'Live browser · read only' : 'Final browser view · read only';
-    query('.jev-live-waiting span').textContent = running ? 'Waiting for the browser…' : 'No browser image available';
+    query('.jev-live-waiting span').textContent = running ? 'Waiting for the browser…' : '没有可用的浏览器截图';
     stopButton.hidden = !running; stopButton.disabled = stopping === report.id;
     if (!running && validImage(report.screenshot)) setImage(report.screenshot);
     showTimeline(); syncLease(); notify();

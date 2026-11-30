@@ -24,16 +24,16 @@ function credentialText(profile: VoiceProfile): string {
 
 function confirmControls(profile: VoiceProfile, deleting: boolean): string {
   const id = escape(profile.id), name = escape(profile.name), disabled = deleting ? 'disabled' : '';
-  return `<button type="button" class="secondary-button" data-voice-keep="${id}" aria-label="Cancel deleting ${name}" ${disabled}>Cancel</button>`
-    + `<button type="button" class="secondary-button" data-voice-confirm-delete="${id}" aria-label="Confirm deleting ${name}" ${disabled}>`
+  return `<button type="button" class="secondary-button" data-voice-keep="${id}" aria-label="取消删除 ${name}" ${disabled}>取消</button>`
+    + `<button type="button" class="secondary-button" data-voice-confirm-delete="${id}" aria-label="确认删除 ${name}" ${disabled}>`
     + `${deleting ? 'Deleting…' : 'Delete profile'}</button>`;
 }
 
 function rowControls(profile: VoiceProfile, active: boolean, selecting: boolean): string {
   const id = escape(profile.id), name = escape(profile.name);
   const useLabel = selecting ? 'Switching…' : active ? 'In use' : 'Use';
-  return `<button type="button" class="secondary-button" data-voice-edit="${id}" aria-label="Edit ${name}">Edit</button>`
-    + `<button type="button" class="secondary-button" data-voice-use="${id}" aria-label="Use ${name}" ${active || selecting ? 'disabled' : ''}>${useLabel}</button>`
+  return `<button type="button" class="secondary-button" data-voice-edit="${id}" aria-label="Edit ${name}">编辑</button>`
+    + `<button type="button" class="secondary-button" data-voice-use="${id}" aria-label="使用 ${name}" ${active || selecting ? 'disabled' : ''}>${useLabel}</button>`
     + `<button type="button" class="ds-btn ds-btn-icon" data-voice-delete="${id}" aria-label="Delete ${name}" data-tip="Delete">${icon('trash')}</button>`;
 }
 
@@ -41,15 +41,15 @@ function profileRow(profile: VoiceProfile, active: boolean, confirming: boolean,
   const controls = confirming
     ? confirmControls(profile, pending.has(`delete:${profile.id}`))
     : rowControls(profile, active, pending.has(`select:${profile.id}`));
-  const warning = confirming ? '<small class="voice-delete-warning" role="status">Delete this profile and its saved key?</small>' : '';
+  const warning = confirming ? '<small class="voice-delete-warning" role="status">删除此配置及其中保存的密钥？</small>' : '';
   return `<div class="setting-row voice-profile" data-id="${escape(profile.id)}"><div><strong>${escape(profile.name)}</strong>`
     + `<small class="voice-profile-model">${escape(profile.model)}</small><small>${active ? 'In use · ' : ''}${credentialText(profile)}</small>`
-    + `<small class="voice-profile-endpoint">Destination: ${escape(profile.endpoint)}</small>${warning}</div>`
+    + `<small class="voice-profile-endpoint">目标：${escape(profile.endpoint)}</small>${warning}</div>`
     + `<div class="settings-row-actions">${controls}</div></div>`;
 }
 
 /** The saved-profile list, or its empty state. */
 export function profilesHtml(configuration: VoiceConfiguration | undefined, confirmingId: string | undefined, pending: PendingActions): string {
   const rows = configuration?.profiles.map(profile => profileRow(profile, profile.id === configuration.selectedProfileId, confirmingId === profile.id, pending));
-  return rows?.join('') || '<p class="voice-empty">No speech profiles yet. Add one below to enable dictation.</p>';
+  return rows?.join('') || '<p class="voice-empty">暂无语音配置。在下方添加后即可使用听写。</p>';
 }

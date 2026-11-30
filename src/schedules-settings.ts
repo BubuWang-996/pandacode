@@ -94,44 +94,44 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
       ${switchRow('agentsMaySchedule', 'Let agents schedule wake-ups', 'Agents get tools to wake their own thread later or send a timed message.')}
       ${switchRow('askBeforeMessagingOtherTasks', 'Ask before agents message other threads', 'An agent scheduling a message for another thread asks you first. Self wake-ups never ask.')}
       ${switchRow('paused', 'Pause all schedules', 'Holds every schedule without deleting it. Due runs and triggers wait until you resume.')}
-      <div class="setting-row"><div><strong>Agent limit per thread</strong><span class="sr-only">Active agent-created schedules allowed on one thread.</span></div><input type="number" class="schedules-limit" min="${LIMIT_MIN}" max="${LIMIT_MAX}" step="1" aria-label="Agent limit per thread">${infoMark('Active agent-created schedules allowed on one thread.', 'About Agent limit per thread')}</div>
+      <div class="setting-row"><div><strong>每个对话的 Agent 计划上限</strong><span class="sr-only">每个对话允许的 Agent 创建计划数。</span></div><input type="number" class="schedules-limit" min="${LIMIT_MIN}" max="${LIMIT_MAX}" step="1" aria-label="每个对话的 Agent 计划上限">${infoMark('Active agent-created schedules allowed on one thread.', 'About Agent limit per thread')}</div>
     </div>
-    <p class="schedules-paused" role="status" hidden>${icon('pause')}<span>Schedules are on hold. Nothing is lost: anything due, and any thread that finishes meanwhile, waits here and runs when you resume.</span><button type="button" class="secondary-button" data-resume-all>Resume all</button></p>
-    <span id="schedules-held-note" hidden>Paused for all schedules</span>
-    <div class="settings-heading schedules-heading"><h3>Upcoming</h3>${infoMark(SCHEDULES_ABOUT, 'About schedules')}<span class="sr-only">${SCHEDULES_ABOUT}</span>${segmented('schedules-filter', 'Show schedules', FILTERS, 'filter')}<button type="button" class="secondary-button schedules-new-workflow">${icon('branch')}New workflow</button><button type="button" class="secondary-button schedules-new">${icon('plus')}New schedule</button></div>
-    <form class="schedules-editor schedules-card" aria-label="Schedule" novalidate hidden>
-      ${field('Thread', '<select class="schedules-thread" aria-label="Thread"></select>')}
-      ${field('Title', '<input type="text" class="schedules-title" maxlength="120" autocomplete="off" aria-label="Title" placeholder="Optional; the message’s first words otherwise">')}
-      ${field('Message', '<textarea class="schedules-message" rows="3" aria-label="Message" placeholder="What should the thread be asked?"></textarea>', 'schedules-field-top')}
-      <div class="schedules-field"><span>When</span>${segmented('schedules-kinds', 'When', KINDS, 'kind')}</div>
-      <div class="schedules-when" data-for="once">${field('At', '<input type="datetime-local" class="schedules-run-at" aria-label="Run at">')}</div>
-      <div class="schedules-when" data-for="interval">${field('Every', `<span class="schedules-inline"><input type="number" class="schedules-every" min="${INTERVAL_MIN}" step="1" aria-label="Repeat every"><select class="schedules-unit" aria-label="Unit"><option value="1">minutes</option><option value="60">hours</option></select><small class="schedules-hint">5 minutes to 7 days</small></span>`)}</div>
-      <div class="schedules-when" data-for="daily weekdays weekly">${field('Time', '<input type="time" class="schedules-time" aria-label="Time of day">')}</div>
-      <div class="schedules-when" data-for="weekly"><div class="schedules-field"><span>Days</span><div class="schedules-days" role="group" aria-label="Days">${DAYS.map((day, index) => `<button type="button" data-day="${index}" aria-pressed="false">${day}</button>`).join('')}</div></div></div>
-      <div class="schedules-when" data-for="after">${field('Thread to follow', '<select class="schedules-watch" aria-label="Thread to follow"></select>')}<div class="schedules-field"><span>Only on success</span><input type="checkbox" class="settings-switch schedules-success" aria-label="Only on success"></div><div class="schedules-field"><span>Repeat</span>${segmented('schedules-repeat', 'Repeat', [['next', 'Only the next time'], ['every', 'Every time it finishes']], 'repeat')}</div></div>
-      ${field('Stop after', '<span class="schedules-inline"><input type="number" class="schedules-max" min="1" step="1" aria-label="Stop after runs" placeholder="No limit"><span class="schedules-unit-label">runs</span></span>', 'schedules-stop')}
+    <p class="schedules-paused" role="status" hidden>${icon('pause')}<span>计划任务已暂停。到期的计划以及在此期间结束的对话都会等待恢复。</span><button type="button" class="secondary-button" data-resume-all>恢复全部</button></p>
+    <span id="schedules-held-note" hidden>所有计划均已暂停</span>
+    <div class="settings-heading schedules-heading"><h3>即将运行</h3>${infoMark(SCHEDULES_ABOUT, 'About schedules')}<span class="sr-only">${SCHEDULES_ABOUT}</span>${segmented('schedules-filter', 'Show schedules', FILTERS, 'filter')}<button type="button" class="secondary-button schedules-new-workflow">${icon('branch')}新建工作流</button><button type="button" class="secondary-button schedules-new">${icon('plus')}新建计划</button></div>
+    <form class="schedules-editor schedules-card" aria-label="计划" novalidate hidden>
+      ${field('Thread', '<select class="schedules-thread" aria-label="对话"></select>')}
+      ${field('Title', '<input type="text" class="schedules-title" maxlength="120" autocomplete="off" aria-label="标题" placeholder="选填，留空时使用消息开头">')}
+      ${field('Message', '<textarea class="schedules-message" rows="3" aria-label="消息" placeholder="要给这个对话发送什么？"></textarea>', 'schedules-field-top')}
+      <div class="schedules-field"><span>运行时间</span>${segmented('schedules-kinds', 'When', KINDS, 'kind')}</div>
+      <div class="schedules-when" data-for="once">${field('At', '<input type="datetime-local" class="schedules-run-at" aria-label="运行于">')}</div>
+      <div class="schedules-when" data-for="interval">${field('Every', `<span class="schedules-inline"><input type="number" class="schedules-every" min="${INTERVAL_MIN}" step="1" aria-label="重复间隔"><select class="schedules-unit" aria-label="单位"><option value="1">分钟</option><option value="60">小时</option></select><small class="schedules-hint">5 分钟到 7 天</small></span>`)}</div>
+      <div class="schedules-when" data-for="daily weekdays weekly">${field('Time', '<input type="time" class="schedules-time" aria-label="每日时间">')}</div>
+      <div class="schedules-when" data-for="weekly"><div class="schedules-field"><span>天数</span><div class="schedules-days" role="group" aria-label="天数">${DAYS.map((day, index) => `<button type="button" data-day="${index}" aria-pressed="false">${day}</button>`).join('')}</div></div></div>
+      <div class="schedules-when" data-for="after">${field('Thread to follow', '<select class="schedules-watch" aria-label="等待的对话"></select>')}<div class="schedules-field"><span>仅在成功时</span><input type="checkbox" class="settings-switch schedules-success" aria-label="仅在成功时"></div><div class="schedules-field"><span>重复</span>${segmented('schedules-repeat', 'Repeat', [['next', 'Only the next time'], ['every', 'Every time it finishes']], 'repeat')}</div></div>
+      ${field('Stop after', '<span class="schedules-inline"><input type="number" class="schedules-max" min="1" step="1" aria-label="运行次数上限" placeholder="不限"><span class="schedules-unit-label">次</span></span>', 'schedules-stop')}
       <p class="schedules-preview" aria-live="polite"></p>
       <p class="schedules-form-error" role="alert" hidden></p>
-      <div class="schedules-actions"><button type="button" class="secondary-button" data-cancel>Cancel</button><button type="submit" class="primary-button">Save schedule</button></div>
+      <div class="schedules-actions"><button type="button" class="secondary-button" data-cancel>取消</button><button type="submit" class="primary-button">保存计划</button></div>
     </form>
-    <form class="schedules-workflow schedules-card" aria-label="Workflow" novalidate hidden>
-      ${field('Name', '<input type="text" class="workflow-name" maxlength="80" autocomplete="off" aria-label="Workflow name" placeholder="Optional, e.g. Build, test, review">')}
-      <div class="schedules-field"><span>Start</span>${segmented('workflow-starts', 'Start', STARTS, 'start')}</div>
-      <div class="workflow-when" data-for="once">${field('At', '<input type="datetime-local" class="workflow-run-at" aria-label="Start at">')}</div>
-      <div class="workflow-when" data-for="daily weekdays">${field('Time', '<input type="time" class="workflow-time" aria-label="Start time">')}</div>
-      <div class="workflow-when" data-for="after">${field('Thread to follow', '<select class="workflow-watch" aria-label="Start after thread"></select>')}</div>
-      <ol class="workflow-steps" aria-label="Steps"></ol>
-      <button type="button" class="secondary-button workflow-add">${icon('plus')}Add step</button>
-      <div class="schedules-field"><span>Only on success</span><input type="checkbox" class="settings-switch workflow-success" aria-label="Continue only when the previous step succeeds" checked></div>
-      ${field('Stop after', '<span class="schedules-inline"><input type="number" class="workflow-max" min="1" step="1" aria-label="Workflow stops after runs" placeholder="No limit"><span class="schedules-unit-label">passes</span></span>')}
+    <form class="schedules-workflow schedules-card" aria-label="工作流" novalidate hidden>
+      ${field('Name', '<input type="text" class="workflow-name" maxlength="80" autocomplete="off" aria-label="工作流名称" placeholder="选填，例如构建、测试、审查">')}
+      <div class="schedules-field"><span>开始</span>${segmented('workflow-starts', 'Start', STARTS, 'start')}</div>
+      <div class="workflow-when" data-for="once">${field('At', '<input type="datetime-local" class="workflow-run-at" aria-label="启动于">')}</div>
+      <div class="workflow-when" data-for="daily weekdays">${field('Time', '<input type="time" class="workflow-time" aria-label="启动时间">')}</div>
+      <div class="workflow-when" data-for="after">${field('Thread to follow', '<select class="workflow-watch" aria-label="对话结束后启动"></select>')}</div>
+      <ol class="workflow-steps" aria-label="步骤"></ol>
+      <button type="button" class="secondary-button workflow-add">${icon('plus')}添加步骤</button>
+      <div class="schedules-field"><span>仅在成功时</span><input type="checkbox" class="settings-switch workflow-success" aria-label="仅在上一步成功后继续" checked></div>
+      ${field('Stop after', '<span class="schedules-inline"><input type="number" class="workflow-max" min="1" step="1" aria-label="工作流运行次数上限" placeholder="不限"><span class="schedules-unit-label">轮</span></span>')}
       <p class="schedules-preview workflow-preview" aria-live="polite"></p>
       <p class="schedules-form-error" role="alert" hidden></p>
-      <div class="schedules-actions"><button type="button" class="secondary-button" data-cancel>Cancel</button><button type="submit" class="primary-button">Save workflow</button></div>
+      <div class="schedules-actions"><button type="button" class="secondary-button" data-cancel>取消</button><button type="submit" class="primary-button">保存工作流</button></div>
     </form>
     <p class="schedules-error" role="alert" hidden></p>
     <div class="schedules-list"></div>
-    <h3 class="settings-heading">Activity</h3>
-    <ol class="schedules-activity" aria-label="Recent schedule runs"></ol>
+    <h3 class="settings-heading">活动</h3>
+    <ol class="schedules-activity" aria-label="最近运行记录"></ol>
   </div>`;
   const $ = <T extends Element>(selector: string) => host.querySelector<T>(selector)!;
   const banner = $<HTMLElement>('.schedules-paused'), limit = $<HTMLInputElement>('.schedules-limit');
@@ -184,18 +184,18 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
 
   const whenHtml = (at: number | null, short = false) => at === null ? '' : `<span class="schedule-when" data-at="${at}" ${short ? 'data-short' : ''} data-tip="${escape(absolute(at))}">${escape(short ? dayOnly(at) : when(at))}</span>`;
   const held = () => settings?.paused ? 'aria-describedby="schedules-held-note" title="Paused for all schedules"' : '';
-  const confirmHtml = (name: string) => `<span class="schedule-confirm">Remove?</span><button type="button" class="secondary-button schedule-confirm-yes" data-remove-yes aria-label="Remove ${escape(name)}">Remove</button><button type="button" class="secondary-button" data-remove-no aria-label="Keep ${escape(name)}">Keep</button>`;
+  const confirmHtml = (name: string) => `<span class="schedule-confirm">移除？</span><button type="button" class="secondary-button schedule-confirm-yes" data-remove-yes aria-label="移除 ${escape(name)}">移除</button><button type="button" class="secondary-button" data-remove-no aria-label="保留 ${escape(name)}">保留</button>`;
   /** One schedule; steps inside a workflow have no switch of their own (the workflow's switch covers them). */
   function rowHtml(schedule: TaskSchedule, step = false): string {
     const max = schedule.maxRuns, done = Math.min(schedule.runCount, max ?? 0);
-    const progress = max && max > 1 ? `<span class="schedule-progress"><span class="schedule-bar" role="progressbar" aria-label="Runs" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${done}"><span style="width:${(done / max) * 100}%"></span></span><small>${done} / ${max} runs</small></span>` : '';
+    const progress = max && max > 1 ? `<span class="schedule-progress"><span class="schedule-bar" role="progressbar" aria-label="运行记录" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${done}"><span style="width:${(done / max) * 100}%"></span></span><small>已运行 ${done} / ${max} 次</small></span>` : '';
     const spent = isFinished(schedule);
-    const next = spent ? `<span class="schedule-when">Done · ran ${schedule.runCount === 1 ? 'once' : `${schedule.runCount} times`}</span>` : !schedule.enabled ? '<span class="schedule-when">Paused</span>' : whenHtml(schedule.nextRunAt, CLOCK_KINDS.includes(schedule.kind));
+    const next = spent ? `<span class="schedule-when">已完成 · 于 ${schedule.runCount === 1 ? 'once' : `${schedule.runCount} times`} 运行</span>` : !schedule.enabled ? '<span class="schedule-when">已暂停</span>' : whenHtml(schedule.nextRunAt, CLOCK_KINDS.includes(schedule.kind));
     const how = schedule.kind === 'after' && !step && schedule.maxRuns === 1 ? `Next time ${cadence(schedule).replace(/^A/, 'a')}` : cadence(schedule);
     const controls = confirming === schedule.id ? confirmHtml(schedule.title)
-      : `${step || spent ? '' : `<input type="checkbox" class="settings-switch" data-toggle aria-label="${escape(schedule.title)}" ${held()} ${schedule.enabled ? 'checked' : ''}>`}<button type="button" class="icon-button" data-more aria-haspopup="menu" aria-label="More for ${escape(schedule.title)}" title="More">${icon('more')}</button>`;
+      : `${step || spent ? '' : `<input type="checkbox" class="settings-switch" data-toggle aria-label="${escape(schedule.title)}" ${held()} ${schedule.enabled ? 'checked' : ''}>`}<button type="button" class="icon-button" data-more aria-haspopup="menu" aria-label="${escape(schedule.title)} 的更多操作" title="更多">${icon('more')}</button>`;
     return `<li class="schedule-row" data-id="${escape(schedule.id)}" data-origin="${schedule.createdBy}" data-enabled="${schedule.enabled}">
-      <div class="schedule-main"><strong>${escape(schedule.title)}</strong><span class="schedule-meta"><button type="button" class="schedule-thread" data-thread="${escape(schedule.sessionId)}" title="Open thread">${escape(schedule.sessionTitle)}</button><span>${escape(how)}</span>${next}</span>${progress}</div>
+      <div class="schedule-main"><strong>${escape(schedule.title)}</strong><span class="schedule-meta"><button type="button" class="schedule-thread" data-thread="${escape(schedule.sessionId)}" title="打开对话">${escape(schedule.sessionTitle)}</button><span>${escape(how)}</span>${next}</span>${progress}</div>
       <span class="schedule-origin">${schedule.createdBy === 'agent' ? `${icon('bot')}Agent` : 'You'}</span>${controls}
     </li>`;
   }
@@ -205,28 +205,28 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     const ran = first.lastRunAt === null ? 0 : steps.filter(s => s.lastRunAt !== null && s.lastRunAt >= first.lastRunAt!).length;
     // A used one-off start or a step that ran out is done, not paused.
     const live = steps.filter(s => !isFinished(s)), enabled = live.length > 0 && live.every(s => s.enabled);
-    const status = !live.length ? '<span>Done</span>' : !enabled ? '<span>Paused</span>' : ran > 0 && ran < steps.length ? `<span>${ran} of ${steps.length} ran this pass</span>`
-      : first.nextRunAt !== null ? `<span>Next start ${whenHtml(first.nextRunAt, CLOCK_KINDS.includes(first.kind))}</span>` : '';
+    const status = !live.length ? '<span>完成</span>' : !enabled ? '<span>已暂停</span>' : ran > 0 && ran < steps.length ? `<span>本轮已运行 ${ran} / ${steps.length} 步</span>`
+      : first.nextRunAt !== null ? `<span>下次启动 ${whenHtml(first.nextRunAt, CLOCK_KINDS.includes(first.kind))}</span>` : '';
     const controls = confirming === `flow:${id}` ? confirmHtml(name)
-      : `${!live.length ? '' : `<input type="checkbox" class="settings-switch" data-flow-toggle aria-label="${escape(name)}" ${held()} ${enabled ? 'checked' : ''}>`}<button type="button" class="icon-button" data-flow-more aria-haspopup="menu" aria-label="More for ${escape(name)}" title="More">${icon('more')}</button>`;
+      : `${!live.length ? '' : `<input type="checkbox" class="settings-switch" data-flow-toggle aria-label="${escape(name)}" ${held()} ${enabled ? 'checked' : ''}>`}<button type="button" class="icon-button" data-flow-more aria-haspopup="menu" aria-label="${escape(name)} 的更多操作" title="更多">${icon('more')}</button>`;
     return `<li class="schedule-flow" data-workflow="${escape(id)}" data-enabled="${enabled}">
-      <div class="schedule-row schedule-flow-head">${icon('branch', 'schedule-flow-icon')}<div class="schedule-main"><strong>${escape(name)}</strong><span class="schedule-meta"><span>${steps.length} steps</span><span>${escape(cadence(first))}</span>${status}</span></div>${controls}</div>
-      <ol class="schedule-steps" aria-label="${escape(name)} steps">${steps.map(step => rowHtml(step, true)).join('')}</ol>
+      <div class="schedule-row schedule-flow-head">${icon('branch', 'schedule-flow-icon')}<div class="schedule-main"><strong>${escape(name)}</strong><span class="schedule-meta"><span>${steps.length} 步</span><span>${escape(cadence(first))}</span>${status}</span></div>${controls}</div>
+      <ol class="schedule-steps" aria-label="${escape(name)} 步">${steps.map(step => rowHtml(step, true)).join('')}</ol>
     </li>`;
   }
   function renderList(): void {
     const empty = loaded && !schedules.length;
     filterGroup.hidden = empty || !loaded; create.hidden = empty || !editor.hidden; createFlow.hidden = empty || !flow.hidden;
-    if (!loaded) { list.innerHTML = '<p class="dialog-loading">Loading…</p>'; return; }
+    if (!loaded) { list.innerHTML = '<p class="dialog-loading">加载中…</p>'; return; }
     choose(filterGroup, 'filter', filter);
     if (empty) {
-      list.innerHTML = `<div class="schedules-empty schedules-card"><p><strong>Nothing scheduled yet.</strong> Wake a thread later, repeat a check, or chain threads into a workflow.</p>
+      list.innerHTML = `<div class="schedules-empty schedules-card"><p><strong>暂无计划。</strong> 可以安排稍后唤醒对话、重复检查，或将多个对话串成工作流。</p>
         <div class="schedules-templates">${TEMPLATES.map(template => `<button type="button" class="schedules-template" data-template="${template.id}"><strong>${template.title}</strong><small>${escape(template.detail ?? brief(template.input!))}</small></button>`).join('')}</div>
-        <button type="button" class="primary-button" data-empty-new>${icon('plus')}New schedule</button></div>`;
+        <button type="button" class="primary-button" data-empty-new>${icon('plus')}新建计划</button></div>`;
       return;
     }
     const shown = schedules.filter(s => filter === 'all' || (filter === 'paused' ? !s.enabled : s.createdBy === filter));
-    if (!shown.length) { list.innerHTML = '<p class="schedules-none">No schedules match.</p>'; return; }
+    if (!shown.length) { list.innerHTML = '<p class="schedules-none">没有匹配的计划。</p>'; return; }
     const groups = new Map<string, string[]>(), placed = new Set<string>();
     for (const schedule of shown) {
       if (schedule.workflowId && placed.has(schedule.workflowId)) continue;
@@ -242,8 +242,8 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     activity.innerHTML = runs.length ? runs.map(run => `<li><button type="button" class="schedule-run" data-thread="${escape(run.sessionId)}" data-outcome="${run.outcome}">
       <span class="schedule-dot" role="img" aria-label="${outcome[run.outcome]}"></span>
       <span class="schedule-run-text"><strong>${escape(run.title)}</strong><small>${escape(threadName(run.sessionId))} · ${escape(run.detail)}</small></span>
-      ${run.manual ? '<span class="schedule-manual">Run now</span>' : ''}${whenHtml(run.at)}</button></li>`).join('')
-      : '<li class="schedules-none">No runs yet.</li>';
+      ${run.manual ? '<span class="schedule-manual">立即运行</span>' : ''}${whenHtml(run.at)}</button></li>`).join('')
+      : '<li class="schedules-none">暂无运行记录。</li>';
   }
   const tick = () => host.querySelectorAll<HTMLElement>('[data-at]').forEach(node => { const at = Number(node.dataset.at); node.textContent = node.dataset.short !== undefined ? dayOnly(at) : when(at); });
 
@@ -270,7 +270,7 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     kind = next;
     choose(kinds, 'kind', kind);
     editor.querySelectorAll<HTMLElement>('.schedules-when').forEach(part => { part.hidden = !part.dataset.for!.split(' ').includes(kind); });
-    if (kind === 'after') { const current = watch.value; watch.innerHTML = `<option value="">Choose a thread…</option>${sessionOptions(current, thread.value, projectOf(thread.value))}`; }
+    if (kind === 'after') { const current = watch.value; watch.innerHTML = `<option value="">选择对话…</option>${sessionOptions(current, thread.value, projectOf(thread.value))}`; }
     setRepeat(repeat);
   }
   function setRepeat(next: 'next' | 'every'): void {
@@ -329,7 +329,7 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     success.checked = source.onlyOnSuccess ?? true;
     repeat = schedule?.kind === 'after' && schedule.maxRuns !== 1 ? 'every' : 'next';
     maxRuns.value = source.maxRuns && !(source.kind === 'after' && repeat === 'next') ? String(source.maxRuns) : '';
-    watch.innerHTML = `<option value="">Choose a thread…</option>${sessionOptions(source.watchSessionId ?? '', sessionId, projectOf(sessionId))}`;
+    watch.innerHTML = `<option value="">选择对话…</option>${sessionOptions(source.watchSessionId ?? '', sessionId, projectOf(sessionId))}`;
     formError.hidden = true; editor.hidden = false; renderList();
     setKind(source.kind ?? 'weekdays');
     (sessionId ? prompt : thread).focus();
@@ -379,13 +379,13 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     stepList.innerHTML = steps.map((step, index) => `<li class="workflow-step">
       <span class="workflow-step-number" aria-hidden="true">${index + 1}</span>
       <div class="workflow-step-body">
-        ${field('Thread', `<select aria-label="Step ${index + 1} thread"><option value="">Choose a thread…</option>${choices(step, index)}</select>`)}
-        ${field('Message', `<textarea rows="2" aria-label="Step ${index + 1} message" placeholder="What should this thread do?">${escape(step.prompt)}</textarea>`, 'schedules-field-top')}
+        ${field('Thread', `<select aria-label="第 ${index + 1} 步的对话"><option value="">选择对话…</option>${choices(step, index)}</select>`)}
+        ${field('Message', `<textarea rows="2" aria-label="第 ${index + 1} 步的消息" placeholder="要让这个对话做什么？">${escape(step.prompt)}</textarea>`, 'schedules-field-top')}
       </div>
-      <button type="button" class="icon-button" data-remove-step="${index}" aria-label="Remove step ${index + 1}" title="Remove step" ${steps.length <= STEPS_MIN ? 'disabled' : ''}>${icon('close')}</button>
+      <button type="button" class="icon-button" data-remove-step="${index}" aria-label="移除第 ${index + 1} 步" title="移除步骤" ${steps.length <= STEPS_MIN ? 'disabled' : ''}>${icon('close')}</button>
     </li>`).join('');
     addStep.disabled = steps.length >= STEPS_MAX;
-    flowWatch.innerHTML = `<option value="">Choose a thread…</option>${sessionOptions(flowWatch.value, steps[0]?.sessionId, project)}`;
+    flowWatch.innerHTML = `<option value="">选择对话…</option>${sessionOptions(flowWatch.value, steps[0]?.sessionId, project)}`;
     updateFlowPreview();
   }
   function setStart(next: Start): void {

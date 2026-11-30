@@ -178,7 +178,7 @@ html[data-theme="dark"] .architect-assist { color: var(--accent); }
 .architect-worker-elapsed { flex: none; width: var(--elapsed-w); color: var(--faint); font-size:var(--type-caption); line-height: var(--type-caption-leading); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 /* No time yet (queued, skipped) and no status word to line up: the name takes the column. */
 .architect-worker-state.sr-only + .architect-worker-elapsed:empty { display: none; }
-.architect-worker-elapsed[data-ran]::before { content: 'ran\00a0'; content: 'ran\00a0' / ''; }
+.architect-worker-elapsed[data-ran]::before { content: '用时\00a0'; content: '用时\00a0' / ''; }
 .architect-worker-meta-line { gap: 4px; }
 .architect-worker-logo { display: flex; flex: none; width: 12px; height: 12px; align-items: center; justify-content: center; overflow: hidden; }
 .architect-worker-logo :is(svg, img, .provider-logo) { width: 12px; height: 12px; min-width: 0; }

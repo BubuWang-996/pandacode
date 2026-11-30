@@ -10,40 +10,40 @@ export function mountWallpaperSettings(host: HTMLElement, controller: WallpaperC
   host.classList.add('wallpaper-settings');
   host.innerHTML = `
     <div class="wallpaper-card">
-    <figure class="wallpaper-settings-preview" aria-label="Wallpaper preview">
+    <figure class="wallpaper-settings-preview" aria-label="壁纸预览">
       <img class="wallpaper-preview-image" alt="" decoding="async">
       <div class="wallpaper-preview-scrim"></div>
       <div class="wallpaper-preview-workspace" aria-hidden="true">
         <div class="wallpaper-preview-sidebar"><i></i><i></i><i></i></div>
-        <div class="wallpaper-preview-thread"><span>A little room to think.</span><div><i></i><i></i></div><div class="wallpaper-preview-composer">Describe a task…<b>↑</b></div></div>
+        <div class="wallpaper-preview-thread"><span>任务预览</span><div><i></i><i></i></div><div class="wallpaper-preview-composer">描述任务…<b>↑</b></div></div>
       </div>
-      <figcaption><span class="wallpaper-preview-caption"></span><span class="wallpaper-preview-badge">Live preview</span></figcaption>
+      <figcaption><span class="wallpaper-preview-caption"></span><span class="wallpaper-preview-badge">实时预览</span></figcaption>
     </figure>
     <div class="wallpaper-adjustments">
     <div class="wallpaper-visibility-control">
-      <div class="wallpaper-control-heading"><label for="wallpaper-visibility">Wallpaper visibility</label><output class="wallpaper-visibility-output" for="wallpaper-visibility"></output></div>
+      <div class="wallpaper-control-heading"><label for="wallpaper-visibility">壁纸可见度</label><output class="wallpaper-visibility-output" for="wallpaper-visibility"></output></div>
       <input id="wallpaper-visibility" class="wallpaper-range-slider wallpaper-visibility-slider" type="range" min="0" max="100" step="1" aria-describedby="wallpaper-visibility-endpoints">
-      <div id="wallpaper-visibility-endpoints" class="wallpaper-range-endpoints"><span>Solid</span><span>Wallpaper</span></div>
+      <div id="wallpaper-visibility-endpoints" class="wallpaper-range-endpoints"><span>纯色</span><span>壁纸</span></div>
     </div>
     <div class="wallpaper-blur-control">
-      <div class="wallpaper-control-heading"><label for="wallpaper-blur">Wallpaper blur</label><output class="wallpaper-blur-output" for="wallpaper-blur"></output></div>
+      <div class="wallpaper-control-heading"><label for="wallpaper-blur">壁纸模糊度</label><output class="wallpaper-blur-output" for="wallpaper-blur"></output></div>
       <input id="wallpaper-blur" class="wallpaper-range-slider" type="range" min="0" max="24" step="1" aria-describedby="wallpaper-blur-endpoints">
-      <div id="wallpaper-blur-endpoints" class="wallpaper-range-endpoints"><span>Sharp</span><span>Soft</span></div>
+      <div id="wallpaper-blur-endpoints" class="wallpaper-range-endpoints"><span>清晰</span><span>柔和</span></div>
     </div>
-    <p class="wallpaper-accessibility-note" hidden>Your appearance or accessibility settings keep the workspace solid. Your wallpaper choices are saved.</p>
+    <p class="wallpaper-accessibility-note" hidden>外观或辅助功能设置使工作区显示为纯色。壁纸选择已保存。</p>
     </div>
     </div>
     <section aria-labelledby="wallpaper-set-heading">
-      <div class="wallpaper-section-heading"><h3 id="wallpaper-set-heading">Wallpaper set</h3>${infoMark('Each set has three scenes per day: morning, afternoon and night.', 'About wallpaper sets')}<span class="sr-only">Each set has three scenes per day: morning, afternoon and night.</span></div>
-      <div class="wallpaper-set-grid" role="group" aria-label="Wallpaper sets">
-        <button type="button" class="wallpaper-set-card wallpaper-set-automatic" data-wallpaper-set="automatic" aria-label="Automatic weekly rotation" aria-pressed="false"><span class="wallpaper-set-art">${icon('refresh')}<small>7 days · 21 scenes</small></span><span class="wallpaper-set-label">Automatic<span class="wallpaper-selection-check">${icon('check')}</span></span></button>
-        ${wallpaperSets.map(set => `<button type="button" class="wallpaper-set-card" data-wallpaper-set="${escape(set.id)}" aria-label="${escape(set.label)} wallpaper set" aria-pressed="false"><span class="wallpaper-set-art"><img src="${thumbnail(`${set.id}-morning`)}" alt="" loading="lazy" decoding="async"></span><span class="wallpaper-set-label">${escape(set.label)}<span class="wallpaper-selection-check">${icon('check')}</span></span></button>`).join('')}
+      <div class="wallpaper-section-heading"><h3 id="wallpaper-set-heading">壁纸套装</h3>${infoMark('每套壁纸每天切换三个场景：早晨、下午和夜晚。', 'About wallpaper sets')}<span class="sr-only">每套壁纸每天切换三个场景：早晨、下午和夜晚。</span></div>
+      <div class="wallpaper-set-grid" role="group" aria-label="壁纸套装">
+        <button type="button" class="wallpaper-set-card wallpaper-set-automatic" data-wallpaper-set="automatic" aria-label="每周自动轮换" aria-pressed="false"><span class="wallpaper-set-art">${icon('refresh')}<small>7 天 · 21 个场景</small></span><span class="wallpaper-set-label">自动<span class="wallpaper-selection-check">${icon('check')}</span></span></button>
+        ${wallpaperSets.map(set => `<button type="button" class="wallpaper-set-card" data-wallpaper-set="${escape(set.id)}" aria-label="${escape(set.label)} 壁纸套装" aria-pressed="false"><span class="wallpaper-set-art"><img src="${thumbnail(`${set.id}-morning`)}" alt="" loading="lazy" decoding="async"></span><span class="wallpaper-set-label">${escape(set.label)}<span class="wallpaper-selection-check">${icon('check')}</span></span></button>`).join('')}
       </div>
     </section>
     <section aria-labelledby="wallpaper-default-heading">
-      <div class="wallpaper-section-heading"><h3 id="wallpaper-default-heading">Keep a favorite</h3>${infoMark('Choose a scene to use it every day.', 'About a favorite wallpaper')}<span class="sr-only">Choose a scene to use it every day.</span><button type="button" class="wallpaper-resume" hidden>Resume rotation</button></div>
-      <div class="wallpaper-period-grid" role="group" aria-label="Default wallpaper">
-        ${wallpaperPeriods.map(period => `<button type="button" class="wallpaper-period-card" data-wallpaper-period="${escape(period.id)}" aria-pressed="false"><span class="wallpaper-period-art"><img alt="" loading="lazy" decoding="async"><span class="wallpaper-default-badge">${icon('check')} Default</span></span><span class="wallpaper-period-label">${escape(period.label)}<small>${period.id === 'morning' ? '6 am – noon' : period.id === 'afternoon' ? 'Noon – 6 pm' : '6 pm – 6 am'}</small></span></button>`).join('')}
+      <div class="wallpaper-section-heading"><h3 id="wallpaper-default-heading">固定喜欢的壁纸</h3>${infoMark('选择一个每日使用的场景。', 'About a favorite wallpaper')}<span class="sr-only">选择一个每日使用的场景。</span><button type="button" class="wallpaper-resume" hidden>恢复轮换</button></div>
+      <div class="wallpaper-period-grid" role="group" aria-label="默认壁纸">
+        ${wallpaperPeriods.map(period => `<button type="button" class="wallpaper-period-card" data-wallpaper-period="${escape(period.id)}" aria-pressed="false"><span class="wallpaper-period-art"><img alt="" loading="lazy" decoding="async"><span class="wallpaper-default-badge">${icon('check')} 默认</span></span><span class="wallpaper-period-label">${escape(period.label)}<small>${period.id === 'morning' ? '6 am – noon' : period.id === 'afternoon' ? 'Noon – 6 pm' : '6 pm – 6 am'}</small></span></button>`).join('')}
       </div>
       <p class="wallpaper-schedule-description" role="status"></p>
     </section>`;
@@ -80,7 +80,7 @@ export function mountWallpaperSettings(host: HTMLElement, controller: WallpaperC
     if (preview.dataset.wallpaper !== id) {
       preview.dataset.wallpaper = id;
       previewImage.src = thumbnail(id);
-      previewImage.alt = `${dayName} ${period} wallpaper`;
+      previewImage.alt = `${dayName} ${period} 壁纸`;
     }
     preview.style.setProperty('--wallpaper-visibility', String(visibility / 100));
     preview.style.setProperty('--wallpaper-scrim-edge', String(1 - visibility / 100));
@@ -90,14 +90,14 @@ export function mountWallpaperSettings(host: HTMLElement, controller: WallpaperC
     preview.style.setProperty('--wallpaper-filter', previewBlur ? `blur(${previewBlur}px)` : 'none');
     preview.style.setProperty('--wallpaper-bleed', `${previewBlur * 3}px`);
     preview.dataset.solid = String(visibility === 0);
-    caption.textContent = visibility === 0 ? 'Solid background' : `${dayName} · ${wallpaperPeriods.find(item => item.id === period)?.label ?? period}`;
+    caption.textContent = visibility === 0 ? '纯色背景' : `${dayName} · ${wallpaperPeriods.find(item => item.id === period)?.label ?? period}`;
     if (slider.value !== String(sliderVisibility)) slider.value = String(sliderVisibility);
     slider.style.setProperty('--wallpaper-range-value', `${sliderVisibility}%`);
-    slider.setAttribute('aria-valuetext', sliderVisibility === 0 ? 'Solid background, 0 percent wallpaper' : sliderVisibility === 100 ? 'Full wallpaper, 100 percent' : `${sliderVisibility} percent wallpaper`);
+    slider.setAttribute('aria-valuetext', sliderVisibility === 0 ? '纯色背景，壁纸可见度 0%' : sliderVisibility === 100 ? '完整显示壁纸，可见度 100%' : `壁纸可见度 ${sliderVisibility}%`);
     output.value = `${sliderVisibility}%`;
     if (blurSlider.value !== String(preferences.blur)) blurSlider.value = String(preferences.blur);
     blurSlider.style.setProperty('--wallpaper-range-value', `${preferences.blur / 24 * 100}%`);
-    blurSlider.setAttribute('aria-valuetext', preferences.blur ? `${preferences.blur} pixels of blur` : 'Off, sharp wallpaper');
+    blurSlider.setAttribute('aria-valuetext', preferences.blur ? `模糊 ${preferences.blur} 像素` : '关闭模糊，显示清晰壁纸');
     blurOutput.value = preferences.blur ? `${preferences.blur} px` : 'Off';
     accessibility.hidden = !controller.accessibilityOverride;
     for (const button of setButtons) button.setAttribute('aria-pressed', String(button.dataset.wallpaperSet === preferences.set));
@@ -106,7 +106,7 @@ export function mountWallpaperSettings(host: HTMLElement, controller: WallpaperC
     for (const button of periodButtons) {
       const time = button.dataset.wallpaperPeriod!;
       const scene = `${shownSet}-${time}`;
-      button.setAttribute('aria-label', `Set ${shownName} ${time} as default`);
+      button.setAttribute('aria-label', `将 ${shownName} ${time} 设为默认`);
       button.setAttribute('aria-pressed', String(preferences.pinned === scene));
       const image = button.querySelector<HTMLImageElement>('img')!;
       if (button.dataset.wallpaper !== scene) {

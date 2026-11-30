@@ -48,22 +48,22 @@ function attachmentLabel(entry: QueuedMessage): string {
 function row(entry: QueuedMessage, index: number, view: QueueView): string {
   const last = index === view.entries.length - 1;
   if (entry.id === view.editingId) {
-    return `<li class="queue-row editing" data-queue-id="${escape(entry.id)}"><div class="queue-edit-head"><span class="queue-badge">Editing</span><span class="queue-edit-notice" role="note">You are editing a queued message. Save or cancel the edit to let it run.</span></div><textarea class="queue-edit" aria-label="Edit queued message" rows="2">${escape(entry.text)}</textarea>
-      <div class="queue-edit-actions"><button type="button" class="secondary-button" data-action="queue-cancel">Cancel edit</button><button type="button" class="primary-button" data-action="queue-save">Save</button></div></li>`;
+    return `<li class="queue-row editing" data-queue-id="${escape(entry.id)}"><div class="queue-edit-head"><span class="queue-badge">编辑中</span><span class="queue-edit-notice" role="note">正在编辑排队中的消息。保存或取消编辑后即可发送。</span></div><textarea class="queue-edit" aria-label="编辑排队消息" rows="2">${escape(entry.text)}</textarea>
+      <div class="queue-edit-actions"><button type="button" class="secondary-button" data-action="queue-cancel">取消编辑</button><button type="button" class="primary-button" data-action="queue-save">保存</button></div></li>`;
   }
   const preview = escape(entry.text.slice(0, 60));
   if (view.steering.has(entry.id)) {
     return `<li class="queue-row steering" data-queue-id="${escape(entry.id)}" aria-busy="true"><span class="queue-index" aria-hidden="true">${icon('spark')}</span>
-    <span class="queue-text" title="${escape(entry.text)}">${escape(entry.text.split('\n')[0] || '(attachments only)')}</span><span class="queue-status" role="status">${SPINNER}Steering…</span></li>`;
+    <span class="queue-text" title="${escape(entry.text)}">${escape(entry.text.split('\n')[0] || '(attachments only)')}</span><span class="queue-status" role="status">${SPINNER}正在补充指令…</span></li>`;
   }
-  const steer = view.running && view.steerable && !view.busy && !entry.attachments.length ? `<button type="button" class="queue-now" data-action="queue-steer" title="Steer message" aria-label="Steer now: ${preview}">${icon('spark')}<span>Steer</span></button>` : '';
-  const sendNow = view.sendable && !view.busy ? `<button type="button" class="queue-now" data-action="queue-send-now" title="${!view.running ? 'Send this now' : view.steerable && !entry.attachments.length ? 'Send into the running turn' : 'Stop the run and send this next'}" aria-label="Send now: ${preview}">${icon('forward')}<span>Send now</span></button>` : '';
+  const steer = view.running && view.steerable && !view.busy && !entry.attachments.length ? `<button type="button" class="queue-now" data-action="queue-steer" title="补充指令" aria-label="立即补充指令：${preview}">${icon('spark')}<span>补充指令</span></button>` : '';
+  const sendNow = view.sendable && !view.busy ? `<button type="button" class="queue-now" data-action="queue-send-now" title="${!view.running ? 'Send this now' : view.steerable && !entry.attachments.length ? 'Send into the running turn' : 'Stop the run and send this next'}" aria-label="立即发送：${preview}">${icon('forward')}<span>立即发送</span></button>` : '';
   const failure = view.notSteered?.get(entry.id);
-  const badge = failure !== undefined ? `<span class="queue-badge warn" title="${escape(failure)}" tabindex="0">Not steered</span>` : '';
+  const badge = failure !== undefined ? `<span class="queue-badge warn" title="${escape(failure)}" tabindex="0">指令未发送</span>` : '';
   const movable = !view.busy && view.entries.length > 1;
-  return `<li class="queue-row" data-queue-id="${escape(entry.id)}" draggable="${movable ? 'true' : 'false'}" tabindex="0" aria-label="Queued message ${index + 1}: ${preview}"${movable ? ' aria-description="Drag to reorder, or press Alt with an arrow key." aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"' : ''}><span class="queue-index" aria-hidden="true">${icon('spark')}${movable ? icon('grip', 'queue-grip') : ''}</span>
+  return `<li class="queue-row" data-queue-id="${escape(entry.id)}" draggable="${movable ? 'true' : 'false'}" tabindex="0" aria-label="排队消息 ${index + 1}：${preview}"${movable ? ' aria-description="Drag to reorder, or press Alt with an arrow key." aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"' : ''}><span class="queue-index" aria-hidden="true">${icon('spark')}${movable ? icon('grip', 'queue-grip') : ''}</span>
     <span class="queue-text" title="${escape(entry.text)}">${escape(entry.text.split('\n')[0] || '(attachments only)')}</span>${attachmentLabel(entry)}${badge}
-    <span class="queue-actions">${steer}${sendNow}<button type="button" class="icon-button" data-action="queue-edit" aria-label="Edit queued message ${index + 1}" title="Edit message" ${view.busy ? 'disabled' : ''}>${icon('edit')}</button><button type="button" class="icon-button" data-action="queue-remove" aria-label="Remove queued message ${index + 1}" title="Delete message" data-held="${view.hold ? '1' : ''}" ${view.busy ? 'disabled' : ''}>${icon('trash')}</button></span></li>`;
+    <span class="queue-actions">${steer}${sendNow}<button type="button" class="icon-button" data-action="queue-edit" aria-label="编辑排队消息 ${index + 1}" title="编辑消息" ${view.busy ? 'disabled' : ''}>${icon('edit')}</button><button type="button" class="icon-button" data-action="queue-remove" aria-label="移除排队消息 ${index + 1}" title="删除消息" data-held="${view.hold ? '1' : ''}" ${view.busy ? 'disabled' : ''}>${icon('trash')}</button></span></li>`;
 }
 
 /** Markup for the queue panel, or an empty string when nothing is queued. */
@@ -74,7 +74,7 @@ export function queuePanel(view: QueueView): string {
   const resume = view.hold === 'limited' ? '' : `<button type="button" class="queue-resume" data-action="queue-resume" ${view.busy ? 'disabled' : ''}>${view.running ? 'Resume after this run' : 'Resume'}</button>`;
   const status = view.hold ? `<span class="queue-hold">${HOLD_LABEL[view.hold]}</span>${resume}`
     : `<span class="queue-next">${view.running ? (view.agentName ? `Waiting – ${escape(view.agentName)} is working` : 'Sends when the agent finishes') : `${SPINNER}Sending next…`}</span>`;
-  return `<section class="queue-panel" aria-label="Queued messages"><header class="queue-heading"><strong>Queued</strong><span class="queue-count">${count}</span>${status}</header><ol class="queue-list">${view.entries.map((entry, index) => row(entry, index, view)).join('')}</ol></section>`;
+  return `<section class="queue-panel" aria-label="排队消息"><header class="queue-heading"><strong>排队中</strong><span class="queue-count">${count}</span>${status}</header><ol class="queue-list">${view.entries.map((entry, index) => row(entry, index, view)).join('')}</ol></section>`;
 }
 
 /** The order of ids once `id` has moved to `target`: dragged down it lands after that row, dragged up before it. */
@@ -149,7 +149,7 @@ function installQueueInteractions(): void {
     if (button && button.dataset.held === '1' && !button.dataset.confirmed) {
       event.stopImmediatePropagation(); event.preventDefault();
       const row = button.closest<HTMLElement>('.queue-row'); if (!row || row.querySelector('.queue-confirm')) return;
-      row.insertAdjacentHTML('beforeend', `<div class="queue-confirm" role="alertdialog" aria-label="Delete queued message?"><strong>Delete queued message?</strong><button type="button" class="secondary-button" data-queue-keep>Keep</button><button type="button" class="primary-button" data-action="queue-remove" data-confirmed="1">Delete</button></div>`);
+      row.insertAdjacentHTML('beforeend', `<div class="queue-confirm" role="alertdialog" aria-label="删除排队消息？"><strong>删除排队消息？</strong><button type="button" class="secondary-button" data-queue-keep>保留</button><button type="button" class="primary-button" data-action="queue-remove" data-confirmed="1">删除</button></div>`);
       row.querySelector<HTMLElement>('[data-queue-keep]')?.focus(); return;
     }
     if (target?.closest('[data-queue-keep]')) { const row = target.closest<HTMLElement>('.queue-row'); row?.querySelector('.queue-confirm')?.remove(); row?.focus(); }

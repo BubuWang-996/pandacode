@@ -125,7 +125,7 @@ class VoiceSettingsView {
     clearValidation(ui);
     state.provider = profile?.provider ?? VOICE_PRESETS[0].provider;
     const preset = presetFor(state.provider);
-    ui.heading.textContent = profile ? `Edit ${profile.name}` : 'New speech profile';
+    ui.heading.textContent = profile ? `Edit ${profile.name}` : '新建语音配置';
     field('name').value = profile?.name ?? preset.name;
     field('endpoint').value = profile?.endpoint ?? preset.endpoint;
     field('language').value = profile?.language ?? ''; field('key').value = '';
@@ -196,7 +196,7 @@ class VoiceSettingsView {
     const input = this.profileInput(); if (!input) return;
     const key = ui.field('key').value, before = new Set(state.configuration.profiles.map(profile => profile.id));
     const revision = state.revision, editor = state.editorVersion, selection = use ? ++state.selectionVersion : state.selectionVersion;
-    state.saving = true; this.renderProfiles(); ui.button(use ? 'save-use' : 'save').textContent = 'Saving…'; showMessage(ui);
+    state.saving = true; this.renderProfiles(); ui.button(use ? 'save-use' : 'save').textContent = '保存中…'; showMessage(ui);
     let saved: VoiceProfile | undefined;
     try {
       const next = await this.mutate('voice_save_profile', { input });
@@ -213,7 +213,7 @@ class VoiceSettingsView {
     } finally {
       state.saving = false;
       if (!state.disposed) {
-        ui.button('save').textContent = 'Save profile'; ui.button('save-use').textContent = 'Save and use profile';
+        ui.button('save').textContent = '保存配置'; ui.button('save-use').textContent = '保存并使用配置';
         this.renderProfiles(); this.editorHints();
       }
     }
@@ -224,7 +224,7 @@ class VoiceSettingsView {
     const { state } = this;
     if (state.editingId !== profileId) return;
     state.editingId = undefined; state.editorVersion++; state.removingKey = false;
-    this.ui.heading.textContent = 'New speech profile'; this.editorHints();
+    this.ui.heading.textContent = '新建语音配置'; this.editorHints();
   }
   private refocusAfterDelete(profileId: string, focused: Element | null): void {
     if ((document.activeElement !== focused && document.activeElement !== document.body) || this.hidden()) return;
@@ -286,7 +286,7 @@ class VoiceSettingsView {
     const presets = presetFor(state.provider).models.map(id => ({ id, label: id, selected: ui.custom.hidden && id === state.model }));
     state.menuAnchor = anchor;
     state.closeMenu = openChoiceMenu({
-      anchor, title: 'Speech model', items: [...presets, { id: '__custom__', label: 'Custom model ID…', selected: !ui.custom.hidden }],
+      anchor, title: 'Speech model', items: [...presets, { id: '__custom__', label: '自定义模型 ID…', selected: !ui.custom.hidden }],
       onClose: () => { state.closeMenu = undefined; state.menuAnchor = undefined; },
       onSelect: id => {
         state.revision++;

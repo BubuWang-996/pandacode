@@ -15,8 +15,8 @@ let nextPickerId = 0;
 export function mountSlashCommands(textarea: HTMLTextAreaElement, options: Options): { refresh(force?: boolean): void; dispose(): void } {
   const panel = document.createElement('section');
   panel.className = 'slash-menu floating-menu';
-  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Slash commands');
-  panel.innerHTML = `<header class="slash-menu-header"><span class="slash-menu-logo"></span><strong>Commands</strong><button type="button" class="icon-button" aria-label="Refresh commands" title="Refresh commands">${icon('refresh')}</button></header><div class="slash-menu-list" id="slash-commands-${++nextPickerId}" role="listbox" aria-label="Available commands"></div><p class="slash-menu-status" role="status" aria-live="polite"></p><p class="slash-menu-warning"></p><footer class="slash-menu-footer"><span>↑ ↓ navigate</span><span>Tab or ↵ insert</span></footer>`;
+  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', '斜杠命令');
+  panel.innerHTML = `<header class="slash-menu-header"><span class="slash-menu-logo"></span><strong>命令</strong><button type="button" class="icon-button" aria-label="刷新命令" title="刷新命令">${icon('refresh')}</button></header><div class="slash-menu-list" id="slash-commands-${++nextPickerId}" role="listbox" aria-label="可用命令"></div><p class="slash-menu-status" role="status" aria-live="polite"></p><p class="slash-menu-warning"></p><footer class="slash-menu-footer"><span>↑ ↓ 移动</span><span>Tab 或 ↵ 插入</span></footer>`;
   const list = panel.querySelector<HTMLElement>('.slash-menu-list')!;
   const status = panel.querySelector<HTMLElement>('.slash-menu-status')!;
   const warning = panel.querySelector<HTMLElement>('.slash-menu-warning')!;
@@ -98,7 +98,7 @@ export function mountSlashCommands(textarea: HTMLTextAreaElement, options: Optio
         const name = document.createElement('strong'); name.textContent = command.name;
         title.append(name);
         if (command.argumentHint) { const hint = document.createElement('span'); hint.textContent = command.argumentHint; title.append(hint); }
-        const description = document.createElement('small'); description.textContent = command.kind === 'unsupported' ? command.reason || 'This command is not available in the app yet.' : command.description;
+        const description = document.createElement('small'); description.textContent = command.kind === 'unsupported' ? command.reason || '应用暂不支持此命令。' : command.description;
         copy.append(title, description);
         const source = document.createElement('span'); source.className = 'slash-menu-source'; source.textContent = command.source; source.title = command.source;
         row.append(copy, source); row.disabled = command.kind === 'unsupported'; row.setAttribute('aria-disabled', String(row.disabled));
@@ -112,10 +112,10 @@ export function mountSlashCommands(textarea: HTMLTextAreaElement, options: Optio
     const enabled = visibleCommands.filter(command => command.kind !== 'unsupported');
     setActive(enabled.some(command => command.id === active) ? active : enabled[0]?.id ?? '');
     refreshButton.disabled = loading;
-    refreshButton.setAttribute('aria-label', loadError ? 'Retry commands' : 'Refresh commands');
-    refreshButton.title = loadError ? 'Retry commands' : 'Refresh commands';
+    refreshButton.setAttribute('aria-label', loadError ? '重试加载命令' : '刷新命令');
+    refreshButton.title = loadError ? '重试加载命令' : '刷新命令';
     list.setAttribute('aria-busy', String(loading && !commands.length));
-    status.textContent = loading ? `${slow ? 'Waiting for the harness to start…' : 'Loading commands…'}${commands.length ? ' Available commands can be used now.' : ''}` : loadError || (!matches.length ? query ? `Unknown command /${query}. Refresh commands or edit the name.` : 'No commands are available for this agent.' : `${visibleCommands.length}${matches.length > visibleCommands.length ? ` of ${matches.length}` : ''} command${matches.length === 1 ? '' : 's'}`);
+    status.textContent = loading ? `${slow ? 'Waiting for the harness to start…' : 'Loading commands…'}${commands.length ? ' Available commands can be used now.' : ''}` : loadError || (!matches.length ? query ? `未知命令 /${query}。请刷新命令或编辑名称。` : '此 Agent 暂无可用命令。' : `${visibleCommands.length}${matches.length > visibleCommands.length ? ` of ${matches.length}` : ''} command${matches.length === 1 ? '' : 's'}`);
     warning.hidden = !warnings.length;
     warning.textContent = warnings.slice(0, 3).join('\n');
     position();
@@ -213,7 +213,7 @@ export function mountSlashCommands(textarea: HTMLTextAreaElement, options: Optio
       event.preventDefault(); event.stopPropagation();
       const selected = enabled.find(command => command.id === active);
       if (selected) choose(selected);
-      else if (!loading) status.textContent = visibleCommands[0]?.reason || 'Choose an available command or edit the name before sending.';
+      else if (!loading) status.textContent = visibleCommands[0]?.reason || '请先选择可用命令或编辑命令名称，再发送。';
     }
   }
   function outside(event: PointerEvent): void {

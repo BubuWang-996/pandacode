@@ -25,19 +25,19 @@ function render(container: HTMLElement, data: Snapshot): void {
   const stages = data.stages ?? [], routes = routeRows(data.routes), events = data.events ?? [], relay = data.relay ?? {};
   const meta = [relay.url, relay.state, relay.connectedSince ? `up ${ago(relay.connectedSince)}` : '', relay.reconnects ? `${relay.reconnects} reconnects` : ''].filter(Boolean).join(' · ');
   container.querySelector<HTMLElement>('[data-diag="body"]')!.innerHTML = `
-    <section><h4>Connection ${infoMark('Each stage needs the one before it. The first failing stage is usually the cause.', 'About stages')}</h4>
+    <section><h4>连接 ${infoMark('Each stage needs the one before it. The first failing stage is usually the cause.', 'About stages')}</h4>
       <ul class="diag-stages">${stages.map(s => `<li data-ok="${s.ok}"><span class="diag-dot" aria-hidden="true"></span><strong>${escape(s.name)}</strong><span class="diag-state">${s.ok ? 'OK' : 'Failed'}</span><small title="${escape(s.detail)}">${escape(s.detail)}</small></li>`).join('')}</ul>
-      ${meta ? `<p class="diag-meta" title="${escape(meta)}">${escape(meta)}</p>` : ''}${relay.lastError ? `<p class="diag-meta diag-error" title="${escape(relay.lastError)}">Last error: ${escape(relay.lastError)}</p>` : ''}</section>
-    <section><h4>Routes</h4>
-      <table class="diag-routes"><thead><tr><th>Device</th><th>Route</th><th>RTT</th><th>Since</th><th>Last error</th></tr></thead><tbody>${routes.length ? routes.map(r => `<tr><td>${escape(r.device ?? '')}</td><td>${escape(r.route ?? '')}${r.state ? ` <span class="diag-chip" data-state="${escape(r.state)}">${escape(r.state)}</span>` : ''}</td><td>${r.rttMs == null ? '—' : `${Math.round(r.rttMs)} ms`}</td><td>${ago(r.since)}</td><td title="${escape(r.lastError ?? '')}">${escape(r.lastError ?? '—')}</td></tr>`).join('') : '<tr><td colspan="5" class="diag-empty">No routes yet</td></tr>'}</tbody></table></section>
-    <section><h4>Events</h4>
-      <div class="diag-events" role="log" tabindex="0" aria-label="Connection events, latest first">${events.length ? events.map(e => `<div class="diag-event" title="${escape(e.detail)}"><time>${time(e.at)}</time><b>${escape(e.kind)}</b><span>${escape(e.detail)}</span></div>`).join('') : '<div class="diag-empty">No events yet</div>'}</div></section>`;
+      ${meta ? `<p class="diag-meta" title="${escape(meta)}">${escape(meta)}</p>` : ''}${relay.lastError ? `<p class="diag-meta diag-error" title="${escape(relay.lastError)}">最近错误：${escape(relay.lastError)}</p>` : ''}</section>
+    <section><h4>路由</h4>
+      <table class="diag-routes"><thead><tr><th>设备</th><th>Route</th><th>RTT</th><th>开始时间</th><th>最近错误</th></tr></thead><tbody>${routes.length ? routes.map(r => `<tr><td>${escape(r.device ?? '')}</td><td>${escape(r.route ?? '')}${r.state ? ` <span class="diag-chip" data-state="${escape(r.state)}">${escape(r.state)}</span>` : ''}</td><td>${r.rttMs == null ? '—' : `${Math.round(r.rttMs)} ms`}</td><td>${ago(r.since)}</td><td title="${escape(r.lastError ?? '')}">${escape(r.lastError ?? '—')}</td></tr>`).join('') : '<tr><td colspan="5" class="diag-empty">暂无路由</td></tr>'}</tbody></table></section>
+    <section><h4>事件</h4>
+      <div class="diag-events" role="log" tabindex="0" aria-label="连接事件，按时间倒序">${events.length ? events.map(e => `<div class="diag-event" title="${escape(e.detail)}"><time>${time(e.at)}</time><b>${escape(e.kind)}</b><span>${escape(e.detail)}</span></div>`).join('') : '<div class="diag-empty">暂无事件</div>'}</div></section>`;
 }
 
 /** Mounts the Connect diagnostics panel: stages, routes, event log and the Refresh / Reconnect / Copy buttons. */
 export function mountRemoteDiagnostics(container: HTMLElement): void {
   container.classList.add('remote-diagnostics');
-  container.innerHTML = `<div class="diag-actions"><button type="button" class="secondary-button" data-diag="refresh">Refresh</button><button type="button" class="secondary-button" data-diag="reconnect">Reconnect now</button><button type="button" class="secondary-button" data-diag="copy">Copy report</button><span class="diag-note" role="status" data-diag="note"></span></div><div data-diag="body"></div>`;
+  container.innerHTML = `<div class="diag-actions"><button type="button" class="secondary-button" data-diag="refresh">刷新</button><button type="button" class="secondary-button" data-diag="reconnect">立即重连</button><button type="button" class="secondary-button" data-diag="copy">复制报告</button><span class="diag-note" role="status" data-diag="note"></span></div><div data-diag="body"></div>`;
   const note = container.querySelector<HTMLElement>('[data-diag="note"]')!;
   const say = (text: string) => { note.textContent = text; window.setTimeout(() => { if (note.textContent === text) note.textContent = ''; }, 3000); };
   const toast = (text: string) => {

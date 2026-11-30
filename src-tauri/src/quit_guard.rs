@@ -17,9 +17,9 @@ pub(crate) fn should_confirm_quit(local_running: usize, headless: bool, confirme
 
 pub(crate) fn quit_message(local_running: usize) -> String {
     if local_running == 1 {
-        "1 agent is still running. Quitting stops it.".into()
+        "还有 1 个 Agent 正在运行。退出会停止它。".into()
     } else {
-        format!("{local_running} agents are still running. Quitting stops them.")
+        format!("还有 {local_running} 个 Agent 正在运行。退出会停止它们。")
     }
 }
 
@@ -35,9 +35,9 @@ pub(crate) fn ask(app: &tauri::AppHandle, local_running: usize) {
     let handle = app.clone();
     app.dialog()
         .message(quit_message(local_running))
-        .title("Quit PandaCode?")
+        .title("退出 PandaCode？")
         .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom("Quit".into(), "Cancel".into()))
+        .buttons(MessageDialogButtons::OkCancelCustom("退出".into(), "取消".into()))
         .show(move |quit| {
             if quit {
                 CONFIRMED.store(true, Ordering::SeqCst);
@@ -64,7 +64,7 @@ mod tests {
 
     #[test]
     fn quit_message_counts_agents() {
-        assert_eq!(quit_message(1), "1 agent is still running. Quitting stops it.");
-        assert_eq!(quit_message(2), "2 agents are still running. Quitting stops them.");
+        assert_eq!(quit_message(1), "还有 1 个 Agent 正在运行。退出会停止它。");
+        assert_eq!(quit_message(2), "还有 2 个 Agent 正在运行。退出会停止它们。");
     }
 }

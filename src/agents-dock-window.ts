@@ -15,10 +15,10 @@ const root = document.querySelector<HTMLElement>('#agents-dock-root')!;
 const getWindow = async () => (await import('@tauri-apps/api/window')).getCurrentWindow();
 
 // Both states are built once and updated in place, so a focused control is never replaced.
-root.innerHTML = `<button type="button" class="agents-dock-orb" data-tauri-drag-region aria-expanded="false" aria-controls="agents-dock-panel" title="Running agents">${icon('bot')}<span class="agents-dock-window-count" aria-hidden="true" hidden></span></button>
-  <section class="agents-dock-window-panel" id="agents-dock-panel" role="dialog" aria-label="Running agents" hidden>
-    <header class="agents-dock-window-head" data-tauri-drag-region><strong></strong><button type="button" data-action="collapse" aria-label="Collapse widget" title="Collapse (Esc)">${icon('minimize')}</button><button type="button" data-action="unpin" aria-label="Unpin widget" title="Unpin widget">${icon('close')}</button></header>
-    <div class="agents-dock-window-error-row"><span class="agents-dock-window-error-icon" data-state-tone="danger" aria-hidden="true" hidden>${icon('alert')}</span><span class="agents-dock-window-error" role="alert"></span><button type="button" data-action="dismiss-error" aria-label="Dismiss error" hidden>${icon('close')}</button></div>
+root.innerHTML = `<button type="button" class="agents-dock-orb" data-tauri-drag-region aria-expanded="false" aria-controls="agents-dock-panel" title="运行中的 Agent">${icon('bot')}<span class="agents-dock-window-count" aria-hidden="true" hidden></span></button>
+  <section class="agents-dock-window-panel" id="agents-dock-panel" role="dialog" aria-label="运行中的 Agent" hidden>
+    <header class="agents-dock-window-head" data-tauri-drag-region><strong></strong><button type="button" data-action="collapse" aria-label="收起小组件" title="收起 (Esc)">${icon('minimize')}</button><button type="button" data-action="unpin" aria-label="取消置顶小组件" title="取消置顶小组件">${icon('close')}</button></header>
+    <div class="agents-dock-window-error-row"><span class="agents-dock-window-error-icon" data-state-tone="danger" aria-hidden="true" hidden>${icon('alert')}</span><span class="agents-dock-window-error" role="alert"></span><button type="button" data-action="dismiss-error" aria-label="关闭错误提示" hidden>${icon('close')}</button></div>
     <div class="agents-dock-window-list"></div>
   </section>`;
 const orb = root.querySelector<HTMLButtonElement>('.agents-dock-orb')!;
@@ -46,7 +46,7 @@ function draw(): void {
   orbCount.hidden = !total;
   orbCount.textContent = String(total);
   panel.hidden = !expanded;
-  heading.textContent = `Running agents · ${total}`;
+  heading.textContent = `运行中的 Agent · ${total}`;
   renderAgentRows(list, snapshot.agents, receivedAt, 'agents-dock-window-empty');
 }
 const accept = (value: AgentsDockSnapshot) => { snapshot = value; receivedAt = Date.now(); draw(); };
@@ -86,7 +86,7 @@ function say(text = ''): void {
   alertRow.classList.toggle('is-open', text !== '');
   for (const node of alertRow.querySelectorAll<HTMLElement>('.agents-dock-window-error-icon, button')) node.hidden = text === '';
 }
-const failure = (cause: unknown) => errorText(cause, 'The action failed. Try again.');
+const failure = (cause: unknown) => errorText(cause, '操作失败，请重试。');
 const onClick = async (event: MouseEvent) => {
   const target = event.target instanceof Element ? event.target : null;
   if (!target) return;

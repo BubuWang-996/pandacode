@@ -110,7 +110,7 @@ export class TerminalPanel {
     const host = document.createElement('div'); host.className = 'terminal-tab-surface';
     const id = `terminal-tab-${crypto.randomUUID()}`;
     host.id = id; host.setAttribute('role', 'tabpanel'); host.setAttribute('aria-labelledby', `${id}-label`);
-    host.textContent = 'Starting terminal…'; this.host.append(host);
+    host.textContent = '正在启动终端…'; this.host.append(host);
     const tab: Tab = { id, title: runScript ? 'Run' : harness ? `${harness.provider} console` : `Terminal ${++group.sequence}`, label: this.label,
       context: { ...this.context, ...(harness ? { harness } : {}), ...(runScript ? { runScript: true, runRequestId: requestId } : {}) }, host, removed: false, ready: Promise.resolve() };
     group.tabs.push(tab); group.active = id; group.open = true; this.paint();
@@ -153,7 +153,7 @@ export class TerminalPanel {
     const host = document.createElement('div'); host.className = 'terminal-tab-surface';
     const id = `terminal-tab-${crypto.randomUUID()}`;
     host.id = id; host.setAttribute('role', 'tabpanel'); host.setAttribute('aria-labelledby', `${id}-label`);
-    host.textContent = 'Connecting to terminal…'; this.host.append(host);
+    host.textContent = '正在连接终端…'; this.host.append(host);
     const context: TerminalContext = { projectId: event.projectId, ...(event.sessionId ? { sessionId: event.sessionId } : {}), attachTerminalId: event.terminalId };
     const tab: Tab = { id, title: `Terminal ${++group.sequence} (phone)`, label: key === this.key ? this.label : '', context, host, removed: false, ready: Promise.resolve() };
     // Never steal the drawer: the tab waits in its task, shown when the user opens terminals.
@@ -223,8 +223,8 @@ export class TerminalPanel {
     for (const owner of this.groups.values()) for (const tab of owner.tabs) tab.host.hidden = owner !== group || tab !== active;
     const label = this.drawer.querySelector<HTMLElement>('#terminal-project')!;
     label.textContent = active?.label || this.label;
-    label.title = active?.host.dataset.terminalSettings ? `Appearance from ${active.host.dataset.terminalSettings}` : '';
-    const markup = (group?.tabs ?? []).map(tab => `<div class="terminal-tab${tab === active ? ' selected' : ''}"><button role="tab" id="${tab.id}-label" aria-controls="${tab.id}" aria-selected="${tab === active}" tabindex="${tab === active ? 0 : -1}" data-terminal-action="select" data-tab="${tab.id}">${escape(tab.title)}</button><button class="icon-button" aria-label="Close ${escape(tab.title)}" data-terminal-action="close" data-tab="${tab.id}">${icon('close')}</button></div>`).join('');
+    label.title = active?.host.dataset.terminalSettings ? `外观来自 ${active.host.dataset.terminalSettings}` : '';
+    const markup = (group?.tabs ?? []).map(tab => `<div class="terminal-tab${tab === active ? ' selected' : ''}"><button role="tab" id="${tab.id}-label" aria-controls="${tab.id}" aria-selected="${tab === active}" tabindex="${tab === active ? 0 : -1}" data-terminal-action="select" data-tab="${tab.id}">${escape(tab.title)}</button><button class="icon-button" aria-label="关闭${escape(tab.title)}" data-terminal-action="close" data-tab="${tab.id}">${icon('close')}</button></div>`).join('');
     if (markup !== this.tabsMarkup) { this.cancelClose(); this.tabsMarkup = markup; this.tabs.innerHTML = markup; }
     const toggle = document.querySelector<HTMLElement>('#terminal-toggle');
     toggle?.setAttribute('aria-expanded', String(this.open)); toggle?.classList.toggle('active', this.open);
@@ -241,9 +241,9 @@ export class TerminalPanel {
 
 function closePopover(anchor: HTMLElement, activity: TerminalActivity, choose: (choice: 'minimize' | 'close') => void): () => void {
   const panel = document.createElement('section'); panel.className = 'floating-menu terminal-close-popover';
-  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Close terminal?'); panel.tabIndex = -1;
+  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', '关闭终端？'); panel.tabIndex = -1;
   const title = activity.uncertain ? 'Keep this terminal running?' : 'Processes are still running';
-  panel.innerHTML = `<strong>${title}</strong><p>Closing may stop ${activity.processNames.length ? escape(activity.processNames.slice(0, 3).join(', ')) : 'running processes'}. Minimize to keep them running.</p><div><button class="primary-button" data-choice="minimize">Minimize instead</button><button class="secondary-button" data-choice="close">Close terminal</button></div>`;
+  panel.innerHTML = `<strong>${title}</strong><p>关闭可能停止 ${activity.processNames.length ? escape(activity.processNames.slice(0, 3).join(', ')) : 'running processes'}。最小化可以保持运行。</p><div><button class="primary-button" data-choice="minimize">最小化</button><button class="secondary-button" data-choice="close">关闭终端</button></div>`;
   let closed = false;
   const position = () => {
     if (!anchor.isConnected) { close(false); return; }

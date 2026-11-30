@@ -19,11 +19,11 @@ export async function openAddTeamModels({ provider, name, loadModels, trigger }:
   dialog.className = 'team-model-dialog';
   dialog.setAttribute('aria-label', `Models for teams: ${name}`);
   dialog.removeAttribute('aria-describedby');
-  dialog.innerHTML = `<div class="dialog-heading"><div class="dialog-title"><h2>${escape(name)} models for teams</h2></div><button type="button" class="icon-button" data-team-close title="Close dialog" aria-label="Close dialog">${icon('close')}</button></div>
+  dialog.innerHTML = `<div class="dialog-heading"><div class="dialog-title"><h2>${escape(name)} models for teams</h2></div><button type="button" class="icon-button" data-team-close title="关闭弹窗" aria-label="关闭弹窗">${icon('close')}</button></div>
     <p class="dialog-description">Teams use your recently used models. Turn one off to drop it, or turn on others to add them.</p>
     <label class="team-model-search">${icon('search')}<input type="search" aria-label="Search ${escape(name)} models" placeholder="Search models" autocomplete="off" spellcheck="false" maxlength="200"></label>
-    <div class="team-model-list" role="group" aria-label="${escape(name)} models"><p class="team-model-empty">Loading…</p></div>
-    <div class="dialog-footer"><span class="team-model-count" role="status"></span><button type="button" class="primary-button" data-team-close>Done</button></div>`;
+    <div class="team-model-list" role="group" aria-label="${escape(name)} models"><p class="team-model-empty">加载中…</p></div>
+    <div class="dialog-footer"><span class="team-model-count" role="status"></span><button type="button" class="primary-button" data-team-close>完成</button></div>`;
   const search = dialog.querySelector<HTMLInputElement>('input')!, list = dialog.querySelector<HTMLElement>('.team-model-list')!;
   const count = dialog.querySelector<HTMLElement>('.team-model-count')!;
   let models: ProviderModel[] = [];

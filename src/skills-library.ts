@@ -53,7 +53,7 @@ export function switchedOff(inventory: SkillInventory | null, projectName: strin
  * be asked not to use it (the Skills page's details say which). */
 export const offTagTip = (where: string): string => `Off in ${where} in Settings → Tools → Skills: blocked or asked, per agent.`;
 const offTagHtml = (name: string, where: string) =>
-  `<button type="button" class="skills-kind skills-off" data-section="skills" title="${escape(offTagTip(where))}" aria-label="${escape(`${name} is off in ${where} in Settings → Tools → Skills`)}">Off in Skills</button>`;
+  `<button type="button" class="skills-kind skills-off" data-section="skills" title="${escape(offTagTip(where))}" aria-label="${escape(`${name} is off in ${where} in Settings → Tools → Skills`)}">在「技能」中关闭</button>`;
 
 export function mountSkillsLibrary(host: HTMLElement, options: SkillsLibraryHost): () => void {
   let items: SkillItem[] = [];
@@ -128,31 +128,31 @@ export function mountSkillsLibrary(host: HTMLElement, options: SkillsLibraryHost
       ${findings}${item.kind === 'rule' ? ruleControls(item) : skillNote(item)}</li>`;
   }
   const removeButton = (item: SkillItem) =>
-    `<button type="button" class="secondary-button" data-action="remove" aria-label="${escape(`Remove ${item.name}`)}" ${busy ? 'disabled' : ''}>Remove</button>`;
+    `<button type="button" class="secondary-button" data-action="remove" aria-label="${escape(`Remove ${item.name}`)}" ${busy ? 'disabled' : ''}>移除</button>`;
   /** A library skill: 'Install for agents…' opens Add skill on the library's copy. One still active from an older build can't be
    * removed until it is turned off everywhere (native undoes every activation it recorded), then Remove appears. */
   function skillActions(item: SkillItem): string {
-    const install = item.folder ? `<button type="button" class="secondary-button" data-section="skills" data-add-skill="${escape(item.folder)}" aria-label="${escape(`Install ${item.name} for agents…`)}" ${busy ? 'disabled' : ''}>Install for agents…</button>` : '';
-    const off = `<button type="button" class="secondary-button" data-action="turn-off" aria-label="${escape(`Turn ${item.name} off everywhere…`)}" ${busy || turningOff === item.id ? 'disabled' : ''}>Turn off everywhere…</button>`;
+    const install = item.folder ? `<button type="button" class="secondary-button" data-section="skills" data-add-skill="${escape(item.folder)}" aria-label="${escape(`Install ${item.name} for agents…`)}" ${busy ? 'disabled' : ''}>为 Agent 安装…</button>` : '';
+    const off = `<button type="button" class="secondary-button" data-action="turn-off" aria-label="${escape(`Turn ${item.name} off everywhere…`)}" ${busy || turningOff === item.id ? 'disabled' : ''}>在所有位置关闭…</button>`;
     return `${install}${item.activations.length ? off : removeButton(item)}`;
   }
   const turnOffConfirm = (item: SkillItem) => turningOff === item.id
-    ? `<div class="skills-confirm" role="group" aria-label="${escape(`Turn ${item.name} off everywhere`)}"><span>${escape(`Turn ${item.name} off for ${inUse(item)} in every scope? PandaCode removes the copies it put there; files edited since stay in place.`)}</span><button type="button" class="secondary-button" data-action="turn-off-cancel">Cancel</button><button type="button" class="secondary-button" data-action="turn-off-confirm">Turn off</button></div>` : '';
+    ? `<div class="skills-confirm" role="group" aria-label="${escape(`Turn ${item.name} off everywhere`)}"><span>${escape(`Turn ${item.name} off for ${inUse(item)} in every scope? PandaCode removes the copies it put there; files edited since stay in place.`)}</span><button type="button" class="secondary-button" data-action="turn-off-cancel">取消</button><button type="button" class="secondary-button" data-action="turn-off-confirm">关闭</button></div>` : '';
   const skillNote = (item: SkillItem) => item.activations.length
-    ? `<p class="skills-note">In use by ${escape(inUse(item))}. Switch it in <button type="button" class="skills-link" data-section="skills">Skills</button>, or turn it off everywhere to remove it.</p>${turnOffConfirm(item)}` : '';
+    ? `<p class="skills-note">In use by ${escape(inUse(item))}. Switch it in <button type="button" class="skills-link" data-section="skills">技能</button>, or turn it off everywhere to remove it.</p>${turnOffConfirm(item)}` : '';
   function ruleControls(item: SkillItem): string {
     const toggles = harnesses().flatMap(row => scopes().map(scope => {
       const label = `${harnessName(row.harness)} · ${scope === 'user' ? 'User' : 'Project'}`;
       return `<label class="skills-toggle"><input type="checkbox" data-harness="${escape(row.harness)}" data-scope="${scope}" ${active(item, row.harness, scope) ? 'checked' : ''} ${busy ? 'disabled' : ''} aria-label="${escape(`${item.name}: ${label}`)}"><span>${escape(label)}</span></label>`;
     })).join('');
-    const confirm = pending?.id === item.id ? `<div class="skills-confirm" role="alert"><span>${escape(`${item.name} has ${item.findings.length} safety finding${item.findings.length === 1 ? '' : 's'}. Activate it for ${harnessName(pending.harness)} anyway?`)}</span><button type="button" class="secondary-button" data-action="acknowledge">Activate anyway</button><button type="button" class="secondary-button" data-action="cancel">Cancel</button></div>` : '';
+    const confirm = pending?.id === item.id ? `<div class="skills-confirm" role="alert"><span>${escape(`${item.name} has ${item.findings.length} safety finding${item.findings.length === 1 ? '' : 's'}. Activate it for ${harnessName(pending.harness)} anyway?`)}</span><button type="button" class="secondary-button" data-action="acknowledge">仍然启用</button><button type="button" class="secondary-button" data-action="cancel">取消</button></div>` : '';
     return `${confirm}<div class="skills-toggles">${toggles}</div>`;
   }
 
   /** Rules only: installed skills are listed (and switched) in Settings → Tools → Skills, never a second time here. */
   function matrixHtml(): string {
     const rows = matrix.harnesses, rules = items.filter(item => item.kind === 'rule');
-    if (!rows.length || !rules.length) return '<p class="skills-empty">No installed harness found yet, or no rules in the library.</p>';
+    if (!rows.length || !rules.length) return '<p class="skills-empty">尚未找到已安装的 Agent CLI，或规则库为空。</p>';
     const columns = rows.flatMap(row => scopes().map(scope => ({ row, scope })));
     const head = columns.map(({ row, scope }) => `<th scope="col">${escape(harnessName(row.harness))}<small>${scope === 'user' ? 'User' : 'Project'}${row.prompt ? ' · prompt' : ''}</small></th>`).join('');
     const body = rules.map(item => `<tr><th scope="row">${escape(item.name)}</th>${columns.map(({ row, scope }) => {
@@ -161,33 +161,33 @@ export function mountSkillsLibrary(host: HTMLElement, options: SkillsLibraryHost
       return `<td class="skills-status" data-status="${status}" title="${escape(cell?.surface ?? '')}">${STATUS_LABELS[status]}</td>`;
     }).join('')}</tr>`).join('');
     const unmanaged = rows.flatMap(row => row.unmanaged.filter(u => u.kind === 'rule').map(u => `<li><strong>${escape(harnessName(row.harness))}</strong> <code>${escape(u.path)}</code> <span>${escape(u.detail)}</span></li>`)).join('');
-    const prompt = rows.some(row => row.prompt) ? '<p class="skills-note">Harnesses marked “prompt” have no skill files; PandaCode adds these rules to their messages.</p>' : '';
-    return `<div class="skills-matrix-wrap"><table class="skills-matrix" aria-label="Rules by harness"><thead><tr><th scope="col">Rule</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${prompt}
-      ${unmanaged ? `<h4 class="skills-subheading">Rules found on disk, not managed by PandaCode</h4><ul class="ds-card skills-unmanaged" aria-label="Rules found on disk">${unmanaged}</ul>` : ''}`;
+    const prompt = rows.some(row => row.prompt) ? '<p class="skills-note">标记为「Prompt」的 CLI 没有技能文件，PandaCode 会将规则附到发给它的消息中。</p>' : '';
+    return `<div class="skills-matrix-wrap"><table class="skills-matrix" aria-label="按 Agent CLI 查看规则"><thead><tr><th scope="col">规则</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${prompt}
+      ${unmanaged ? `<h4 class="skills-subheading">磁盘上发现由其他工具管理的规则</h4><ul class="ds-card skills-unmanaged" aria-label="在磁盘中发现的规则">${unmanaged}</ul>` : ''}`;
   }
 
   function draw(): void {
     const list = projects();
     const values = clearFields ? {} : Object.fromEntries([...host.querySelectorAll<HTMLInputElement | HTMLSelectElement>('form [name]')].map(field => [field.name, field.value]));
     const rules = items.filter(item => item.kind === 'rule'), library = items.filter(item => item.kind === 'skill');
-    host.innerHTML = `<p class="skills-note skills-crosslink">${escape(introText(library.length > 0))} <button type="button" class="skills-link" data-section="skills">Skills</button>.</p><h3 class="settings-heading">Import a rule</h3><div class="settings-group skills-library" aria-label="Skills and rules">
-      <form class="skills-import" aria-label="Import a rule" novalidate>
+    host.innerHTML = `<p class="skills-note skills-crosslink">${escape(introText(library.length > 0))} <button type="button" class="skills-link" data-section="skills">技能</button>.</p><h3 class="settings-heading">导入规则</h3><div class="settings-group skills-library" aria-label="技能与规则">
+      <form class="skills-import" aria-label="导入规则" novalidate>
         <div class="skills-import-row">
-          <label class="skills-field"><span>Source</span><select name="source"><option value="folder" ${source === 'folder' ? 'selected' : ''}>Local file</option><option value="github" ${source === 'github' ? 'selected' : ''}>GitHub repository</option></select></label>
-          ${list.length ? `<label class="skills-field"><span>Project scope</span><select name="project"><option value="">User scope only</option>${list.map(p => `<option value="${escape(p.id)}" ${p.id === projectId ? 'selected' : ''}>${escape(p.name)}</option>`).join('')}</select></label>` : ''}
+          <label class="skills-field"><span>来源</span><select name="source"><option value="folder" ${source === 'folder' ? 'selected' : ''}>本地文件</option><option value="github" ${source === 'github' ? 'selected' : ''}>GitHub 仓库</option></select></label>
+          ${list.length ? `<label class="skills-field"><span>项目范围</span><select name="project"><option value="">仅用户范围</option>${list.map(p => `<option value="${escape(p.id)}" ${p.id === projectId ? 'selected' : ''}>${escape(p.name)}</option>`).join('')}</select></label>` : ''}
         </div>
         ${source === 'folder'
-          ? '<input name="path" aria-label="File path" placeholder="/path/to/rule.md" spellcheck="false" autocomplete="off">'
-          : '<div class="skills-import-row"><input name="repo" aria-label="Repository" placeholder="owner/name" spellcheck="false" autocomplete="off"><input name="repoPath" aria-label="Path in repository" placeholder="rules/no-force-push.md" spellcheck="false" autocomplete="off"><input name="ref" aria-label="Branch, tag or commit" placeholder="Default branch" spellcheck="false" autocomplete="off"></div>'}
-        <div class="skills-import-row skills-import-actions"><p class="skills-message" role="status">${escape(busy ? 'Working…' : note)}</p><button type="submit" class="secondary-button" ${busy ? 'disabled' : ''}>Import</button></div>
-        ${error ? `<div class="message-error error-row skills-error-row"><div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary skills-error" role="alert">${escape(error)}</span><button type="button" class="error-row-button error-row-dismiss" data-dismiss-error aria-label="Dismiss error">${icon('close')}</button></div></div>` : ''}
+          ? '<input name="path" aria-label="文件路径" placeholder="/path/to/rule.md" spellcheck="false" autocomplete="off">'
+          : '<div class="skills-import-row"><input name="repo" aria-label="仓库" placeholder="owner/name" spellcheck="false" autocomplete="off"><input name="repoPath" aria-label="仓库内路径" placeholder="rules/no-force-push.md" spellcheck="false" autocomplete="off"><input name="ref" aria-label="分支、标签或提交" placeholder="默认分支" spellcheck="false" autocomplete="off"></div>'}
+        <div class="skills-import-row skills-import-actions"><p class="skills-message" role="status">${escape(busy ? 'Working…' : note)}</p><button type="submit" class="secondary-button" ${busy ? 'disabled' : ''}>导入</button></div>
+        ${error ? `<div class="message-error error-row skills-error-row"><div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary skills-error" role="alert">${escape(error)}</span><button type="button" class="error-row-button error-row-dismiss" data-dismiss-error aria-label="关闭错误提示">${icon('close')}</button></div></div>` : ''}
       </form>
     </div>
-    <h3 class="settings-heading">Rules</h3>
-    ${rules.length ? `<ul class="settings-group skills-list" aria-label="Rules">${rules.map(itemHtml).join('')}</ul>` : '<p class="skills-empty">No rules yet. Import one above: a single Markdown file.</p>'}
-    ${library.length ? `<div class="settings-heading"><h3>Bot library</h3>${infoMark(BOT_LIBRARY_HELP, 'About the bot library')}<span class="sr-only">${BOT_LIBRARY_HELP}</span></div>
-    <ul class="settings-group skills-list" aria-label="Bot library">${library.map(itemHtml).join('')}</ul>` : ''}
-    <h3 class="settings-heading">By harness</h3>${matrixHtml()}`;
+    <h3 class="settings-heading">规则</h3>
+    ${rules.length ? `<ul class="settings-group skills-list" aria-label="规则">${rules.map(itemHtml).join('')}</ul>` : '<p class="skills-empty">暂无规则。可在上方导入一个 Markdown 文件。</p>'}
+    ${library.length ? `<div class="settings-heading"><h3>Bot 资料库</h3>${infoMark(BOT_LIBRARY_HELP, 'About the bot library')}<span class="sr-only">${BOT_LIBRARY_HELP}</span></div>
+    <ul class="settings-group skills-list" aria-label="Bot 资料库">${library.map(itemHtml).join('')}</ul>` : ''}
+    <h3 class="settings-heading">按 Agent CLI</h3>${matrixHtml()}`;
     for (const [name, value] of Object.entries(values)) {
       const field = host.querySelector<HTMLInputElement | HTMLSelectElement>(`form [name="${name}"]`);
       if (field && name !== 'source' && name !== 'project') field.value = value;

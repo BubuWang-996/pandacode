@@ -45,7 +45,7 @@ export class ProjectRunner {
     // Malformed or removed scripts should not leave a stale launch affordance.
     let script: RunScript | null = null, failure = '';
     try { script = await call<RunScript | null>('get_run_script', { ...context }); }
-    catch (error) { failure = errorText(error, 'Could not read the run script.'); }
+    catch (error) { failure = errorText(error, '无法读取运行脚本。'); }
     if (this.revisions.get(id) !== revision) return;
     this.scripts.set(id, script); this.paint();
     // Tell the user once per distinct failure, not on every task selection.

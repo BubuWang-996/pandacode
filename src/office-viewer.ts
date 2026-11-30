@@ -13,7 +13,7 @@ const PDF_PAGES = 5000;
 const CANVAS_PIXELS = 16_000_000;
 
 export async function renderOffice(host: HTMLElement, kind: OfficeKind, bytes: ArrayBuffer, path = ''): Promise<() => void> {
-  host.innerHTML = '<div class="office-viewer"><div class="inspector-empty" role="status">Opening…</div></div>';
+  host.innerHTML = '<div class="office-viewer"><div class="inspector-empty" role="status">正在打开…</div></div>';
   const viewer = host.firstElementChild as HTMLElement;
   // Web links open in the browser (mountExternalLinks); anything else must not navigate the app.
   // composedPath reaches links inside the Word document's shadow root.

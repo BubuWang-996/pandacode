@@ -16,19 +16,19 @@ test('approvalModes describes Antigravity native ACP modes instead of generic fa
   assert.deepEqual(modes.map(mode => mode.id), ['ask', 'auto', 'plan', 'full']);
 
   const byId = new Map(modes.map(mode => [mode.id, mode]));
-  assert.match(byId.get('ask').description, /Antigravity’s Default mode/i);
-  assert.doesNotMatch(byId.get('ask').description, /harness’s normal rules/i);
+  assert.match(byId.get('ask').description, /Antigravity 默认模式/i);
+  assert.doesNotMatch(byId.get('ask').description, /使用 CLI 的正常规则/i);
 
-  assert.match(byId.get('auto').description, /Antigravity’s Accept edits mode/i);
-  assert.doesNotMatch(byId.get('auto').description, /offered by the server/i);
+  assert.match(byId.get('auto').description, /Antigravity 自动批准编辑模式/i);
+  assert.doesNotMatch(byId.get('auto').description, /自动批准服务端提供的编辑请求/i);
 
-  assert.match(byId.get('plan').description, /Antigravity’s Plan mode/i);
-  assert.doesNotMatch(byId.get('plan').description, /Explore and plan changes before implementation/i);
+  assert.match(byId.get('plan').description, /Antigravity 计划模式/i);
+  assert.doesNotMatch(byId.get('plan').description, /实施前先调查并起草计划/i);
 
-  assert.match(byId.get('full').description, /Antigravity’s Auto mode/i);
-  assert.match(byId.get('full').description, /every permission request approved/i);
+  assert.match(byId.get('full').description, /Antigravity 的 Auto 模式/i);
+  assert.match(byId.get('full').description, /自动批准权限请求/i);
   assert.doesNotMatch(byId.get('full').description, /--dangerously-skip-permissions/);
-  assert.match(byId.get('full').description, /Server restrictions still apply/i);
+  assert.match(byId.get('full').description, /服务端限制仍适用/i);
 
   for (const id of ['ask', 'auto', 'plan', 'full']) {
     assert.deepEqual(approvalMode('antigravity', id), byId.get(id));

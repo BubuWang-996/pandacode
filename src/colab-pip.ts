@@ -305,7 +305,7 @@ export function mountColabPip(root: HTMLElement, host: ColabPipHost): ColabPip {
   }
   const cardEl = (): HTMLElement => fromHtml(`<section class="cp-card" id="${CARD_ID}">
       <header class="cp-head"><span class="cp-glyph" data-state-tone="remote" aria-hidden="true">${GLYPH}</span><h3 class="cp-title">Google Colab</h3><span class="cp-head-gap"></span>
-        <button type="button" class="cp-icon" data-cp="refresh" aria-label="Refresh runtimes" title="Refresh">${icon('refresh')}</button>
+        <button type="button" class="cp-icon" data-cp="refresh" aria-label="Refresh runtimes" title="刷新">${icon('refresh')}</button>
         <button type="button" class="cp-icon" data-cp="collapse" aria-label="Collapse Google Colab runtimes" title="Collapse (Esc)">${icon('minimize')}</button></header>
       <ul class="cp-list"></ul>
     </section>`);
@@ -511,7 +511,7 @@ export function mountColabPip(root: HTMLElement, host: ColabPipHost): ColabPip {
       if (ticket === loadTicket) apply(list, !hydrated && !refresh); else render();
     } catch (error) {
       if (id !== sessionId) return;
-      if (refresh) { refreshing = false; host.notifyError(`Could not refresh the Colab runtimes. ${errorText(error)}`); render(); }
+      if (refresh) { refreshing = false; host.notifyError(`无法刷新 Colab 运行环境。${errorText(error)}`); render(); }
       else console.warn('cloud_colab_thread_runtimes failed', error);
     }
   }

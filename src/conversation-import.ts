@@ -51,9 +51,9 @@ export function mountConversationImport(host: HTMLElement, options: ImportOption
     <div class="import-controls"><div class="import-sources" role="group" aria-label="Import from">${SOURCES.map(item => `<button type="button" data-source="${item.id}" aria-pressed="${item.id === source}">${providerLogo(item.id)}<span>${item.label}</span></button>`).join('')}</div>
       <label class="import-search">${icon('search')}<input type="search" placeholder="Search conversations" aria-label="Search conversations" autocomplete="off"></label></div>
     <div class="import-bar"><label class="import-all"><input type="checkbox" aria-label="Select all shown conversations"><span>Select all</span></label><span class="import-count" role="status"></span></div>
-    <div class="import-list" role="group" aria-label="Conversations"></div>
+    <div class="import-list" role="group" aria-label="对话"></div>
     <p class="import-error" role="alert" hidden></p>
-    <div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button type="button" class="primary-button import-commit" disabled>Import</button></div>`;
+    <div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button type="button" class="primary-button import-commit" disabled>Import</button></div>`;
   const sources = host.querySelector<HTMLElement>('.import-sources')!;
   const search = host.querySelector<HTMLInputElement>('input[type=search]')!;
   const list = host.querySelector<HTMLElement>('.import-list')!;
@@ -71,7 +71,7 @@ export function mountConversationImport(host: HTMLElement, options: ImportOption
     all.disabled = !choices.length || importing;
     commit.disabled = !selected.size || importing;
     commit.textContent = importing ? 'Importing…' : selected.size ? `Import ${selected.size} ${selected.size === 1 ? 'conversation' : 'conversations'}` : 'Import';
-    count.textContent = loading ? 'Loading…' : items.length ? `${items.length}${cursor ? '+' : ''} found${selected.size ? ` · ${selected.size} selected` : ''}` : '';
+    count.textContent = loading ? '加载中…' : items.length ? `${items.length}${cursor ? '+' : ''} found${selected.size ? ` · ${selected.size} selected` : ''}` : '';
   }
   function row(item: Importable): string {
     const meta = [escape(folderName(item.folder) || 'Unknown folder'), item.messages ? `${item.messages} messages` : '', age(item.updatedAt)].filter(Boolean).join(' · ');

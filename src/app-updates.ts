@@ -65,7 +65,7 @@ export function startAppUpdates(host: UpdatesHost): AppUpdates {
     .then(value => { installable = value; }, cause => { console.warn('Could not tell how PandaCode was installed:', cause); });
   let pending: Pending | null = null, lastCheck = 0, lastInput = Date.now(), checking: Promise<void> | null = null;
   const set = (next: UpdateState) => { state = next; listeners.forEach(listener => listener()); };
-  const message = (cause: unknown) => errorText(cause, 'An unexpected error occurred.');
+  const message = (cause: unknown) => errorText(cause, '发生意外错误。');
 
   async function download(update: Pending): Promise<void> {
     let total = 0, received = 0;
@@ -97,7 +97,7 @@ export function startAppUpdates(host: UpdatesHost): AppUpdates {
 
   async function openReleases(): Promise<void> {
     try { await call('open_external_url', { url: PROJECT_LINKS.releases }); }
-    catch (cause) { (host.notifyError ?? host.notify)(`Couldn’t open the release page: ${message(cause)}`); }
+    catch (cause) { (host.notifyError ?? host.notify)(`无法打开发布页面：${message(cause)}`); }
   }
 
   /** Re-signs the bundle with the stable local identity (macOS); never blocks an update. */
@@ -110,7 +110,7 @@ export function startAppUpdates(host: UpdatesHost): AppUpdates {
     // The user asked for it: restart as soon as no agent is working, idle or not.
     approved = true;
     const busy = host.busy();
-    if (busy) host.notify('PandaCode will restart to update when your agents finish.');
+    if (busy) host.notify('Agent 运行结束后，PandaCode 将重启并更新。');
     if (state.kind === 'available') { try { await download(pending); } catch (cause) { set({ kind: 'error', message: message(cause) }); return; } }
     if (busy || host.busy()) return;
     const version = pending.version;
@@ -162,7 +162,7 @@ export function mountUpdatePill(pill: HTMLButtonElement, updates: AppUpdates): v
   const later = document.createElement('button');
   later.type = 'button';
   later.className = 'update-status update-later';
-  later.textContent = 'Later';
+  later.textContent = '稍后';
   later.hidden = true;
   pill.after(later);
   let dismissed: string | null = null;
@@ -190,7 +190,7 @@ export function mountUpdatePill(pill: HTMLButtonElement, updates: AppUpdates): v
  * downloadable or downloaded update, GitHub Releases on a copy that cannot install in place.
  * Its own dismiss (Later) is separate from the pill's. */
 export function mountUpdateBanner(banner: HTMLDivElement, updates: AppUpdates, openAbout: () => void): void {
-  banner.innerHTML = `<button type="button" class="sidebar-update-banner-body"><span class="sidebar-update-banner-icon"></span><span class="sidebar-update-banner-copy"><span class="sidebar-update-banner-title"></span><span class="sidebar-update-banner-detail"></span></span></button><button type="button" class="sidebar-update-banner-dismiss" aria-label="Dismiss update notice">${icon('close')}</button>`;
+  banner.innerHTML = `<button type="button" class="sidebar-update-banner-body"><span class="sidebar-update-banner-icon"></span><span class="sidebar-update-banner-copy"><span class="sidebar-update-banner-title"></span><span class="sidebar-update-banner-detail"></span></span></button><button type="button" class="sidebar-update-banner-dismiss" aria-label="关闭更新提示">${icon('close')}</button>`;
   const iconSpan = banner.querySelector<HTMLElement>('.sidebar-update-banner-icon')!;
   const title = banner.querySelector<HTMLElement>('.sidebar-update-banner-title')!;
   const detail = banner.querySelector<HTMLElement>('.sidebar-update-banner-detail')!;

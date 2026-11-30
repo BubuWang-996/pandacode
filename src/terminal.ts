@@ -71,15 +71,15 @@ export async function mountTerminal(container: HTMLElement, context: TerminalCon
     controls.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:none';
     const hint = document.createElement('span');
     hint.textContent = context.harness.provider === 'kimi'
-      ? 'Uses Kimi’s saved permissions. Review them in the console before pressing Enter.'
-      : command ? 'When the console is ready, insert the command and press Enter.' : 'Native harness console. Type a command to continue.';
+      ? '使用 Kimi 保存的权限。按 Enter 前请在控制台检查。'
+      : command ? '控制台就绪后，插入命令并按 Enter。' : '本机 CLI 控制台。输入命令以继续。';
     hint.style.cssText = 'color:var(--muted);font-size:var(--type-caption);line-height:var(--type-caption-leading);flex:1';
     controls.append(hint);
     insertButton = document.createElement('button');
     insertButton.type = 'button'; insertButton.className = 'secondary-button';
     insertButton.hidden = !command;
-    insertButton.textContent = command ? `Insert ${command.split(/\s/, 1)[0]}` : '';
-    insertButton.setAttribute('aria-label', `Insert ${command ?? ''} in the harness console`);
+    insertButton.textContent = command ? `插入 ${command.split(/\s/, 1)[0]}` : '';
+    insertButton.setAttribute('aria-label', `在 CLI 控制台中插入 ${command ?? ''}`);
     insertButton.disabled = true;
     controls.append(insertButton);
     frame.prepend(controls);
@@ -136,7 +136,7 @@ export async function mountTerminal(container: HTMLElement, context: TerminalCon
     // Paste into the visible TUI composer only. Never send Enter automatically:
     // authentication, workspace trust or onboarding may still be on screen.
     void call('write_terminal', { terminalId, data: `\x1b[200~${text}\x1b[201~` }).then(() => {
-      if (!disposed && revision === commandRevision) { insertButton!.textContent = 'Inserted · press Enter'; focus(); }
+      if (!disposed && revision === commandRevision) { insertButton!.textContent = '已插入 · 按 Enter'; focus(); }
     }).catch(error => {
       if (!disposed && revision === commandRevision) { inserted = false; insertButton!.disabled = exited || !hasOutput; }
       reportError(error);
@@ -166,8 +166,8 @@ export async function mountTerminal(container: HTMLElement, context: TerminalCon
     validateCommand(value);
     if (!insertButton || !value) return;
     ++commandRevision; command = value; inserted = false; insertButton.hidden = false;
-    insertButton.textContent = `Insert ${value.split(/\s/, 1)[0]}`;
-    insertButton.setAttribute('aria-label', `Insert ${value} in the harness console`);
+    insertButton.textContent = `插入 ${value.split(/\s/, 1)[0]}`;
+    insertButton.setAttribute('aria-label', `在 CLI 控制台中插入 ${value}`);
     insertButton.disabled = exited || disposed || !hasOutput;
   }, activity: () => exited || disposed ? Promise.resolve({ running: false, processNames: [], uncertain: false }) : call<TerminalActivity>('get_terminal_activity', { terminalId }), dispose: async () => {
     if (disposed) return; disposed = true;

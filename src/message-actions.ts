@@ -4,13 +4,13 @@ import './message-actions.css';
 /** Keys identify saved messages or a live text buffer; never embed message text. */
 export function messageActionsHtml(sessionId: string, key: string | number, canFork = true, canEdit = false): string {
   const data = `data-message-session="${escape(sessionId)}" data-message-key="${escape(key)}"`;
-  return `<div class="message-actions" role="group" aria-label="Message actions"><button type="button" data-message-action="copy" ${data} aria-label="Copy message">${icon('copy')}</button>${canFork ? `<button type="button" data-message-action="fork" ${data} aria-label="Fork from here" aria-description="Fork through this message into a new task in the same checkout">${icon('branch')}</button>` : ''}${canEdit ? `<button type="button" data-message-action="edit" ${data} aria-label="Edit and resend" aria-description="Rewind to before this message in a new task and edit it there">${icon('edit')}</button>` : ''}<span class="message-action-status" role="status" aria-live="polite"></span></div>`;
+  return `<div class="message-actions" role="group" aria-label="消息操作"><button type="button" data-message-action="copy" ${data} aria-label="复制消息">${icon('copy')}</button>${canFork ? `<button type="button" data-message-action="fork" ${data} aria-label="从此处分出新对话" aria-description="在同一工作目录下，基于截至此消息的内容新建任务">${icon('branch')}</button>` : ''}${canEdit ? `<button type="button" data-message-action="edit" ${data} aria-label="编辑并重发" aria-description="新建任务并回到此消息之前，在新任务中编辑">${icon('edit')}</button>` : ''}<span class="message-action-status" role="status" aria-live="polite"></span></div>`;
 }
 
 /** Clipboard APIs can be unavailable in older desktop webviews. */
 async function copyText(value: string | undefined | Promise<string | undefined>): Promise<void> {
   const resolved = Promise.resolve(value).then(text => {
-    if (text === undefined) throw new Error('This message is no longer available. Please reopen the conversation.');
+    if (text === undefined) throw new Error('这条消息已不可用，请重新打开对话。');
     return text;
   });
   // Begin the write during the click itself. WebKit requires user activation,
@@ -37,7 +37,7 @@ async function copyText(value: string | undefined | Promise<string | undefined>)
   (focused?.closest('dialog[open]') ?? document.body).append(field);
   try {
     field.select();
-    if (!document.execCommand('copy')) throw new Error('Could not copy this message. Please select its text and copy it manually.');
+    if (!document.execCommand('copy')) throw new Error('无法复制消息，请选中文字后手动复制。');
   } finally {
     field.remove();
     focused?.focus({ preventScroll: true });
@@ -74,12 +74,12 @@ export function bindMessageActions(root: HTMLElement, options: {
       if (action !== 'copy' || !button.isConnected) return;
       clearTimeout(feedback.get(button));
       button.innerHTML = icon('check'); button.dataset.copied = 'true';
-      button.setAttribute('aria-label', 'Copied');
+      button.setAttribute('aria-label', '已复制');
       const status = button.parentElement?.querySelector<HTMLElement>('.message-action-status');
-      if (status) status.textContent = 'Message copied';
+      if (status) status.textContent = '消息已复制';
       feedback.set(button, setTimeout(() => {
         feedback.delete(button); delete button.dataset.copied;
-        button.innerHTML = icon('copy'); button.setAttribute('aria-label', 'Copy message');
+        button.innerHTML = icon('copy'); button.setAttribute('aria-label', '复制消息');
         if (status) status.textContent = '';
       }, 1600));
     }).catch(options.report).finally(() => {

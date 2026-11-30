@@ -19,14 +19,14 @@ export function mountOpenCodeModels(host: HTMLElement, saved: () => void): () =>
   const rows = new Map<string, HTMLLabelElement>();
   let rowId = 0;
   host.classList.add('opencode-model-settings');
-  host.innerHTML = `<p class="dialog-description">Choose the OpenCode models you want in your model selectors.</p>
-    <div class="opencode-model-toolbar"><label class="opencode-model-search">${icon('search')}<input type="search" aria-label="Search OpenCode models" placeholder="Search models or providers" autocomplete="off" spellcheck="false"></label><button type="button" class="secondary-button" data-refresh aria-label="Refresh models" title="Refresh from OpenCode">${icon('refresh')}</button></div>
+  host.innerHTML = `<p class="dialog-description">选择要在模型列表中显示的 OpenCode 模型。</p>
+    <div class="opencode-model-toolbar"><label class="opencode-model-search">${icon('search')}<input type="search" aria-label="搜索 OpenCode 模型" placeholder="搜索模型或服务商" autocomplete="off" spellcheck="false"></label><button type="button" class="secondary-button" data-refresh aria-label="刷新模型" title="从 OpenCode 刷新">${icon('refresh')}</button></div>
     <p class="opencode-model-status" role="status" hidden></p>
-    <div class="opencode-model-list" role="group" aria-label="Available OpenCode models"></div>
-    <button type="button" class="secondary-button opencode-model-more" hidden>Show more models</button>
+    <div class="opencode-model-list" role="group" aria-label="可用的 OpenCode 模型"></div>
+    <button type="button" class="secondary-button opencode-model-more" hidden>展开更多模型</button>
     <p class="opencode-model-empty" hidden></p>
-    <div class="opencode-model-footer"><span class="opencode-model-count"></span><button type="button" class="primary-button" data-save>Save models</button></div>
-    <small class="opencode-model-note">Default always uses OpenCode’s own selection. Models and connected providers come from your OpenCode installation.</small>`;
+    <div class="opencode-model-footer"><span class="opencode-model-count"></span><button type="button" class="primary-button" data-save>保存模型</button></div>
+    <small class="opencode-model-note">默认使用 OpenCode 的设置。模型和服务商由本机 OpenCode 提供。</small>`;
   const search = host.querySelector<HTMLInputElement>('input')!;
   const list = host.querySelector<HTMLElement>('.opencode-model-list')!;
   const empty = host.querySelector<HTMLElement>('.opencode-model-empty')!;
@@ -42,8 +42,8 @@ export function mountOpenCodeModels(host: HTMLElement, saved: () => void): () =>
   function controls(): void {
     refreshButton.disabled = loading || saving;
     saveButton.disabled = !initialized || saving || !dirty();
-    saveButton.textContent = saving ? 'Saving…' : 'Save models';
-    count.textContent = selected.size === 100 ? '100 selected · limit reached' : `${selected.size} selected`;
+    saveButton.textContent = saving ? '保存中…' : '保存模型';
+    count.textContent = selected.size === 100 ? '已选 100 个 · 达到上限' : `已选 ${selected.size} 个`;
     for (const input of list.querySelectorAll<HTMLInputElement>('input')) input.disabled = saving || (selected.size >= 100 && !input.checked);
   }
   function render(): void {
@@ -56,7 +56,7 @@ export function mountOpenCodeModels(host: HTMLElement, saved: () => void): () =>
     const matching = items.filter(model => `${model.name} ${model.id}`.toLocaleLowerCase().includes(query));
     const shown = Math.min(visibleLimit, matching.length);
     moreButton.hidden = shown === matching.length;
-    moreButton.textContent = `Show more models · ${matching.length - shown} remaining`;
+    moreButton.textContent = `展开更多模型 · 还有 ${matching.length - shown} 个`;
     for (const [index, model] of matching.slice(0, visibleLimit).entries()) {
       keep.add(model.id);
       let row = rows.get(model.id);
@@ -74,15 +74,15 @@ export function mountOpenCodeModels(host: HTMLElement, saved: () => void): () =>
       checkbox.checked = selected.has(model.id); checkbox.disabled = saving;
       checkbox.setAttribute('aria-label', model.name);
       row.querySelector('strong')!.textContent = model.name;
-      row.querySelector('small')!.textContent = available.has(model.id) ? model.id : `${model.id} · Currently unavailable`;
-      row.querySelector('.opencode-model-context')!.textContent = model.contextWindow ? `${tokenCount(model.contextWindow)} context` : '';
+      row.querySelector('small')!.textContent = available.has(model.id) ? model.id : `${model.id} · 当前不可用`;
+      row.querySelector('.opencode-model-context')!.textContent = model.contextWindow ? `${tokenCount(model.contextWindow)} 上下文` : '';
       row.classList.toggle('selected', checkbox.checked);
       if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null);
     }
     for (const [id, row] of rows) if (!keep.has(id)) { row.remove(); rows.delete(id); }
     list.hidden = shown === 0;
     empty.hidden = shown > 0;
-    empty.textContent = loading ? 'Loading models from OpenCode…' : query ? 'No matching models. Try another name or provider.' : 'No models found. Connect a provider in OpenCode, then refresh.';
+    empty.textContent = loading ? '正在从 OpenCode 加载模型…' : query ? '未找到匹配的模型。请尝试其他名称或服务商。' : '未发现模型。请在 OpenCode 中连接服务商后刷新。';
     controls();
   }
   async function refresh(): Promise<void> {

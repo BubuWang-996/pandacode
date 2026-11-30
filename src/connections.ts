@@ -80,28 +80,28 @@ export function mountConnections(host: HTMLElement, harnesses: { id: ProviderId;
   const editingPooled = () => editing && editing !== 'new' && pooled().includes(editing.provider) ? editing : null;
   /** Builds the three parts once; later redraws patch them, so focus, an open disclosure and typed text survive. */
   function render(): void {
-    if (!host.querySelector('[data-pools]')) host.innerHTML = '<div data-pools></div><section class="connection-card named-connections-list" aria-label="Connections"></section><p class="named-connection-feedback" role="status" hidden></p>';
+    if (!host.querySelector('[data-pools]')) host.innerHTML = '<div data-pools></div><section class="connection-card named-connections-list" aria-label="连接"></section><p class="named-connection-feedback" role="status" hidden></p>';
     // Accounts of a pooled harness are rows in its accounts card; the list here keeps the rest.
     const shown = pooled(), others = snapshot.connections.filter(c => !shown.includes(c.provider));
-    const rows = others.map(c => `<li class="ds-row named-connection" data-connection="${escape(c.id)}"><span class="ds-row-main"><span class="ds-row-title">${escape(c.name)}</span><span class="ds-row-sub">${escape(harnessName(c.provider))}</span></span><span class="ds-row-trail"><button type="button" class="ds-btn" data-edit-connection="${escape(c.id)}" aria-label="Edit ${escape(c.name)}">Edit</button><button type="button" class="ds-btn" data-delete-connection="${escape(c.id)}" aria-label="Delete ${escape(c.name)}">Delete</button></span></li>`).join('');
+    const rows = others.map(c => `<li class="ds-row named-connection" data-connection="${escape(c.id)}"><span class="ds-row-main"><span class="ds-row-title">${escape(c.name)}</span><span class="ds-row-sub">${escape(harnessName(c.provider))}</span></span><span class="ds-row-trail"><button type="button" class="ds-btn" data-edit-connection="${escape(c.id)}" aria-label="编辑 ${escape(c.name)}">编辑</button><button type="button" class="ds-btn" data-delete-connection="${escape(c.id)}" aria-label="删除 ${escape(c.name)}">删除</button></span></li>`).join('');
     const formHere = editing && !editingPooled();
-    host.querySelector('.named-connections-list')!.innerHTML = `<div class="settings-heading"><h3>Connections</h3>${infoMark(ABOUT, 'About connections')}<span class="sr-only">${ABOUT}</span></div>${rows ? `<ul class="named-connections">${rows}</ul>` : ''}${formHere ? form(editing === 'new' ? null : editing as Connection) : `<button type="button" class="ds-btn" data-add-connection>${icon('plus')}Add connection</button>`}`;
+    host.querySelector('.named-connections-list')!.innerHTML = `<div class="settings-heading"><h3>连接</h3>${infoMark(ABOUT, 'About connections')}<span class="sr-only">${ABOUT}</span></div>${rows ? `<ul class="named-connections">${rows}</ul>` : ''}${formHere ? form(editing === 'new' ? null : editing as Connection) : `<button type="button" class="ds-btn" data-add-connection>${icon('plus')}添加连接</button>`}`;
     redrawPools(true);
   }
   /** Each pool card as keyed parts, and its list as keyed rows. */
   function poolParts(provider: ProviderId): { section: [string, string][]; rows: [string, string][]; off: boolean } {
     const on = snapshot.pools?.includes(provider) ?? false, name = escape(harnessName(provider));
     const ready = snapshot.connections.some(c => c.provider === provider), list = members[provider];
-    const add = `<button type="button" class="ds-btn" data-new-account="${provider}" aria-label="Add a ${name} account">${icon('plus')}Add account</button>`;
-    const rows: [string, string][] = !list ? [['loading', '<li class="ds-row account-pool-empty"><span class="ds-row-main"><span class="ds-row-sub">Loading accounts…</span></span></li>']]
+    const add = `<button type="button" class="ds-btn" data-new-account="${provider}" aria-label="添加 ${name} 账号">${icon('plus')}添加账号</button>`;
+    const rows: [string, string][] = !list ? [['loading', '<li class="ds-row account-pool-empty"><span class="ds-row-main"><span class="ds-row-sub">正在加载账号…</span></span></li>']]
       : list.flatMap(m => memberParts(provider, m, on));
     const command = SETUP[provider as keyof typeof SETUP], terms = ready || added.includes(provider);
     return { off: !on, rows, section: [
-      ['head', `<div class="settings-heading account-pool-head"><span class="account-pool-title"><h3>${name} accounts</h3><span class="account-pool-hint"><span>${POOL_HINT}</span>${infoMark(POOL_HINT, 'About account pools')}</span></span><button type="button" class="icon-button" data-usage-refresh="${provider}" aria-label="Refresh ${name} usage" title="Refresh usage">${icon('refresh')}</button><input type="checkbox" role="switch" class="ds-toggle" data-pool-toggle="${provider}" aria-label="Account pool · ${name}" ${on ? 'checked' : ''}${ready ? '' : ' disabled'}></div>`],
-      ['list', `<ul class="account-pool-members" aria-label="${name} account pool"></ul>`],
+      ['head', `<div class="settings-heading account-pool-head"><span class="account-pool-title"><h3>${name} 个账号</h3><span class="account-pool-hint"><span>${POOL_HINT}</span>${infoMark(POOL_HINT, 'About account pools')}</span></span><button type="button" class="icon-button" data-usage-refresh="${provider}" aria-label="刷新 ${name} 用量" title="刷新用量">${icon('refresh')}</button><input type="checkbox" role="switch" class="ds-toggle" data-pool-toggle="${provider}" aria-label="账号池 · ${name}" ${on ? 'checked' : ''}${ready ? '' : ' disabled'}></div>`],
+      ['list', `<ul class="account-pool-members" aria-label="${name} 账号池"></ul>`],
       ['feedback', '<p class="account-pool-feedback" role="status" hidden></p>'],
       ['foot', `<div class="account-pool-foot">${add}${terms ? `<span class="account-pool-terms">${POOL_TERMS}</span>` : ''}</div>`],
-      ['manual', `<details class="account-pool-manual"><summary>Set up an account by hand${icon('chevron')}</summary><p>Run this in a terminal, then add a connection with that config folder:</p><div class="account-pool-command"><code>${escape(command)}</code><button type="button" class="ds-btn" data-copy-command="${escape(command)}" aria-label="Copy ${name} sign-in command">${icon('copy')}Copy</button></div></details>`],
+      ['manual', `<details class="account-pool-manual"><summary>手动配置账号${icon('chevron')}</summary><p>先在终端运行以下命令，再用该配置目录添加连接：</p><div class="account-pool-command"><code>${escape(command)}</code><button type="button" class="ds-btn" data-copy-command="${escape(command)}" aria-label="复制 ${name} 登录命令">${icon('copy')}复制</button></div></details>`],
     ] };
   }
   const memberName = (id: string) => id ? snapshot.connections.find(c => c.id === id)?.name ?? id : 'Default setup';
@@ -112,24 +112,24 @@ export function mountConnections(host: HTMLElement, harnesses: { id: ProviderId;
     const secondary = [memberName(m.id), accountPlan(m, result)].filter(Boolean).join(' · ');
     const sub = m.sameAs !== null ? `Same login as ${memberName(m.sameAs)}` : signedOut ? 'Not signed in' : 'Email not available';
     const busy = signing[m.id] && signing[m.id]!.state !== 'failed';
-    const signIn = signedOut && m.sameAs === null && dir && !busy ? `<button type="button" class="icon-button" data-sign-in="${escape(m.id)}" aria-label="Sign in ${name}" data-tip="Sign in">${icon('unlock')}</button>` : '';
+    const signIn = signedOut && m.sameAs === null && dir && !busy ? `<button type="button" class="icon-button" data-sign-in="${escape(m.id)}" aria-label="登录 ${name}" data-tip="Sign in">${icon('unlock')}</button>` : '';
     // Health stays visible when pooling is off; membership switches appear only while pooling.
     const chip = accountStatusIcon(m, result, 'account-pool-status');
-    const toggle = on && !signedOut && m.sameAs === null ? `<input type="checkbox" role="switch" class="ds-toggle" data-pool-member-toggle="${escape(m.id)}" data-pool-provider="${provider}" aria-label="In pool: ${name}" ${m.excluded ? '' : 'checked'}>` : '';
-    const more = actions(m).length ? `<button type="button" class="icon-button" data-member-menu="${escape(m.id)}" data-pool-provider="${provider}" aria-haspopup="menu" aria-label="More for ${name}" title="More">${icon('more')}</button>` : '';
+    const toggle = on && !signedOut && m.sameAs === null ? `<input type="checkbox" role="switch" class="ds-toggle" data-pool-member-toggle="${escape(m.id)}" data-pool-provider="${provider}" aria-label="已加入账号池：${name}" ${m.excluded ? '' : 'checked'}>` : '';
+    const more = actions(m).length ? `<button type="button" class="icon-button" data-member-menu="${escape(m.id)}" data-pool-provider="${provider}" aria-haspopup="menu" aria-label="${name} 的更多操作" title="更多">${icon('more')}</button>` : '';
     const usageBlock = !signedOut && m.sameAs === null ? usageLines(result, m) : '';
     const row = `<li class="ds-row account-pool-member${m.excluded ? ' ds-row-dim' : ''}" data-pool-member="${escape(m.id)}"${signedOut ? ' data-signed-out' : ''}><span class="ds-row-main"><span class="ds-row-title account-email" data-identity${identity ? '' : ' data-identity-unknown'}>${escape(identity || sub)}</span><span class="ds-row-sub">${escape(secondary)}</span></span><span class="ds-row-trail">${chip}${signIn}${toggle}${more}</span>${usageBlock}</li>`;
     const editForm = editingPooled()?.id === m.id && m.id ? `<li class="account-pool-edit" data-edit-panel="${escape(m.id)}">${form(editingPooled())}</li>` : '';
     return [[`m:${m.id}`, row], ...confirming === m.id ? [[`c:${m.id}`, confirmPanel(m.id, name, dir)] as [string, string]] : [], ...editForm ? [[`e:${m.id}`, editForm] as [string, string]] : [], ...signing[m.id] ? [[`s:${m.id}`, signInPanel(m.id, name)] as [string, string]] : []];
   }
   function confirmPanel(id: string, name: string, dir: string | null | undefined): string {
-    return `<li class="account-pool-confirm" data-confirm-panel="${escape(id)}" role="group" aria-label="Delete ${name}?"><span><b>Delete ${name}?</b> Its sign-in stays in its folder${dir ? ` (<code>${escape(dir)}</code>)` : ''}, so adding a connection for that folder brings it back.</span><span class="account-pool-confirm-actions"><button type="button" class="ds-btn" data-confirm-cancel>Cancel</button><button type="button" class="ds-btn account-pool-danger" data-confirm-delete="${escape(id)}">Delete</button></span></li>`;
+    return `<li class="account-pool-confirm" data-confirm-panel="${escape(id)}" role="group" aria-label="删除 ${name}？"><span><b>删除 ${name}？</b> 登录信息留在配置目录${dir ? ` (<code>${escape(dir)}</code>)` : ''}中，重新为该目录添加连接即可恢复。</span><span class="account-pool-confirm-actions"><button type="button" class="ds-btn" data-confirm-cancel>取消</button><button type="button" class="ds-btn account-pool-danger" data-confirm-delete="${escape(id)}">删除</button></span></li>`;
   }
   /** Up to two limit windows as thin meters with the percent and reset, or why there are none. */
   function usageLines(result: AgentUsage | null | undefined, m: PoolMember): string {
     if (result === undefined) return '<span class="account-usage" data-usage aria-busy="true"></span>';
     const windows = accountWindows(result);
-    if (!windows.length) return '<span class="account-usage account-usage-none" data-usage>Usage not available</span>';
+    if (!windows.length) return '<span class="account-usage account-usage-none" data-usage>无法获取用量</span>';
     return `<span class="account-usage" data-usage>${windows.map(w => {
       const used = Math.round(Math.min(100, Math.max(0, w.usedPercent))), at = w.resetsAt ? Date.parse(w.resetsAt) : NaN;
       const reset = Number.isFinite(at) ? `<span class="account-meter-reset">${escape(resetsAt(at))}</span>` : '';
@@ -160,10 +160,10 @@ export function mountConnections(host: HTMLElement, harnesses: { id: ProviderId;
   function signInPanel(id: string, name: string): string {
     const run = signing[id]; if (!run) return '';
     if (run.state === 'failed') return `<li class="account-pool-sign-in" data-sign-in-panel="${escape(id)}" role="alert">${escape(run.message ?? 'The sign-in did not finish.')}</li>`;
-    const link = run.url ? `<a href="${escape(run.url)}" data-open-url="${escape(run.url)}">Open the sign-in page${icon('external')}</a>` : '';
-    const code = run.state === 'needs-code' ? `<span class="account-pool-code"><span>If the page shows a code, paste it here:</span><input data-sign-in-code="${escape(id)}" aria-label="Sign-in code for ${name}" placeholder="Paste code" autocomplete="off" spellcheck="false" maxlength="4096"><button type="button" class="ds-btn" data-sign-in-submit="${escape(id)}">Submit</button></span>` : '';
+    const link = run.url ? `<a href="${escape(run.url)}" data-open-url="${escape(run.url)}">打开登录页面${icon('external')}</a>` : '';
+    const code = run.state === 'needs-code' ? `<span class="account-pool-code"><span>如果页面显示验证码，请粘贴到这里：</span><input data-sign-in-code="${escape(id)}" aria-label="${name} 登录验证码" placeholder="粘贴验证码" autocomplete="off" spellcheck="false" maxlength="4096"><button type="button" class="ds-btn" data-sign-in-submit="${escape(id)}">提交</button></span>` : '';
     const text = run.state === 'starting' ? 'Starting sign-in…' : 'Waiting for you to sign in in your browser…';
-    return `<li class="account-pool-sign-in" data-sign-in-panel="${escape(id)}"><span class="account-pool-sign-in-line"><span class="account-pool-pulse" aria-hidden="true"></span><span role="status">${text}</span>${link}<button type="button" class="ds-btn" data-sign-in-cancel="${escape(id)}" aria-label="Cancel signing in ${name}">Cancel</button></span>${code}</li>`;
+    return `<li class="account-pool-sign-in" data-sign-in-panel="${escape(id)}"><span class="account-pool-sign-in-line"><span class="account-pool-pulse" aria-hidden="true"></span><span role="status">${text}</span>${link}<button type="button" class="ds-btn" data-sign-in-cancel="${escape(id)}" aria-label="取消登录 ${name}">取消</button></span>${code}</li>`;
   }
   /** Patches the pool cards in place: only parts whose markup changed are replaced, and focus returns to the same
    *  control. While a row menu is open the redraw waits, so the menu keeps its anchor. */
@@ -174,7 +174,7 @@ export function mountConnections(host: HTMLElement, harnesses: { id: ProviderId;
     redrawWaiting = false;
     const focused = document.activeElement instanceof HTMLElement && host.contains(document.activeElement) ? focusKey(document.activeElement) : null;
     const typed = [...section.querySelectorAll<HTMLInputElement>('[data-sign-in-code]')].map(input => [input.dataset.signInCode!, input.value] as const);
-    patch(section, pooled().map(provider => [provider, `<section class="connection-card account-pool" data-pool="${provider}" aria-label="${escape(harnessName(provider))} accounts"></section>`]));
+    patch(section, pooled().map(provider => [provider, `<section class="connection-card account-pool" data-pool="${provider}" aria-label="${escape(harnessName(provider))} 个账号"></section>`]));
     for (const provider of pooled()) {
       const card = section.querySelector<HTMLElement>(`[data-pool="${provider}"]`)!, parts = poolParts(provider);
       card.toggleAttribute('data-off', parts.off);
@@ -240,26 +240,26 @@ export function mountConnections(host: HTMLElement, harnesses: { id: ProviderId;
     }
   }
   function envRow(row: EnvRow): string {
-    return `<div class="connection-input-row" data-env-row><input aria-label="Variable name" data-env-name value="${escape(row.name)}" placeholder="NAME" autocomplete="off" spellcheck="false" maxlength="128"><input aria-label="Value" data-env-value type="${row.secret ? 'password' : 'text'}" value="${escape(row.value)}" placeholder="${row.saved ? 'Saved · leave empty to keep' : 'value'}" autocomplete="off" spellcheck="false" maxlength="4096"><label class="connection-secret"><input type="checkbox" data-env-secret ${row.secret ? 'checked' : ''}${row.saved ? ' data-saved' : ''}> Secret</label><button type="button" class="secondary-button" data-remove-env aria-label="Remove variable">Remove</button></div>`;
+    return `<div class="connection-input-row" data-env-row><input aria-label="变量名" data-env-name value="${escape(row.name)}" placeholder="NAME" autocomplete="off" spellcheck="false" maxlength="128"><input aria-label="值" data-env-value type="${row.secret ? 'password' : 'text'}" value="${escape(row.value)}" placeholder="${row.saved ? 'Saved · leave empty to keep' : 'value'}" autocomplete="off" spellcheck="false" maxlength="4096"><label class="connection-secret"><input type="checkbox" data-env-secret ${row.secret ? 'checked' : ''}${row.saved ? ' data-saved' : ''}> 机密</label><button type="button" class="secondary-button" data-remove-env aria-label="移除变量">移除</button></div>`;
   }
   function form(connection: Connection | null): string {
     const options = harnesses.map(h => `<option value="${h.id}" ${connection?.provider === h.id ? 'selected' : ''}>${escape(h.name)}</option>`).join('');
     const env: EnvRow[] = connection ? [...Object.entries(connection.env).map(([name, value]) => ({ name, value, secret: false, saved: false })), ...connection.secretEnv.map(name => ({ name, value: '', secret: true, saved: true }))] : [];
     return `<form class="named-connection-form" aria-label="${connection ? 'Edit connection' : 'New connection'}">
-      <label for="connection-provider">Harness</label><div class="connection-select"><select id="connection-provider" ${connection ? 'disabled' : ''}>${options}</select></div>
-      <label for="connection-name">Name</label><div class="connection-input-row"><input id="connection-name" required maxlength="60" value="${escape(connection?.name ?? '')}" placeholder="Claude Work" autocomplete="off"></div>
-      <label for="connection-executable">Executable</label><div class="connection-input-row"><input id="connection-executable" value="${escape(connection?.executable ?? '')}" placeholder="Leave empty to use the harness's executable" autocomplete="off" spellcheck="false"></div>
-      <label for="connection-args">Extra arguments, one per line</label><textarea id="connection-args" rows="2" spellcheck="false">${escape((connection?.args ?? []).join('\n'))}</textarea>
-      <label for="connection-config-dir">Config folder <small data-config-var data-live></small></label><div class="connection-input-row"><input id="connection-config-dir" value="${escape(connection?.configDir ?? '')}" placeholder="/Users/you/.claude-work" autocomplete="off" spellcheck="false"></div>
-      <label>Environment</label><div data-env-rows>${env.map(envRow).join('')}</div><button type="button" class="secondary-button" data-add-env>Add variable</button>
-      <div class="dialog-footer"><button type="button" class="secondary-button" data-cancel-connection>Cancel</button><button type="submit" class="primary-button">Save connection</button></div></form>`;
+      <label for="connection-provider">Agent CLI</label><div class="connection-select"><select id="connection-provider" ${connection ? 'disabled' : ''}>${options}</select></div>
+      <label for="connection-name">名称</label><div class="connection-input-row"><input id="connection-name" required maxlength="60" value="${escape(connection?.name ?? '')}" placeholder="Claude Work" autocomplete="off"></div>
+      <label for="connection-executable">可执行文件</label><div class="connection-input-row"><input id="connection-executable" value="${escape(connection?.executable ?? '')}" placeholder="留空以使用 CLI 默认的可执行文件" autocomplete="off" spellcheck="false"></div>
+      <label for="connection-args">附加参数，每行一个</label><textarea id="connection-args" rows="2" spellcheck="false">${escape((connection?.args ?? []).join('\n'))}</textarea>
+      <label for="connection-config-dir">配置目录 <small data-config-var data-live></small></label><div class="connection-input-row"><input id="connection-config-dir" value="${escape(connection?.configDir ?? '')}" placeholder="/Users/you/.claude-work" autocomplete="off" spellcheck="false"></div>
+      <label>环境变量</label><div data-env-rows>${env.map(envRow).join('')}</div><button type="button" class="secondary-button" data-add-env>添加变量</button>
+      <div class="dialog-footer"><button type="button" class="secondary-button" data-cancel-connection>取消</button><button type="submit" class="primary-button">保存连接</button></div></form>`;
   }
   function syncConfigVar(): void {
     const provider = host.querySelector<HTMLSelectElement>('#connection-provider')?.value as ProviderId | undefined;
     const hint = host.querySelector<HTMLElement>('[data-config-var]'), input = host.querySelector<HTMLInputElement>('#connection-config-dir');
     if (!provider || !hint || !input) return;
     const variable = CONFIG_DIR[provider];
-    hint.textContent = variable ? `(sets ${variable})` : '(set it under Environment for this harness)';
+    hint.textContent = variable ? `（设置 ${variable}）` : '（请在此 CLI 的「环境变量」中设置）';
     input.disabled = !variable;
   }
   const providerOf = (id: string) => snapshot.connections.find(c => c.id === id)?.provider;

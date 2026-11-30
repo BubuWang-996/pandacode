@@ -32,7 +32,7 @@ type Field = { name: string; label: string; placeholder: string; secret?: boolea
 /* Sandbox providers that connect with one API key (docs/cloud-agents.md → Provider settings). */
 const KEYED = {
   digitalocean: { name: 'DigitalOcean', key: 'API token', docs: 'cloud.digitalocean.com/account/api/tokens', fields: [] },
-  vultr: { name: 'Vultr', key: 'API key', docs: 'my.vultr.com/settings → API', fields: [{ name: 'region', label: 'Region', placeholder: 'Optional, e.g. ewr', optional: true }] },
+  vultr: { name: 'Vultr', key: 'API key', docs: 'my.vultr.com/settings → API', fields: [{ name: 'region', label: '区域', placeholder: 'Optional, e.g. ewr', optional: true }] },
   hetzner: { name: 'Hetzner', key: 'API token', docs: 'console.hetzner.cloud → Security → API tokens', fields: [{ name: 'location', label: 'Location', placeholder: 'Optional, e.g. fsn1', optional: true }] },
   runpod: { name: 'RunPod', key: 'API key', docs: 'runpod.io → Settings → API Keys', fields: [{ name: 'gpu', label: 'GPU type', placeholder: 'Optional, e.g. NVIDIA RTX 3090', optional: true }, { name: 'image', label: 'Image', placeholder: 'Optional, an image with SSH built in', optional: true }] },
   e2b: { name: 'E2B', key: 'API key', docs: 'e2b.dev/dashboard → API keys', fields: [] },
@@ -49,7 +49,7 @@ type KeyedProvider = keyof typeof KEYED;
 const PROVIDERS: Record<CloudConnection['provider'], { name: string; summary: string; key?: Field; fields: Field[]; note: string; connect: string }> = {
   daytona: {
     name: 'Daytona', summary: 'Linux desktops agents can see and control.',
-    key: { name: 'key', label: 'API key', placeholder: 'dtn_…', secret: true },
+    key: { name: 'key', label: 'API 密钥', placeholder: 'dtn_…', secret: true },
     fields: [{ name: 'organization', label: 'Organization ID', placeholder: 'Optional', optional: true }, { name: 'apiUrl', label: 'API URL', placeholder: 'https://app.daytona.io/api', optional: true }],
     note: 'Create a key at app.daytona.io → Keys. Sandboxes stop after 15 idle minutes.', connect: 'Connect',
   },
@@ -61,7 +61,7 @@ const PROVIDERS: Record<CloudConnection['provider'], { name: string; summary: st
   },
   aws: {
     name: 'AWS', summary: 'EC2 Linux and Windows desktops, and AgentCore.',
-    fields: [{ name: 'region', label: 'Region', placeholder: 'us-east-1' }, { name: 'profile', label: 'CLI profile', placeholder: 'Optional', optional: true }],
+    fields: [{ name: 'region', label: '区域', placeholder: 'us-east-1' }, { name: 'profile', label: 'CLI profile', placeholder: 'Optional', optional: true }],
     note: 'Uses your AWS CLI sign-in (run `aws login` first). Desktops have no open ports; PandaCode reaches them through Systems Manager, which needs the Session Manager plugin for screens.', connect: 'Connect',
   },
   vercel: {
@@ -84,7 +84,7 @@ const PROVIDERS: Record<CloudConnection['provider'], { name: string; summary: st
   },
   gcloud: {
     name: 'Google Cloud', summary: 'Deploys by agents: Cloud Run and Cloud Storage.',
-    fields: [{ name: 'project', label: 'Project ID', placeholder: 'my-app-123456' }, { name: 'region', label: 'Region', placeholder: 'Optional, such as us-central1', optional: true }, { name: 'zone', label: 'Zone', placeholder: 'Optional; for cloud agent VMs, such as us-central1-a', optional: true, sparse: true }],
+    fields: [{ name: 'project', label: 'Project ID', placeholder: 'my-app-123456' }, { name: 'region', label: '区域', placeholder: 'Optional, such as us-central1', optional: true }, { name: 'zone', label: 'Zone', placeholder: 'Optional; for cloud agent VMs, such as us-central1-a', optional: true, sparse: true }],
     note: 'Uses your installed gcloud CLI and its sign-in (run `gcloud auth login` first); PandaCode downloads nothing and stores only the project, region and zone.', connect: 'Connect',
   },
   docker: {
@@ -118,21 +118,21 @@ const COLAB_MCP_HELP = 'Attaches Google’s official colab-mcp server (run with 
 const COLAB_CONFIG_LABELS = { highMem: 'High-RAM', nativeTools: 'native Colab tools', colabMcp: 'colab-mcp' } as const;
 const INHERIT_HELP = 'When on, cloud agents this provider runs also get the environment variables saved for the harness in Settings → Agents → Providers — a proxy the cloud machine can reach, for example. Off by default: nothing is sent to this cloud. Variables that point at this computer (a localhost HTTP_PROXY) are refused when a task starts, because a cloud machine cannot reach them.';
 
-const failure = (error: unknown) => errorText(error, 'The request failed. Try again.');
+const failure = (error: unknown) => errorText(error, '请求失败，请重试。');
 
 /** While Google Colab signs in: the browser link (if the CLI printed one) and Cancel. */
-const colabSignInRow = () => `<div class="cloud-colab-signin" hidden><a class="cloud-colab-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open sign-in link</a><button type="button" class="secondary-button" data-cloud="colab-cancel" aria-label="Cancel Google Colab sign-in">Cancel</button></div>`;
+const colabSignInRow = () => `<div class="cloud-colab-signin" hidden><a class="cloud-colab-link" href="#" target="_blank" rel="noopener noreferrer" hidden>打开登录链接</a><button type="button" class="secondary-button" data-cloud="colab-cancel" aria-label="取消登录 Google Colab">取消</button></div>`;
 const colabCheck = (key: keyof typeof COLAB_CONFIG_LABELS, label: string, help = '') =>
   `<div class="cloud-colab-check"><label><input type="checkbox" data-colab="${key}"> ${label}</label>${help}</div>`;
 /** Google Colab's defaults once connected: hardware, High-RAM, the native tools, colab-mcp and the CLI. */
 const colabConfigBlock = () => `<div class="cloud-colab-config" hidden>
-        <div class="cloud-image-row"><label><span>Default hardware</span><select aria-label="Google Colab default hardware" data-colab="accelerator">${ACCELERATORS.map(([value, label]) => `<option value="${value}">${escape(label)}</option>`).join('')}</select></label></div>
+        <div class="cloud-image-row"><label><span>默认硬件</span><select aria-label="Google Colab 默认硬件" data-colab="accelerator">${ACCELERATORS.map(([value, label]) => `<option value="${value}">${escape(label)}</option>`).join('')}</select></label></div>
         ${colabCheck('highMem', 'High-RAM')}
-        <p class="cloud-colab-meta" data-colab-shape hidden>This hardware comes in one memory shape, so High-RAM does not apply.</p>
+        <p class="cloud-colab-meta" data-colab-shape hidden>此硬件只有一种内存规格，不适用高内存选项。</p>
         ${colabCheck('nativeTools', 'Let models run code on Colab natively', infoMark(COLAB_NATIVE_HELP, 'About native Colab tools'))}
         ${colabCheck('colabMcp', 'Colab browser notebook MCP (colab-mcp)', infoMark(COLAB_MCP_HELP, 'About colab-mcp'))}
-        <p class="cloud-colab-meta" data-colab-uvx hidden>colab-mcp runs with uvx, which is not installed. Install uv to use it.</p>
-        <div class="cloud-colab-cli"><span class="cloud-colab-meta" data-colab-cli-ready hidden>Colab CLI ready</span><button type="button" class="secondary-button" data-cloud="colab-install" hidden>Install Colab CLI</button></div>
+        <p class="cloud-colab-meta" data-colab-uvx hidden>colab-mcp 需要 uvx。请安装 uv 后使用。</p>
+        <div class="cloud-colab-cli"><span class="cloud-colab-meta" data-colab-cli-ready hidden>Colab CLI 已就绪</span><button type="button" class="secondary-button" data-cloud="colab-install" hidden>安装 Colab CLI</button></div>
         <p class="cloud-colab-meta" data-colab-ccu hidden></p>
         <p class="cloud-image-status" data-colab-status role="status" hidden></p>
       </div>`;
@@ -143,42 +143,42 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     const provider = PROVIDERS[id];
     const fields = [...(provider.key ? [provider.key] : []), ...provider.fields];
     return `<div class="cloud-provider" data-provider="${id}">
-      <div class="setting-row"><div><strong>${escape(provider.name)}${id in KEYED ? '' : ` <span class="sr-only">${escape(provider.summary)}</span>`}</strong><small class="cloud-detail ds-success"></small></div><div class="cloud-buttons">${id === 'cloudflare' ? '<button type="button" class="secondary-button" data-cloud="sandboxes" hidden>Set up sandboxes</button>' : ''}${id === 'colab' ? '<button type="button" class="secondary-button" data-cloud="toggle-form" aria-expanded="false">More options</button>' : ''}<button type="button" class="secondary-button" data-cloud="toggle">Connect</button></div>${id in KEYED ? '' : infoMark(provider.summary, `About ${provider.name}`)}</div>
+      <div class="setting-row"><div><strong>${escape(provider.name)}${id in KEYED ? '' : ` <span class="sr-only">${escape(provider.summary)}</span>`}</strong><small class="cloud-detail ds-success"></small></div><div class="cloud-buttons">${id === 'cloudflare' ? '<button type="button" class="secondary-button" data-cloud="sandboxes" hidden>配置沙盒</button>' : ''}${id === 'colab' ? '<button type="button" class="secondary-button" data-cloud="toggle-form" aria-expanded="false">更多选项</button>' : ''}<button type="button" class="secondary-button" data-cloud="toggle">连接</button></div>${id in KEYED ? '' : infoMark(provider.summary, `About ${provider.name}`)}</div>
       <p class="cloud-progress cloud-row-status" role="status" hidden></p>
-      ${id === 'colab' ? colabSignInRow() : ''}<div class="cloud-inherit" data-inherit-row hidden><label><input type="checkbox" data-cloud-inherit> Include provider environment variables</label>${infoMark(INHERIT_HELP, 'About inheriting environment variables')}</div>${id === 'colab' ? colabConfigBlock() : ''}${id === 'instabox' ? `
+      ${id === 'colab' ? colabSignInRow() : ''}<div class="cloud-inherit" data-inherit-row hidden><label><input type="checkbox" data-cloud-inherit> 包含服务商环境变量</label>${infoMark(INHERIT_HELP, 'About inheriting environment variables')}</div>${id === 'colab' ? colabConfigBlock() : ''}${id === 'instabox' ? `
       <div class="cloud-image" hidden>
-        <div class="cloud-image-row"><label><span>Machine image</span><select aria-label="InstaBox machine image" disabled></select></label>${infoMark(IMAGE_HELP, 'About machine images')}</div>
+        <div class="cloud-image-row"><label><span>主机镜像</span><select aria-label="InstaBox 主机镜像" disabled></select></label>${infoMark(IMAGE_HELP, 'About machine images')}</div>
         <p class="cloud-image-status" role="status" hidden></p>
         <p class="cloud-image-error" role="alert" hidden></p>
-        <div class="cloud-actions" hidden><button type="button" class="secondary-button" data-cloud="images">Try again</button></div>
+        <div class="cloud-actions" hidden><button type="button" class="secondary-button" data-cloud="images">重试</button></div>
       </div>` : ''}${id === 'digitalocean' ? `
       <div class="cloud-image" data-do-options hidden>
-        <div class="cloud-image-row"><label><span>Region</span><select data-do="region" aria-label="DigitalOcean region" disabled></select></label></div>
-        <div class="cloud-image-row"><label><span>Machine size</span><select data-do="size" aria-label="DigitalOcean machine size" disabled></select></label></div>
-        <div class="cloud-image-row" data-do-custom hidden><label><span data-do-custom-label>Region</span><input data-do="custom" type="text" autocomplete="off" spellcheck="false" aria-label="Custom DigitalOcean region"></label><button type="button" class="secondary-button" data-cloud="do-apply">Apply</button><button type="button" class="secondary-button" data-cloud="do-cancel">Cancel</button></div>
+        <div class="cloud-image-row"><label><span>区域</span><select data-do="region" aria-label="DigitalOcean 区域" disabled></select></label></div>
+        <div class="cloud-image-row"><label><span>主机规格</span><select data-do="size" aria-label="DigitalOcean 主机规格" disabled></select></label></div>
+        <div class="cloud-image-row" data-do-custom hidden><label><span data-do-custom-label>区域</span><input data-do="custom" type="text" autocomplete="off" spellcheck="false" aria-label="自定义 DigitalOcean 区域"></label><button type="button" class="secondary-button" data-cloud="do-apply">应用</button><button type="button" class="secondary-button" data-cloud="do-cancel">取消</button></div>
         <p class="cloud-image-status" role="status" hidden></p>
         <p class="cloud-image-error" role="alert" hidden></p>
-        <div class="cloud-actions" hidden><button type="button" class="secondary-button" data-cloud="do-retry">Try again</button></div>
+        <div class="cloud-actions" hidden><button type="button" class="secondary-button" data-cloud="do-retry">重试</button></div>
       </div>` : ''}
       <form class="cloud-form" hidden novalidate aria-label="${escape(`Connect ${provider.name}`)}">
         ${fields.map(field => `<label><span>${escape(field.label)}</span><input name="${field.name}" type="${field.secret ? 'password' : 'text'}" autocomplete="off" spellcheck="false" placeholder="${escape(field.placeholder)}" aria-label="${escape(`${provider.name} ${field.label}`)}" ${field.optional ? '' : 'required'}></label>`).join('')}
         <p class="cloud-note">${escape(provider.note)}</p>
         <p class="cloud-progress" role="status" hidden></p>
         <p class="cloud-error" role="alert" hidden></p>
-        <div class="cloud-actions"><button type="button" class="secondary-button" data-cloud="cancel">Cancel</button>${id === 'colab' ? '<button type="button" class="secondary-button" data-cloud="colab-adc">Use gcloud ADC</button>' : ''}<button type="submit" class="primary-button">${escape(provider.connect)}</button></div>
+        <div class="cloud-actions"><button type="button" class="secondary-button" data-cloud="cancel">取消</button>${id === 'colab' ? '<button type="button" class="secondary-button" data-cloud="colab-adc">使用 gcloud ADC</button>' : ''}<button type="submit" class="primary-button">${escape(provider.connect)}</button></div>
       </form>
     </div>`;
   };
   // The keyed long tail folds away; the fold opens by itself once one of them is connected.
-  host.innerHTML = `<div class="settings-group cloud-settings" aria-label="Cloud providers">${ids.filter(id => !(id in KEYED)).map(providerRow).join('')}</div>
-    <details class="settings-fold cloud-more"><summary><h3>More cloud machines</h3>${icon('chevron')}</summary><div class="settings-group cloud-settings" aria-label="More cloud machines">${ids.filter(id => id in KEYED).map(providerRow).join('')}</div></details>
-    <details class="settings-fold"><summary><h3>Advanced</h3>${icon('chevron')}</summary><div class="settings-group cloud-settings" aria-label="Cloud sandboxes"><div class="cloud-provider cloud-claude">
-      <div class="setting-row"><div><strong>Claude login for cloud agents</strong>${infoMark(CLAUDE_TOKEN_HELP, 'About the Claude login')}</div></div>
-      <form class="cloud-form cloud-claude-form" novalidate aria-label="Claude login for cloud agents">
-        <label><span>Token</span><input name="token" type="password" autocomplete="off" spellcheck="false" placeholder="From claude setup-token" aria-label="Claude token for cloud agents" required></label>
+  host.innerHTML = `<div class="settings-group cloud-settings" aria-label="云服务商">${ids.filter(id => !(id in KEYED)).map(providerRow).join('')}</div>
+    <details class="settings-fold cloud-more"><summary><h3>更多云主机</h3>${icon('chevron')}</summary><div class="settings-group cloud-settings" aria-label="更多云主机">${ids.filter(id => id in KEYED).map(providerRow).join('')}</div></details>
+    <details class="settings-fold"><summary><h3>高级</h3>${icon('chevron')}</summary><div class="settings-group cloud-settings" aria-label="云端沙盒"><div class="cloud-provider cloud-claude">
+      <div class="setting-row"><div><strong>云端 Agent 的 Claude 登录</strong>${infoMark(CLAUDE_TOKEN_HELP, 'About the Claude login')}</div></div>
+      <form class="cloud-form cloud-claude-form" novalidate aria-label="云端 Agent 的 Claude 登录">
+        <label><span>Token</span><input name="token" type="password" autocomplete="off" spellcheck="false" placeholder="来自 claude setup-token" aria-label="云端 Agent 的 Claude Token" required></label>
         <p class="cloud-progress" role="status" hidden></p>
         <p class="cloud-error" role="alert" hidden></p>
-        <div class="cloud-actions"><button type="submit" class="primary-button">Save token</button></div>
+        <div class="cloud-actions"><button type="submit" class="primary-button">保存 Token</button></div>
       </form>
     </div></div></details>`;
   let connections: CloudConnection[] = [], disposed = false, busy = '';
@@ -212,15 +212,15 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
       const toggle = root.querySelector<HTMLButtonElement>('[data-cloud="toggle"]')!;
       const form = root.querySelector<HTMLFormElement>('form')!;
       const sandboxes = id === 'cloudflare' && connection?.connected ? (connection.sandboxes ? ' · sandboxes ready' : ' · sandboxes not set up') : '';
-      root.querySelector('.cloud-detail')!.textContent = connection?.connected ? `Connected${connection.detail ? ` · ${connection.detail}` : ''}${sandboxes}` : '';
+      root.querySelector('.cloud-detail')!.textContent = connection?.connected ? `已连接${connection.detail ? ` · ${connection.detail}` : ''}${sandboxes}` : '';
       const setup = root.querySelector<HTMLButtonElement>('[data-cloud="sandboxes"]');
       if (setup) { setup.hidden = !connection?.connected || Boolean(connection.sandboxes); setup.disabled = Boolean(busy); }
       if (id === 'colab') {
-        toggle.textContent = connection?.connected ? 'Disconnect' : 'Sign in with Google';
+        toggle.textContent = connection?.connected ? '断开连接' : '使用 Google 登录';
         // The name contains the visible text (WCAG 2.5.3, label in name).
-        toggle.setAttribute('aria-label', connection?.connected ? 'Disconnect Google Colab' : 'Sign in with Google for Google Colab');
+        toggle.setAttribute('aria-label', connection?.connected ? '断开 Google Colab' : '使用 Google 登录 Colab');
       } else {
-        toggle.textContent = connection?.connected ? 'Disconnect' : form.hidden ? 'Connect' : 'Close';
+        toggle.textContent = connection?.connected ? '断开连接' : form.hidden ? '连接' : '关闭';
         toggle.disabled = Boolean(busy);
         toggle.setAttribute('aria-label', `${toggle.textContent} ${PROVIDERS[id].name}`);
       }
@@ -270,11 +270,11 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
   async function saveImage(select: HTMLSelectElement): Promise<void> {
     if (!images) return;
     const status = section('instabox').querySelector<HTMLElement>('.cloud-image-status')!, value = select.value;
-    imageSaving = true; imagesError = ''; status.hidden = false; status.textContent = 'Checking…'; renderImages();
+    imageSaving = true; imagesError = ''; status.hidden = false; status.textContent = '检查中…'; renderImages();
     select.value = value;
     try {
       images = await options.call<InstaboxImages>('cloud_instabox_set_image', { image: value });
-      status.textContent = `Saved. New machines start from ${images.images.find(image => image.value === images!.selected)?.label ?? images.selected}.`;
+      status.textContent = `已保存。新建主机将从 ${images.images.find(image => image.value === images!.selected)?.label ?? images.selected} 启动。`;
     } catch (error) {
       status.hidden = true;
       imagesError = failure(error);
@@ -315,7 +315,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
       input.checked = key === 'highMem' ? colab.highMem && !single : colab[key];
       input.disabled = locked || (key === 'highMem' && single);
     }
-    box.querySelector<HTMLInputElement>('[data-colab="highMem"]')!.closest('label')!.title = single ? 'This hardware comes in one memory shape.' : '';
+    box.querySelector<HTMLInputElement>('[data-colab="highMem"]')!.closest('label')!.title = single ? '此硬件只有一种内存规格。' : '';
     box.querySelector<HTMLElement>('[data-colab-shape]')!.hidden = !single;
     box.querySelector<HTMLElement>('[data-colab-uvx]')!.hidden = colab.uvxInstalled;
     box.querySelector<HTMLElement>('[data-colab-cli-ready]')!.hidden = !colab.colabCliInstalled;
@@ -324,7 +324,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     const ccu = box.querySelector<HTMLElement>('[data-colab-ccu]')!, balance = colabUsage?.ccuBalance ?? colab.ccuBalance ?? null;
     const rate = colabUsage ? colabUsage.ccuRate : colab.ccuRate ?? null;
     ccu.hidden = balance == null;
-    ccu.textContent = balance == null ? '' : `Compute units: ${colabNumber.format(balance)}${rate ? ` · ${colabNumber.format(rate)} per hour at this setting` : ''}`;
+    ccu.textContent = balance == null ? '' : `计算单元：${colabNumber.format(balance)}${rate ? ` · ${colabNumber.format(rate)} per hour at this setting` : ''}`;
   }
   function colabStatus(text: string, failed = false): void {
     const line = section('colab').querySelector<HTMLElement>('[data-colab-status]')!;
@@ -470,7 +470,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     custom.hidden = !customFor;
     const label = customFor === 'size' ? 'Machine size' : 'Region';
     custom.querySelector<HTMLElement>('[data-do-custom-label]')!.textContent = label;
-    custom.querySelector<HTMLInputElement>('input')!.setAttribute('aria-label', `Custom DigitalOcean ${label.toLowerCase()}`);
+    custom.querySelector<HTMLInputElement>('input')!.setAttribute('aria-label', `自定义 DigitalOcean ${label.toLowerCase()}`);
     error.textContent = catalogError; error.hidden = !catalogError;
     retry.hidden = Boolean(catalog) || catalogLoading || !catalogError;
     if (!catalog) {
@@ -488,7 +488,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     const regionItems = sized?.regions.length ? known.regions.filter(item => sized.regions.includes(item.value) || item.value === known.region) : known.regions;
     const sizeItems = regionBefore && regionBefore !== 'custom' ? known.sizes.filter(item => !item.regions.length || item.regions.includes(regionBefore) || item.value === known.size) : known.sizes;
     const options = (items: { value: string; label: string }[], lead: string, saved: string): string =>
-      `<option value="">${lead}</option>${items.map(item => `<option value="${escape(item.value)}">${escape(item.label)}</option>`).join('')}${saved && !items.some(item => item.value === saved) ? `<option value="${escape(saved)}">${escape(saved)}</option>` : ''}<option value="custom">Custom…</option>`;
+      `<option value="">${lead}</option>${items.map(item => `<option value="${escape(item.value)}">${escape(item.label)}</option>`).join('')}${saved && !items.some(item => item.value === saved) ? `<option value="${escape(saved)}">${escape(saved)}</option>` : ''}<option value="custom">自定义…</option>`;
     region.innerHTML = options(regionItems, 'Default (nyc1)', known.region);
     size.innerHTML = options(sizeItems, 'Standard (s-2vcpu-4gb)', known.size);
     const settle = (select: HTMLSelectElement, saved: string, editing: boolean, before: string): void => {
@@ -526,14 +526,14 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     const status = box.querySelector<HTMLElement>('.cloud-image-status')!;
     // An open Custom row contributes its saved value: it is not a choice until applied.
     const saved = { region: region.value === 'custom' ? catalog.region : region.value, size: size.value === 'custom' ? catalog.size : size.value };
-    optionSaving = true; catalogError = ''; status.hidden = false; status.textContent = 'Saving…'; renderCatalog();
+    optionSaving = true; catalogError = ''; status.hidden = false; status.textContent = '保存中…'; renderCatalog();
     try {
       connections = await options.call<CloudConnection[]>('cloud_digitalocean_set_options', { region: saved.region, size: saved.size });
       if (disposed) return;
       catalog.region = saved.region; catalog.size = saved.size; customFor = null;
       // The selects must show the saved pair before the next render reads them back.
       region.value = saved.region; size.value = saved.size;
-      status.textContent = 'Saved.';
+      status.textContent = '已保存。';
     } catch (error) {
       status.hidden = true;
       catalogError = error instanceof Error ? error.message : String(error);
@@ -547,14 +547,14 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     const value = input.value.trim(), field = customFor;
     if (!value) { catalogError = `Enter the ${field === 'size' ? 'machine size' : 'region'} slug.`; renderCatalog(); return; }
     const saved = { region: field === 'region' ? value : region.value === 'custom' ? catalog.region : region.value, size: field === 'size' ? value : size.value === 'custom' ? catalog.size : size.value };
-    optionSaving = true; catalogError = ''; status.hidden = false; status.textContent = 'Saving…'; renderCatalog();
+    optionSaving = true; catalogError = ''; status.hidden = false; status.textContent = '保存中…'; renderCatalog();
     try {
       connections = await options.call<CloudConnection[]>('cloud_digitalocean_set_options', { region: saved.region, size: saved.size });
       if (disposed) return;
       catalog.region = saved.region; catalog.size = saved.size;
       customFor = null; input.value = '';
       region.value = saved.region; size.value = saved.size;
-      status.textContent = 'Saved.';
+      status.textContent = '已保存。';
     } catch (error) {
       status.hidden = true;
       catalogError = error instanceof Error ? error.message : String(error);

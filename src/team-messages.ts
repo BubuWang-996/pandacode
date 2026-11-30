@@ -46,7 +46,7 @@ export class TeamMessages {
     if (this.disposed || this.busy || !force && (this.hasMore || this.loadedRevision >= this.team.revision)) return;
     this.busy = true; this.failed = false; this.more.disabled = true;
     const revision = this.team.revision;
-    this.status.textContent = this.cursor ? '' : 'Loading team messages…';
+    this.status.textContent = this.cursor ? '' : '正在加载团队消息…';
     try {
       const page = await call<TeamMessagePage>('architect_team_messages', { sessionId: this.team.sessionId, afterId: this.cursor, limit: 50 });
       if (this.disposed) return;
@@ -63,13 +63,13 @@ export class TeamMessages {
       }
       this.list.append(fragment);
       this.cursor = page.nextCursor; this.hasMore = page.hasMore; this.loadedRevision = revision;
-      this.status.textContent = this.cursor ? '' : 'No messages yet. Teammates can share questions and handoffs here.';
+      this.status.textContent = this.cursor ? '' : '暂无消息。团队成员可在此提问和交接。';
       this.more.hidden = !this.hasMore; this.more.textContent = 'More messages';
     } catch {
       if (this.disposed) return;
       this.failed = true;
-      this.status.textContent = 'Couldn’t load team messages.';
-      this.more.textContent = 'Retry'; this.more.hidden = false;
+      this.status.textContent = '无法加载团队消息。';
+      this.more.textContent = '重试'; this.more.hidden = false;
     } finally {
       this.busy = false; this.more.disabled = false;
       if (!this.disposed && this.host.open && !this.failed && !this.hasMore && this.team.revision > revision) void this.load();

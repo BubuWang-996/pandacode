@@ -83,12 +83,12 @@ test('settings read and write through the pandacode.notifications. prefix', () =
 
 test('a single request names the task; privacy keeps the task out', () => {
   const request = { kind: 'approval', sessionId: 's1', title: 'Fix the flaky test', at: 0 };
-  assert.deepEqual(notice('approval', 'Fix the flaky test', false), { title: 'Fix the flaky test needs approval', body: 'Review it in PandaCode.' });
-  assert.deepEqual(notice('input', 'Fix the flaky test', false), { title: 'Fix the flaky test needs your answer', body: 'Reply in PandaCode.' });
-  assert.deepEqual(notice('done', 'Fix the flaky test', false), { title: 'Fix the flaky test finished', body: 'Task finished.' });
-  assert.deepEqual(notice('failed', 'Fix the flaky test', false), { title: 'Fix the flaky test failed', body: 'See PandaCode for the error.' });
-  assert.deepEqual(notice('approval', 'Fix the flaky test', true), { title: 'PandaCode needs you', body: 'Open PandaCode to respond.' });
-  assert.deepEqual(batchNotice([request], true), { title: 'PandaCode needs you', body: 'Open PandaCode to respond.', sessionId: 's1' });
+  assert.deepEqual(notice('approval', 'Fix the flaky test', false), { title: 'Fix the flaky test 等待批准', body: '请在 PandaCode 中查看。' });
+  assert.deepEqual(notice('input', 'Fix the flaky test', false), { title: 'Fix the flaky test 等待你的回复', body: '请在 PandaCode 中回复。' });
+  assert.deepEqual(notice('done', 'Fix the flaky test', false), { title: 'Fix the flaky test 已完成', body: '任务已完成。' });
+  assert.deepEqual(notice('failed', 'Fix the flaky test', false), { title: 'Fix the flaky test 失败', body: '请在 PandaCode 中查看错误详情。' });
+  assert.deepEqual(notice('approval', 'Fix the flaky test', true), { title: 'PandaCode 需要你处理', body: '打开 PandaCode 处理。' });
+  assert.deepEqual(batchNotice([request], true), { title: 'PandaCode 需要你处理', body: '打开 PandaCode 处理。', sessionId: 's1' });
 });
 
 test('three rapid approvals for one task coalesce into one counted notice', () => {
@@ -97,12 +97,12 @@ test('three rapid approvals for one task coalesce into one counted notice', () =
     { kind: 'approval', sessionId: 's1', title: 'Fix the flaky test', at: 1_000 },
     { kind: 'approval', sessionId: 's1', title: 'Fix the flaky test', at: 2_000 },
   ];
-  assert.deepEqual(batchNotice(batch, false), { title: 'Fix the flaky test needs you', body: '3 approvals waiting', sessionId: 's1' });
+  assert.deepEqual(batchNotice(batch, false), { title: 'Fix the flaky test 等待你处理', body: '3 项待处理批准请求', sessionId: 's1' });
   const mixed = [
     { kind: 'approval', sessionId: 's1', title: 'Fix the flaky test', at: 0 },
     { kind: 'input', sessionId: 's2', title: 'Pick a name', at: 1_000 },
   ];
-  assert.deepEqual(batchNotice(mixed, false), { title: 'Tasks need your attention', body: '2 requests waiting' });
+  assert.deepEqual(batchNotice(mixed, false), { title: '有任务等待你处理', body: '2 项待处理请求' });
 });
 
 test('privacy hides the task name but a batch for one task still carries its click payload', () => {
@@ -110,7 +110,7 @@ test('privacy hides the task name but a batch for one task still carries its cli
     { kind: 'approval', sessionId: 's1', title: 'Fix the flaky test', at: 0 },
     { kind: 'input', sessionId: 's1', title: 'Fix the flaky test', at: 1_000 },
   ];
-  assert.deepEqual(batchNotice(one, true), { title: 'PandaCode needs you', body: '2 requests waiting', sessionId: 's1' });
+  assert.deepEqual(batchNotice(one, true), { title: 'PandaCode 需要你处理', body: '2 项待处理请求', sessionId: 's1' });
   const across = [
     { kind: 'approval', sessionId: 's1', title: 'Fix the flaky test', at: 0 },
     { kind: 'approval', sessionId: 's2', title: 'Pick a name', at: 1_000 },
@@ -144,7 +144,7 @@ test('a kind switched off mid-window leaves the batch with only what still waits
   const gated = flushGate([approval, input], { ...DEFAULT_SETTINGS, approval: false }, false);
   assert.deepEqual(gated, { action: 'banner', batch: [input] });
   // The disabled approval no longer turns the batch multi-task: the survivor keeps its click.
-  assert.deepEqual(batchNotice(gated.batch, false), { title: 'Pick a name needs your answer', body: 'Reply in PandaCode.', sessionId: 's2' });
+  assert.deepEqual(batchNotice(gated.batch, false), { title: 'Pick a name 等待你的回复', body: '请在 PandaCode 中回复。', sessionId: 's2' });
 });
 
 test('a batch holds its requests until the window passes, then sends one flush', () => {

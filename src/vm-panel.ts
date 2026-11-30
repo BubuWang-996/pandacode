@@ -31,7 +31,7 @@ export function mountVmPanel(root: HTMLElement, host: VmHost) {
     <div class="vm-dock">
       <button type="button" class="vm-select" data-vm="select" aria-haspopup="menu" aria-label="Choose VM">${icon('monitor')}<span class="vm-name">Machines</span><small class="vm-detail"></small>${icon('down')}</button>
       <div class="vm-actions" role="toolbar" aria-label="VM controls">
-        <button type="button" class="icon-button" data-vm="power" aria-label="Start VM" title="Start">${icon('play')}</button>
+        <button type="button" class="icon-button" data-vm="power" aria-label="Start VM" title="开始">${icon('play')}</button>
         <button type="button" class="icon-button" data-vm="suspend" aria-label="Suspend VM" title="Suspend (frees memory)" hidden>${icon('pause')}</button>
         <button type="button" class="icon-button" data-vm="desktop" aria-label="Add a desktop" title="Add a desktop for computer use" hidden>${icon('grid')}</button>
         <button type="button" class="icon-button" data-vm="share" aria-label="Share project read-only at start" title="Share this project read-only when the VM starts" aria-pressed="false">${icon('folder')}</button>
@@ -69,8 +69,8 @@ export function mountVmPanel(root: HTMLElement, host: VmHost) {
       const local = status.supported ? "PandaCode runs Linux and macOS VMs on Apple's Virtualization framework: headless, and only the memory you give it." : 'Local VMs need a Mac with Apple silicon.';
       return `<strong>${options.length ? 'Create a machine' : 'Run Linux, macOS and Windows machines'}</strong><p>Agents can see, click, type and run commands in an isolated machine. ${local}${anyCloud() ? '' : ' Cloud sandboxes from Daytona, Cloudflare and AWS connect in Settings → Agents.'}</p>${setup}${options.length ? `<div class="vm-images">${options.map(option => `<button type="button" class="secondary-button" data-vm-create="${escape(option.id)}">${escape(option.label)}<small>${escape(option.description)}</small></button>`).join('')}</div>` : ''}`;
     }
-    if (vm.elsewhere) return `<strong>${escape(vm.name)} is running outside PandaCode</strong><p>Stop it, then start it here to see its screen.</p><button type="button" class="secondary-button" data-vm="power">Stop</button>`;
-    if (!vm.running) return `<strong>${escape(vm.name)} is ${vm.os === 'darwin' && !vm.cloud ? 'stopped or suspended' : 'stopped'}</strong><p>${escape(vm.detail)}</p>${vm.canStart ? '<button type="button" class="primary-button" data-vm="power">Start</button>' : ''}`;
+    if (vm.elsewhere) return `<strong>${escape(vm.name)} is running outside PandaCode</strong><p>Stop it, then start it here to see its screen.</p><button type="button" class="secondary-button" data-vm="power">停止</button>`;
+    if (!vm.running) return `<strong>${escape(vm.name)} is ${vm.os === 'darwin' && !vm.cloud ? 'stopped or suspended' : 'stopped'}</strong><p>${escape(vm.detail)}</p>${vm.canStart ? '<button type="button" class="primary-button" data-vm="power">开始</button>' : ''}`;
     if (!vm.desktop) return `<strong>${escape(vm.name)} has no screen</strong><p>Agents use it with commands (vm_exec). ${escape(vm.detail)}</p>`;
     return '<p>Connecting to the screen…</p>';
   }
@@ -84,7 +84,7 @@ export function mountVmPanel(root: HTMLElement, host: VmHost) {
     const power = button('power');
     power.disabled = !vm || Boolean(busy) || (!vm.running && !vm.canStart);
     power.innerHTML = icon(vm?.running ? 'stop' : 'play');
-    power.setAttribute('aria-label', vm?.running ? 'Stop VM' : 'Start VM'); power.title = vm?.running ? 'Stop' : 'Start';
+    power.setAttribute('aria-label', vm?.running ? 'Stop VM' : 'Start VM'); power.title = vm?.running ? '停止' : '开始';
     button('suspend').hidden = !(vm && !vm.cloud && vm.os === 'darwin' && live());
     // Desktops install on their own; the button is only a retry after a failure.
     button('desktop').hidden = !(vm && !vm.cloud && vm.os === 'linux' && live() && vm.local?.desktop === 'failed');

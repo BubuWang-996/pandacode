@@ -40,11 +40,11 @@ function steps(kind: ChannelKind, botName: string): Step[] {
     case 'telegram': return [
       { title: 'Open BotFather in Telegram', body: `BotFather is Telegram’s official bot for creating bots. ${link('https://t.me/BotFather', 'Open BotFather', true)}` },
       { title: 'Create the bot', body: `Send this to BotFather, then answer its two questions: a display name (for example “${escape(botName)}”) and a username ending in “bot”.${copy('/newbot', 'Copy', 'Send')}${copy(`${handle(botName)}_pandacode_bot`, 'Copy', 'Username idea')}` },
-      { title: 'Paste the token BotFather sends back', body: 'It looks like <code>123456789:AAE…</code>. Anyone with it can control the bot, so keep it private.', field: { name: 'token', label: 'Bot token', secret: true, placeholder: '123456789:AAE…' } },
+      { title: 'Paste the token BotFather sends back', body: 'It looks like <code>123456789:AAE…</code>。持有此 Token 的人可以控制 Bot，请妥善保管。', field: { name: 'token', label: 'Bot token', secret: true, placeholder: '123456789:AAE…' } },
     ];
     case 'slack': return [
-      { title: 'Create the Slack app in one click', body: `This opens Slack with the name, permissions, events and Socket Mode filled in. Pick your workspace, review, then press <b>Create</b>. ${link(slackCreateUrl(botName), 'Create Slack app', true)} <button type="button" class="bots-text-button" data-copy="${escape(JSON.stringify(slackManifest(botName), null, 2))}">Copy manifest instead</button>` },
-      { title: 'Install it and copy the bot token', body: 'In the app’s page, open <b>Install App</b> → <b>Install to Workspace</b> → <b>Allow</b>. Copy the <b>Bot User OAuth Token</b>.', field: { name: 'token', label: 'Bot token', secret: true, placeholder: 'xoxb-…' } },
+      { title: 'Create the Slack app in one click', body: `This opens Slack with the name, permissions, events and Socket Mode filled in. Pick your workspace, review, then press <b>创建</b>. ${link(slackCreateUrl(botName), 'Create Slack app', true)} <button type="button" class="bots-text-button" data-copy="${escape(JSON.stringify(slackManifest(botName), null, 2))}">复制清单</button>` },
+      { title: 'Install it and copy the bot token', body: 'In the app’s page, open <b>Install App</b> → <b>Install to Workspace</b> → <b>允许</b>. Copy the <b>Bot User OAuth Token</b>.', field: { name: 'token', label: 'Bot token', secret: true, placeholder: 'xoxb-…' } },
       { title: 'Create an app-level token', body: 'Open <b>Basic Information</b> → <b>App-Level Tokens</b> → <b>Generate Token and Scopes</b>. Name it anything, add the scope <code>connections:write</code>, generate, and copy it.', field: { name: 'app_token', label: 'App-level token', secret: true, placeholder: 'xapp-…' } },
     ];
     case 'discord': return [
@@ -91,18 +91,18 @@ function result(): string {
 }
 
 export function connectSection(detail: BotDetail): string {
-  const chooser = `<div class="bots-kind-grid" role="group" aria-label="Add a channel">${KINDS.map(kind => `<button type="button" data-add-kind="${kind.id}" aria-pressed="${kind.id === adding}"><span class="bots-kind" data-kind="${kind.id}" aria-hidden="true">${kind.label.slice(0, 1)}</span><b>${escape(kind.label)}</b><small>${escape(kind.blurb)}</small><em>${escape(kind.minutes)}</em></button>`).join('')}</div>`;
+  const chooser = `<div class="bots-kind-grid" role="group" aria-label="添加频道">${KINDS.map(kind => `<button type="button" data-add-kind="${kind.id}" aria-pressed="${kind.id === adding}"><span class="bots-kind" data-kind="${kind.id}" aria-hidden="true">${kind.label.slice(0, 1)}</span><b>${escape(kind.label)}</b><small>${escape(kind.blurb)}</small><em>${escape(kind.minutes)}</em></button>`).join('')}</div>`;
   if (!adding) return chooser;
   if (adding === 'web') {
-    return `${chooser}<form class="bots-connect" data-kind="web"><p class="bots-lede">A chat page served by this computer. Only people with the private link can use it, and only while PandaCode is running.</p>
-      <div class="dialog-footer"><button type="button" class="secondary-button" data-add-kind="">Cancel</button><button type="submit" class="primary-button">Turn on web chat</button></div></form>`;
+    return `${chooser}<form class="bots-connect" data-kind="web"><p class="bots-lede">由此电脑提供的聊天页面。PandaCode 运行时，持有私密链接的人可使用此页面。</p>
+      <div class="dialog-footer"><button type="button" class="secondary-button" data-add-kind="">取消</button><button type="submit" class="primary-button">启用网页聊天</button></div></form>`;
   }
   const kind = adding;
   const list = steps(kind, detail.bot.name).map((step, index) => `<li><span class="bots-step-number" aria-hidden="true">${index + 1}</span><div><b>${escape(step.title)}</b><p>${step.body}</p>${step.field ? `<label class="bots-field"><span>${escape(step.field.label)}</span><input name="${step.field.name}" ${step.field.secret ? 'type="password" spellcheck="false"' : 'inputmode="numeric"'} autocomplete="off" placeholder="${escape(step.field.placeholder)}" value="${escape(values.get(`${kind}:${step.field.name}`) ?? '')}"></label>` : ''}</div></li>`).join('');
   return `${chooser}<form class="bots-connect" data-kind="${kind}"><ol class="bots-steps">${list}</ol>
     ${result()}
-    <small class="bots-hint">${icon('unlock')}Tokens go straight to your system keychain. The agent never sees them.</small>
-    <div class="dialog-footer"><button type="button" class="secondary-button" data-add-kind="">Cancel</button><button type="button" class="secondary-button" data-test-channel>Test</button><button type="submit" class="primary-button">Connect ${escape(kindLabel(kind))}</button></div></form>`;
+    <small class="bots-hint">${icon('unlock')}Token 直接存入系统凭据库，Agent 无法看到。</small>
+    <div class="dialog-footer"><button type="button" class="secondary-button" data-add-kind="">取消</button><button type="button" class="secondary-button" data-test-channel>测试</button><button type="submit" class="primary-button">连接 ${escape(kindLabel(kind))}</button></div></form>`;
 }
 
 /** What to do next, shown on each connected channel. */
@@ -111,7 +111,7 @@ export function channelGuide(detail: BotDetail, channel: Channel): string {
   const port = detail.serverPort || PORT_DEFAULT;
   const warnings = (identity?.warnings ?? []).map(warning => `<p class="bots-warning">${icon('alert')}${escape(warning)}</p>`).join('');
   const paired = detail.pairings.some(pairing => pairing.channelId === channel.id && pairing.status === 'approved');
-  const pairStep = paired ? '' : '<li>Send it any message. It replies with a four-digit code, which also appears under <b>People</b> below. Press <b>Approve</b> and you’re talking.</li>';
+  const pairStep = paired ? '' : '<li>Send it any message. It replies with a four-digit code, which also appears under <b>People</b> below. Press <b>批准</b> and you’re talking.</li>';
   const publicUrl = String(channel.config.publicUrl ?? '');
   // What the user is typing into the address field survives a background refresh.
   const typedUrl = values.get(`public:${channel.id}`) ?? publicUrl;
@@ -127,16 +127,16 @@ export function channelGuide(detail: BotDetail, channel: Channel): string {
       const callback = publicUrl ? `${publicUrl}/whatsapp/${channel.id}` : '';
       body = `<ol>
         <li><b>Give Meta a way in.</b> Meta delivers messages over HTTPS, so this computer needs a public address. The quickest is a free Cloudflare tunnel; run these in Terminal and keep the second one open:${copy('brew install cloudflared', 'Copy', 'Install')}${copy(`cloudflared tunnel --url http://127.0.0.1:${port}`, 'Copy', 'Start')}It prints an address ending in <code>trycloudflare.com</code>. That address changes each time the tunnel starts; for a fixed one, use Tailscale Funnel instead:${copy(`tailscale funnel --bg ${port}`, 'Copy', 'Or')}</li>
-        <li><label class="bots-field"><span>Paste that https address</span><span class="bots-inline-form"><input data-public-url="${escape(channel.id)}" placeholder="https://….trycloudflare.com" value="${escape(typedUrl)}" autocomplete="off" spellcheck="false"><button type="button" class="secondary-button" data-save-public="${escape(channel.id)}">Save</button></span></label></li>
-        <li><b>In Meta</b>, open WhatsApp → <b>Configuration</b> → Webhook → <b>Edit</b> and paste:${callback ? `${copy(callback, 'Copy', 'Callback URL')}` : ' <i>(the callback URL appears here after you save the address)</i>'}${copy(String(channel.config.verifyToken ?? ''), 'Copy', 'Verify token')}Press <b>Verify and save</b>, then under Webhook fields press <b>Manage</b> and subscribe to <b>messages</b>. The status above turns to “Webhook verified”.</li>
+        <li><label class="bots-field"><span>Paste that https address</span><span class="bots-inline-form"><input data-public-url="${escape(channel.id)}" placeholder="https://….trycloudflare.com" value="${escape(typedUrl)}" autocomplete="off" spellcheck="false"><button type="button" class="secondary-button" data-save-public="${escape(channel.id)}">保存</button></span></label></li>
+        <li><b>In Meta</b>, open WhatsApp → <b>Configuration</b> → Webhook → <b>编辑</b> and paste:${callback ? `${copy(callback, 'Copy', 'Callback URL')}` : ' <i>(the callback URL appears here after you save the address)</i>'}${copy(String(channel.config.verifyToken ?? ''), 'Copy', 'Verify token')}Press <b>Verify and save</b>, then under Webhook fields press <b>管理</b> and subscribe to <b>messages</b>. The status above turns to “Webhook verified”.</li>
         <li>${identity?.link ? link(identity.link, 'Message your WhatsApp number') : 'Message your WhatsApp business number from your phone.'}</li>${pairStep}</ol>`; break;
     }
     case 'web':
-      body = `<ol><li><button type="button" class="primary-button bots-step-button" data-web-open="${escape(channel.id)}">Open web chat</button> On this computer, that’s it.</li>
-        <li><label class="bots-switch-row"><input type="checkbox" class="bots-switch" data-remote="${escape(channel.id)}" ${channel.config.remote ? 'checked' : ''}><span><b>Use from my phone and other devices</b><small>Allows the page through a private tunnel. The link still works only with its token.</small></span></label></li>
+      body = `<ol><li><button type="button" class="primary-button bots-step-button" data-web-open="${escape(channel.id)}">打开网页聊天</button> On this computer, that’s it.</li>
+        <li><label class="bots-switch-row"><input type="checkbox" class="bots-switch" data-remote="${escape(channel.id)}" ${channel.config.remote ? 'checked' : ''}><span><b>从手机和其他设备使用</b><small>允许通过私有隧道访问页面。链接仍需要有效的 Token。</small></span></label></li>
         ${channel.config.remote ? `<li>Install Tailscale on this computer and your phone and sign in to both. Then run this in Terminal:${copy(`tailscale serve --bg ${port}`, 'Copy', 'Run')}It shows an address like <code>https://your-mac.tailnet.ts.net</code>.</li>
-        <li><label class="bots-field"><span>Paste that https address</span><span class="bots-inline-form"><input data-public-url="${escape(channel.id)}" placeholder="https://your-mac.tailnet.ts.net" value="${escape(typedUrl)}" autocomplete="off" spellcheck="false"><button type="button" class="secondary-button" data-save-public="${escape(channel.id)}">Save</button></span></label></li>
-        ${publicUrl ? `<li><button type="button" class="primary-button bots-step-button" data-phone-link="${escape(channel.id)}">Copy link for my phone</button> Open it on your phone; add it to your home screen to use it like an app.</li>` : ''}` : ''}</ol>`; break;
+        <li><label class="bots-field"><span>Paste that https address</span><span class="bots-inline-form"><input data-public-url="${escape(channel.id)}" placeholder="https://your-mac.tailnet.ts.net" value="${escape(typedUrl)}" autocomplete="off" spellcheck="false"><button type="button" class="secondary-button" data-save-public="${escape(channel.id)}">保存</button></span></label></li>
+        ${publicUrl ? `<li><button type="button" class="primary-button bots-step-button" data-phone-link="${escape(channel.id)}">复制手机访问链接</button> 在手机上打开链接，也可以添加到主屏幕。</li>` : ''}` : ''}</ol>`; break;
   }
   const fallback = channel.kind === 'web' ? Boolean(channel.config.remote) : !paired;
   const open = guides.get(channel.id) ?? fallback;

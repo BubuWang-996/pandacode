@@ -157,7 +157,7 @@ export async function showJevSettings(dialog: HTMLDialogElement): Promise<void> 
       <section class="jev-section"><div class="jev-section-heading"><h3>Connections</h3><span>Usage is billed by your providers</span></div>
         <div class="jev-field-grid">
           <label>Decision provider<select id="jev-decision-provider"><option value="typesafe">TypeSafe (default)</option><option value="openrouter">OpenRouter</option><option value="laya">Local Laya</option></select></label>
-          <div class="jev-model-field"><label for="jev-decision-model">Decision model</label><div><select id="jev-decision-model"></select><button type="button" class="jev-text-button" data-jev-models-refresh hidden>Refresh</button></div></div>
+          <div class="jev-model-field"><label for="jev-decision-model">Decision model</label><div><select id="jev-decision-model"></select><button type="button" class="jev-text-button" data-jev-models-refresh hidden>刷新</button></div></div>
           <label data-jev-laya-field hidden>Local decision URL<input id="jev-decision-url" type="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="http://127.0.0.1:8000"></label>
         </div>
         ${keyField('typesafe', 'TypeSafe API key')}${keyField('openrouter', 'OpenRouter API key')}${keyField('text', 'Text model API key')}
@@ -177,7 +177,7 @@ export async function showJevSettings(dialog: HTMLDialogElement): Promise<void> 
     </fieldset>
     ${preview ? '<p class="jev-hint">Jev runs in the desktop app. This browser preview does not save keys or contact model providers.</p>' : ''}
     <p class="jev-feedback" role="status">Loading settings…</p>
-    <div class="dialog-footer"><button class="secondary-button" type="button" data-jev-settings-close>Close</button><button class="primary-button" type="submit" data-jev-save disabled>Save settings</button></div>
+    <div class="dialog-footer"><button class="secondary-button" type="button" data-jev-settings-close>关闭</button><button class="primary-button" type="submit" data-jev-save disabled>Save settings</button></div>
   </form>`);
   const query = <T extends HTMLElement = HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
   const input = (name: string) => query<HTMLInputElement>(`#jev-${name}`);
@@ -225,7 +225,7 @@ export async function showJevSettings(dialog: HTMLDialogElement): Promise<void> 
   function renderKeys() {
     for (const name of ['typesafe', 'openrouter', 'text']) {
       const saved = name === 'typesafe' ? config?.typesafeKeySaved : name === 'openrouter' ? config?.openrouterKeySaved : config?.textKeySaved;
-      query(`[data-jev-key-status="${name}"]`).textContent = removed.has(name) ? 'Will be removed on save' : saved ? 'Key saved' : 'No saved key';
+      query(`[data-jev-key-status="${name}"]`).textContent = removed.has(name) ? 'Will be removed on save' : saved ? 'Key saved' : '尚未保存密钥';
       query<HTMLButtonElement>(`[data-jev-remove-key="${name}"]`).hidden = !saved || removed.has(name);
       input(`${name}-key`).placeholder = saved && !removed.has(name) ? 'Replace saved key' : 'Enter API key';
     }
@@ -294,13 +294,13 @@ export async function showJevSettings(dialog: HTMLDialogElement): Promise<void> 
     }).catch(error => tell(errorText(error), true)),
     checkDoctor('jev_doctor').catch(error => {
       if (!view.alive()) return;
-      query('.jev-runtime-badge').textContent = 'Could not check setup'; tell(errorText(error), true);
+      query('.jev-runtime-badge').textContent = '无法检查配置'; tell(errorText(error), true);
     }),
   ]);
 }
 
 function keyField(id: string, label: string): string {
-  return `<div class="jev-key-field"><label for="jev-${id}-key">${label}<span data-jev-key-status="${id}"></span></label><div><input id="jev-${id}-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="4096" placeholder="Enter API key"><button class="jev-text-button" type="button" data-jev-remove-key="${id}" hidden aria-label="Remove saved ${label}">Remove</button></div></div>`;
+  return `<div class="jev-key-field"><label for="jev-${id}-key">${label}<span data-jev-key-status="${id}"></span></label><div><input id="jev-${id}-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="4096" placeholder="Enter API key"><button class="jev-text-button" type="button" data-jev-remove-key="${id}" hidden aria-label="Remove saved ${label}">移除</button></div></div>`;
 }
 
 const presets = {
@@ -426,7 +426,7 @@ async function mountTests(view: JevView, context: TestContext, compact = false):
     target('.jev-report-status').dataset.status = report.status;
     target('.jev-report-meta').textContent = `${report.steps} ${report.steps === 1 ? 'step' : 'steps'} · ${duration(report.durationMs)} · ${report.viewport}`;
     target('.jev-report-url').textContent = report.url;
-    target('.jev-report-summary').textContent = report.summary || (running(report) ? 'The browser is working through your goal.' : 'No summary was returned.');
+    target('.jev-report-summary').textContent = report.summary || (running(report) ? 'The browser is working through your goal.' : '未返回摘要。');
     const cancel = target<HTMLButtonElement>('[data-jev-cancel]'); cancel.hidden = !running(report); cancel.disabled = cancelPending;
     const badge = target('.jev-check-badge'); badge.textContent = running(report) ? 'Checks pending' : verificationLabels[report.verification]; badge.dataset.verification = running(report) ? 'not_checked' : report.verification;
     target('.jev-verification ul').innerHTML = report.checks.map(check => `<li>${icon(check.passed ? 'check' : 'close')}<span>${escape(check.name)}<small>${escape(check.expected)}</small></span><span>${check.passed ? 'Passed' : 'Failed'}</span></li>`).join('');

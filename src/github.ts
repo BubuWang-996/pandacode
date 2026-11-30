@@ -157,7 +157,7 @@ export function createGithub(host: GithubHost) {
   function showImport(projectId: string): void {
     const project = host.project(projectId), value = cached(projectId);
     if (!project || !value?.repo) { host.notify('Connect GitHub in Settings to import issues.'); return; }
-    const dialog = host.modal('Import from GitHub', `<form id="github-import-form" data-project-id="${escape(projectId)}"><p class="dialog-description">Open issues in <strong>${escape(value.repo.nameWithOwner)}</strong> become Pending tasks in <strong>${escape(project.name)}</strong>. Nothing runs until you start them.</p><div class="github-filters"><label class="github-filter-toggle"><input type="checkbox" name="mine"><span>Assigned to me</span></label><input name="label" placeholder="Label" aria-label="Filter by label" autocomplete="off" maxlength="100"><input name="query" type="search" placeholder="Search issues…" aria-label="Search issues" autocomplete="off" maxlength="200"></div><div class="github-issue-list" role="group" aria-label="Open issues" aria-busy="true"><p class="github-import-status" role="status">Loading issues…</p></div><div class="dialog-footer"><span class="github-import-count"></span><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button" disabled>Import</button></div></form>`, 'settings-dialog github-import-dialog');
+    const dialog = host.modal('Import from GitHub', `<form id="github-import-form" data-project-id="${escape(projectId)}"><p class="dialog-description">Open issues in <strong>${escape(value.repo.nameWithOwner)}</strong> become Pending tasks in <strong>${escape(project.name)}</strong>. Nothing runs until you start them.</p><div class="github-filters"><label class="github-filter-toggle"><input type="checkbox" name="mine"><span>分配给我</span></label><input name="label" placeholder="标签" aria-label="按标签筛选" autocomplete="off" maxlength="100"><input name="query" type="search" placeholder="搜索 Issue…" aria-label="搜索 Issue" autocomplete="off" maxlength="200"></div><div class="github-issue-list" role="group" aria-label="未关闭的 Issue" aria-busy="true"><p class="github-import-status" role="status">正在加载 Issue…</p></div><div class="dialog-footer"><span class="github-import-count"></span><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button" disabled>导入</button></div></form>`, 'settings-dialog github-import-dialog');
     const form = dialog.querySelector<HTMLFormElement>('#github-import-form')!;
     let timer = 0;
     const load = () => {
@@ -179,20 +179,20 @@ export function createGithub(host: GithubHost) {
   function updateCount(form: HTMLFormElement): void {
     const selected = form.querySelectorAll<HTMLInputElement>('input[name="issue"]:checked').length;
     form.querySelector<HTMLButtonElement>('.primary-button')!.disabled = !selected;
-    form.querySelector<HTMLElement>('.github-import-count')!.textContent = selected ? `${selected} selected` : '';
-    form.querySelector<HTMLButtonElement>('.primary-button')!.textContent = selected > 1 ? `Import ${selected} issues` : 'Import';
+    form.querySelector<HTMLElement>('.github-import-count')!.textContent = selected ? `已选 ${selected} 项` : '';
+    form.querySelector<HTMLButtonElement>('.primary-button')!.textContent = selected > 1 ? `导入 ${selected} 个 Issue` : '导入';
   }
   function renderIssues(form: HTMLFormElement, projectId: string): void {
     const list = form.querySelector<HTMLElement>('.github-issue-list')!;
     list.setAttribute('aria-busy', 'false');
-    if (!importIssues.length) { list.innerHTML = '<p class="github-import-status" role="status">No open issues match these filters.</p>'; updateCount(form); return; }
+    if (!importIssues.length) { list.innerHTML = '<p class="github-import-status" role="status">没有匹配的未关闭 Issue。</p>'; updateCount(form); return; }
     list.innerHTML = importIssues.map(issue => {
       const linked = linkedTask(projectId, issue.number);
       // Card previews carry only the first 512 characters, so compare the prefix.
       const changed = linked && (linked.title !== issue.title || !issueDescription(issue).startsWith(linked.taskDescription ?? ''));
       const unstarted = linked && (linked.taskStage ?? 'pending') === 'pending' && !linked.resumeId;
-      const badge = linked ? unstarted && changed ? `<button type="button" class="secondary-button github-issue-update" data-github-update="${issue.number}">Update task</button>` : '<span class="github-issue-badge">On board</span>' : '';
-      return `<label class="github-issue ${linked ? 'github-issue-linked' : ''}"><input type="checkbox" name="issue" value="${issue.number}" ${linked ? 'disabled' : ''} aria-label="Import #${issue.number} ${escape(issue.title)}"><span class="github-issue-copy"><strong>#${issue.number} ${escape(issue.title)}</strong><small>${escape([...issue.labels, issue.updatedAt ? `updated ${new Date(issue.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''].filter(Boolean).join(' · '))}</small></span>${badge}</label>`;
+      const badge = linked ? unstarted && changed ? `<button type="button" class="secondary-button github-issue-update" data-github-update="${issue.number}">更新任务</button>` : '<span class="github-issue-badge">已在看板中</span>' : '';
+      return `<label class="github-issue ${linked ? 'github-issue-linked' : ''}"><input type="checkbox" name="issue" value="${issue.number}" ${linked ? 'disabled' : ''} aria-label="导入 #${issue.number} ${escape(issue.title)}"><span class="github-issue-copy"><strong>#${issue.number} ${escape(issue.title)}</strong><small>${escape([...issue.labels, issue.updatedAt ? `updated ${new Date(issue.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''].filter(Boolean).join(' · '))}</small></span>${badge}</label>`;
     }).join('');
     updateCount(form);
   }
@@ -230,7 +230,7 @@ export function createGithub(host: GithubHost) {
     if (!value?.repo) { host.notify('Connect GitHub in Settings to open pull requests.'); return; }
     const closes = session.issue ? `\n\nCloses #${session.issue.number}` : '';
     const body = `${session.taskDescription?.trim() ?? ''}${closes}`.trim();
-    const dialog = host.modal('Push & open pull request', `<form id="github-pr-form" data-session-id="${escape(session.id)}"><p class="dialog-description">Pushes <code>${escape(session.worktreeBranch || 'the current branch')}</code> to its remote and opens a pull request in <strong>${escape(value.repo.nameWithOwner)}</strong>. Uncommitted changes stop it; commit them in the Changes tab first.</p><label class="field-label" for="pr-title">Title</label><input id="pr-title" name="title" value="${escape(session.title === 'New conversation' ? '' : session.title)}" maxlength="256" required autocomplete="off"><label class="field-label" for="pr-body">Description</label><textarea id="pr-body" name="body" rows="6" maxlength="65536" placeholder="What changed and why.">${escape(body)}</textarea><label class="field-label" for="pr-base">Base branch</label><select id="pr-base" name="base"><option value="${escape(value.repo.defaultBranch)}">${escape(value.repo.defaultBranch)}</option></select><p class="github-pr-error field-help" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button">${icon('upload')}Push & open pull request</button></div></form>`, 'settings-dialog github-pr-dialog');
+    const dialog = host.modal('Push & open pull request', `<form id="github-pr-form" data-session-id="${escape(session.id)}"><p class="dialog-description">Pushes <code>${escape(session.worktreeBranch || 'the current branch')}</code> to its remote and opens a pull request in <strong>${escape(value.repo.nameWithOwner)}</strong>. Uncommitted changes stop it; commit them in the Changes tab first.</p><label class="field-label" for="pr-title">标题</label><input id="pr-title" name="title" value="${escape(session.title === 'New conversation' ? '' : session.title)}" maxlength="256" required autocomplete="off"><label class="field-label" for="pr-body">描述</label><textarea id="pr-body" name="body" rows="6" maxlength="65536" placeholder="描述改动及原因。">${escape(body)}</textarea><label class="field-label" for="pr-base">目标分支</label><select id="pr-base" name="base"><option value="${escape(value.repo.defaultBranch)}">${escape(value.repo.defaultBranch)}</option></select><p class="github-pr-error field-help" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button">${icon('upload')}推送并创建 PR</button></div></form>`, 'settings-dialog github-pr-dialog');
     const select = dialog.querySelector<HTMLSelectElement>('#pr-base')!;
     void host.call<{ current: string; branches: string[] }>('git_branches', { projectId: session.projectId, sessionId: session.id }).then(list => {
       if (!select.isConnected) return;
@@ -252,7 +252,7 @@ export function createGithub(host: GithubHost) {
   function showLinkPull(session: Session): void {
     const value = cached(session.projectId);
     if (!value?.repo) { host.notify('Connect GitHub in Settings to link pull requests.'); return; }
-    const dialog = host.modal('Link pull request', `<form id="github-link-pull-form" data-session-id="${escape(session.id)}"><p class="dialog-description">Shows the pull request in this task's inspector and on its card.</p><label class="field-label" for="link-pull-reference">Number or URL</label><input id="link-pull-reference" name="reference" placeholder="#123 or ${escape(value.repo.url)}/pull/123" maxlength="512" required autocomplete="off"><div class="github-issue-list github-pull-list" role="group" aria-label="Open pull requests" aria-busy="true"><p class="github-import-status" role="status">Loading open pull requests…</p></div><p class="github-pr-error field-help" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button">${icon('pull')}Link</button></div></form>`, 'settings-dialog github-pr-dialog');
+    const dialog = host.modal('Link pull request', `<form id="github-link-pull-form" data-session-id="${escape(session.id)}"><p class="dialog-description">在此任务的详情面板和卡片中显示 PR。</p><label class="field-label" for="link-pull-reference">编号或网址</label><input id="link-pull-reference" name="reference" placeholder="#123 or ${escape(value.repo.url)}/pull/123" maxlength="512" required autocomplete="off"><div class="github-issue-list github-pull-list" role="group" aria-label="未关闭的 PR" aria-busy="true"><p class="github-import-status" role="status">正在加载未关闭的 PR…</p></div><p class="github-pr-error field-help" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button">${icon('pull')}关联</button></div></form>`, 'settings-dialog github-pr-dialog');
     const form = dialog.querySelector<HTMLFormElement>('#github-link-pull-form')!, input = form.querySelector<HTMLInputElement>('#link-pull-reference')!;
     const list = form.querySelector<HTMLElement>('.github-pull-list')!;
     form.addEventListener('click', event => {
@@ -263,8 +263,8 @@ export function createGithub(host: GithubHost) {
       if (!list.isConnected) return;
       const pulls = items.filter(item => item.kind === 'pull');
       list.setAttribute('aria-busy', 'false');
-      list.innerHTML = pulls.length ? pulls.map(pull => `<button type="button" class="github-issue github-pull-pick" data-pull-number="${pull.number}"><span class="github-issue-copy"><strong>#${pull.number} ${escape(pull.title)}</strong><small>${escape([pull.state, pull.author].filter(Boolean).join(' · '))}</small></span></button>`).join('') : '<p class="github-import-status" role="status">No open pull requests. Paste a number or URL above.</p>';
-    }).catch(() => { if (list.isConnected) { list.setAttribute('aria-busy', 'false'); list.innerHTML = '<p class="github-import-status" role="status">Could not list pull requests. Paste a number or URL above.</p>'; } });
+      list.innerHTML = pulls.length ? pulls.map(pull => `<button type="button" class="github-issue github-pull-pick" data-pull-number="${pull.number}"><span class="github-issue-copy"><strong>#${pull.number} ${escape(pull.title)}</strong><small>${escape([pull.state, pull.author].filter(Boolean).join(' · '))}</small></span></button>`).join('') : '<p class="github-import-status" role="status">没有未关闭的 PR。可在上方粘贴编号或网址。</p>';
+    }).catch(() => { if (list.isConnected) { list.setAttribute('aria-busy', 'false'); list.innerHTML = '<p class="github-import-status" role="status">无法列出 PR。可在上方粘贴编号或网址。</p>'; } });
     input.focus();
   }
   async function submitLinkPull(form: HTMLFormElement, data: FormData): Promise<void> {
@@ -305,7 +305,7 @@ export function createGithub(host: GithubHost) {
 
   /** Settings row: the switch and the connection line for the current project. */
   function mountSettings(target: HTMLElement, projectId: string): () => void {
-    target.innerHTML = `<div class="settings-group settings-github"><div class="setting-row"><div><strong>GitHub</strong><small class="github-settings-status">Checking GitHub CLI…</small></div><input type="checkbox" class="settings-switch" id="github-enabled" aria-label="GitHub integration" ${githubEnabled() ? 'checked' : ''}></div></div>`;
+    target.innerHTML = `<div class="settings-group settings-github"><div class="setting-row"><div><strong>GitHub</strong><small class="github-settings-status">正在检查 GitHub CLI…</small></div><input type="checkbox" class="settings-switch" id="github-enabled" aria-label="GitHub 集成" ${githubEnabled() ? 'checked' : ''}></div></div>`;
     const line = target.querySelector<HTMLElement>('.github-settings-status')!, toggle = target.querySelector<HTMLInputElement>('#github-enabled')!;
     // One line beside the title; the full status is a hover away.
     const describe = (value: GithubStatus | null): string => {
@@ -317,7 +317,7 @@ export function createGithub(host: GithubHost) {
       return value.repo ? `${who} · ${value.repo.nameWithOwner}` : `${who} · no GitHub remote here`;
     };
     let disposed = false;
-    const show = (value: GithubStatus | null) => { line.textContent = describe(value); line.title = value?.repo ? `Default branch ${value.repo.defaultBranch}` : ''; };
+    const show = (value: GithubStatus | null) => { line.textContent = describe(value); line.title = value?.repo ? `默认分支 ${value.repo.defaultBranch}` : ''; };
     const render = () => { if (!disposed) void status(projectId).then(value => { if (!disposed) show(value); }); };
     const onToggle = () => { setEnabled(toggle.checked); if (toggle.checked) render(); else show(null); };
     toggle.addEventListener('change', onToggle);

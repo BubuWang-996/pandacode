@@ -9,7 +9,7 @@ type ReadingWidth = 'comfortable' | 'wide';
 
 const preferenceKey = 'pandacode.readingWidth';
 const ORDER: ReadingWidth[] = ['comfortable', 'wide'];
-const LABELS: Record<ReadingWidth, string> = { comfortable: 'Comfortable', wide: 'Wide' };
+const LABELS: Record<ReadingWidth, string> = { comfortable: '舒适', wide: '宽版' };
 
 let width: ReadingWidth = 'comfortable';
 try {

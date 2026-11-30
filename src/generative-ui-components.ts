@@ -355,7 +355,7 @@ const codeView = (label: string | undefined, code: string) => h('figure', { clas
 
 function codeHead(label: string | undefined, text: string): HTMLElement {
   const copy = h('button', { type: 'button', class: 'gu-copy', 'aria-label': `Copy ${label ?? 'code'}` }, 'Copy');
-  copy.addEventListener('click', () => void navigator.clipboard?.writeText(text).then(() => { copy.textContent = 'Copied'; }, () => { copy.textContent = 'Copy failed'; }));
+  copy.addEventListener('click', () => void navigator.clipboard?.writeText(text).then(() => { copy.textContent = '已复制'; }, () => { copy.textContent = 'Copy failed'; }));
   return h('figcaption', { class: 'gu-code-head' }, h('span', {}, label ?? ''), copy);
 }
 

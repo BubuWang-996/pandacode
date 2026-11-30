@@ -191,7 +191,7 @@ function toggleReply(reply: HTMLElement): void {
   reply.toggleAttribute('data-open', open);
   if (open) openReplies.add(key); else openReplies.delete(key);
   button.setAttribute('aria-expanded', String(open));
-  button.textContent = open ? 'Show less' : 'Read more';
+  button.textContent = open ? '收起' : '阅读更多';
   // The transcript stops following the bottom on this click (main.ts), so the reply's top stays where it is;
   // the view moves only to keep a collapsed reply's button in sight.
   const settle = () => { body.style.overflow = ''; if (!open) button.scrollIntoView({ block: 'nearest' }); };
@@ -212,7 +212,7 @@ export function keepReplyOpen(reply: HTMLElement): void {
   openReplies.add(reply.dataset.replyKey ?? '');
   reply.setAttribute('data-open', '');
   const button = reply.querySelector<HTMLButtonElement>('.turn-card-more');
-  if (button) { button.setAttribute('aria-expanded', 'true'); button.textContent = 'Show less'; }
+  if (button) { button.setAttribute('aria-expanded', 'true'); button.textContent = '收起'; }
 }
 
 /** At the end of a run the saved card replaces the live one in the same task: it eases from the live card's

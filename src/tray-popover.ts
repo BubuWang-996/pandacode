@@ -30,7 +30,7 @@ refreshTheme();
 window.addEventListener('storage', event => { if (event.key === 'pandacode.theme' || event.key === 'pandacode.palette') location.reload(); });
 
 const host = document.querySelector<HTMLDivElement>('#app')!;
-host.innerHTML = `<main class="tray" aria-label="PandaCode"><header class="tray-header"><img class="tray-mark" src="/icon.svg" alt=""><strong>PandaCode</strong><span class="tray-summary"></span><button type="button" class="tray-icon-button tray-open-app" aria-label="Open PandaCode" title="Open PandaCode">${icon('external')}</button></header><div class="tray-alert"><span class="tray-alert-icon" data-state-tone="danger" aria-hidden="true" hidden>${icon('alert')}</span><span class="tray-alert-text" role="alert"></span><button type="button" class="tray-icon-button tray-alert-dismiss" aria-label="Dismiss error" hidden>${icon('close')}</button></div><div class="tray-body"></div><footer class="tray-footer"><button type="button" class="tray-open-app">Open PandaCode</button><button type="button" class="tray-quit">Quit</button></footer></main>`;
+host.innerHTML = `<main class="tray" aria-label="PandaCode"><header class="tray-header"><img class="tray-mark" src="/icon.svg" alt=""><strong>PandaCode</strong><span class="tray-summary"></span><button type="button" class="tray-icon-button tray-open-app" aria-label="打开 PandaCode" title="打开 PandaCode">${icon('external')}</button></header><div class="tray-alert"><span class="tray-alert-icon" data-state-tone="danger" aria-hidden="true" hidden>${icon('alert')}</span><span class="tray-alert-text" role="alert"></span><button type="button" class="tray-icon-button tray-alert-dismiss" aria-label="关闭错误提示" hidden>${icon('close')}</button></div><div class="tray-body"></div><footer class="tray-footer"><button type="button" class="tray-open-app">打开 PandaCode</button><button type="button" class="tray-quit">退出</button></footer></main>`;
 const body = host.querySelector<HTMLDivElement>('.tray-body')!;
 const alertBox = host.querySelector<HTMLDivElement>('.tray-alert')!;
 const alertText = alertBox.querySelector<HTMLElement>('.tray-alert-text')!;
@@ -56,9 +56,9 @@ const name = (id: string) => NAMES[id as ProviderId] ?? id;
 function row(task: TrayTask, kind: 'running' | 'waiting' | 'finished'): string {
   const elapsed = duration(Date.now() - task.at);
   const sub = [task.project, kind === 'finished' ? (elapsed === 'now' ? 'just now' : `${elapsed} ago`) : elapsed].filter(Boolean).join(' · ');
-  const status = kind === 'running' ? '<span class="tray-spinner" aria-label="Running"></span>'
-    : kind === 'waiting' ? '<span class="tray-pill">Respond</span>'
-    : task.failed ? `<span class="tray-result failed" aria-label="Failed">${icon('close')}</span>` : `<span class="tray-result" aria-label="Done">${icon('check')}</span>`;
+  const status = kind === 'running' ? '<span class="tray-spinner" aria-label="运行中"></span>'
+    : kind === 'waiting' ? '<span class="tray-pill">回复</span>'
+    : task.failed ? `<span class="tray-result failed" aria-label="失败">${icon('close')}</span>` : `<span class="tray-result" aria-label="完成">${icon('check')}</span>`;
   return `<button type="button" class="tray-row" data-id="${escape(task.id)}"><span class="tray-logo">${providerLogo(task.provider)}</span><span class="tray-text"><span class="tray-title">${escape(task.title || 'Untitled task')}</span><span class="tray-sub">${escape(sub)}</span></span>${status}</button>`;
 }
 
@@ -80,7 +80,7 @@ function usageBlock(usage: AgentUsage, asking = false): string {
   // with nothing to show keeps its row with the panel's short state label.
   const saved = usage.stale && usage.checkedAt > 0 ? `saved ${clockLabel(usage.checkedAt)}` : '';
   const stale = usage.stale ? `<span class="tray-stale" title="${escape(statusLabel(usage))}">${escape(saved || 'stale')}</span>` : '';
-  const state = asking && usage.provider === 'claude' ? '<p class="tray-state tray-asking">Asking Claude Code…</p>'
+  const state = asking && usage.provider === 'claude' ? '<p class="tray-state tray-asking">正在询问 Claude Code…</p>'
     : !usage.windows.length ? `<p class="tray-state">${escape(statusLabel(usage) || 'No limits reported')}</p>` : '';
   return `<div class="tray-usage"><div class="tray-usage-head"><span class="tray-logo">${providerLogo(usage.provider)}</span><span>${escape(name(usage.provider))}</span>${plan}${stale}</div>${windows}${state}</div>`;
 }
@@ -110,14 +110,14 @@ function render(): void {
   if (!snapshot) return;
   const { running, waiting, finished, checking } = snapshot;
   const usage = withAsking(snapshot.usage, Boolean(snapshot.askingClaude));
-  const parts = [running.length && `${running.length} running`, (waiting.length + finished.length) && `${waiting.length + finished.length} to review`].filter(Boolean);
-  summary.textContent = parts.length ? parts.join(' · ') : 'All quiet';
-  const sections = ([['Running', running, 'running'], ['Needs you', waiting, 'waiting'], ['Finished', finished, 'finished']] as const)
+  const parts = [running.length && `运行 ${running.length}`, (waiting.length + finished.length) && `待处理 ${waiting.length + finished.length}`].filter(Boolean);
+  summary.textContent = parts.length ? parts.join(' · ') : '暂无活动';
+  const sections = ([['运行中', running, 'running'], ['待处理', waiting, 'waiting'], ['已完成', finished, 'finished']] as const)
     .filter(([, tasks]) => tasks.length)
     .map(([label, tasks, kind]) => `<section class="tray-section"><h2>${label}</h2>${tasks.map(task => row(task, kind)).join('')}</section>`).join('');
-  const usageBody = usage.length ? usage.map(item => usageBlock(item, Boolean(snapshot!.askingClaude))).join('') : `<p class="tray-quiet">${checking ? 'Checking plan limits…' : 'No plan limits reported.'}</p>`;
+  const usageBody = usage.length ? usage.map(item => usageBlock(item, Boolean(snapshot!.askingClaude))).join('') : `<p class="tray-quiet">${checking ? '正在检查套餐限额…' : '没有可用的套餐限额数据。'}</p>`;
   const focused = (document.activeElement as HTMLElement | null)?.dataset.id;
-  body.innerHTML = `${sections || '<p class="tray-quiet tray-empty">No agents running.</p>'}<section class="tray-section tray-plan"><h2>Plan usage<button type="button" class="tray-icon-button tray-refresh${checking ? ' checking' : ''}" aria-label="Refresh usage" title="Refresh usage"${checking ? ' aria-busy="true"' : ''}>${icon('refresh')}</button></h2>${usageBody}</section>`;
+  body.innerHTML = `${sections || '<p class="tray-quiet tray-empty">没有运行中的 Agent。</p>'}<section class="tray-section tray-plan"><h2>套餐用量<button type="button" class="tray-icon-button tray-refresh${checking ? ' checking' : ''}" aria-label="刷新用量" title="刷新用量"${checking ? ' aria-busy="true"' : ''}>${icon('refresh')}</button></h2>${usageBody}</section>`;
   if (focused) body.querySelector<HTMLElement>(`.tray-row[data-id="${CSS.escape(focused)}"]`)?.focus();
   resize();
 }

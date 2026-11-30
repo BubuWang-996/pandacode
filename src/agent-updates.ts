@@ -81,8 +81,8 @@ export function initializeAgentUpdates(host: AgentUpdatesHost): AgentUpdatesCont
       popup = document.createElement('section');
       popup.className = 'agent-updates-popup floating-menu';
       popup.dataset.browserOverlay = 'true'; popup.dataset.placement = 'above';
-      popup.setAttribute('role', 'region'); popup.setAttribute('aria-label', 'Agent updates');
-      popup.innerHTML = `<header><strong>Agent updates</strong><button type="button" class="agent-update-later">Later</button></header><ul class="agent-updates-list"></ul><button type="button" class="agent-updates-details">View all agents ${icon('forward')}</button>`;
+      popup.setAttribute('role', 'region'); popup.setAttribute('aria-label', 'Agent 更新');
+      popup.innerHTML = `<header><strong>Agent 更新</strong><button type="button" class="agent-update-later">稍后</button></header><ul class="agent-updates-list"></ul><button type="button" class="agent-updates-details">查看所有 Agent ${icon('forward')}</button>`;
       popupFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
       popup.addEventListener('click', onClick);
       popup.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); later(); } });
@@ -105,7 +105,7 @@ export function initializeAgentUpdates(host: AgentUpdatesHost): AgentUpdatesCont
       let row = rows.get(entry.provider);
       if (!row) {
         row = document.createElement('li'); row.className = 'agent-update-row'; row.dataset.provider = entry.provider;
-        row.innerHTML = `<div class="agent-update-main">${providerLogo(entry.provider)}<div class="agent-update-copy"><strong></strong><span class="agent-update-version"></span><span class="agent-update-details"></span></div><span class="agent-update-state"></span><button type="button" class="secondary-button agent-update-button"></button><button type="button" class="agent-update-guide" data-action="open-url">Guide ${icon('forward')}</button></div><p class="agent-update-message" hidden></p>`;
+        row.innerHTML = `<div class="agent-update-main">${providerLogo(entry.provider)}<div class="agent-update-copy"><strong></strong><span class="agent-update-version"></span><span class="agent-update-details"></span></div><span class="agent-update-state"></span><button type="button" class="secondary-button agent-update-button"></button><button type="button" class="agent-update-guide" data-action="open-url">使用指南 ${icon('forward')}</button></div><p class="agent-update-message" hidden></p>`;
       }
       const progress = pending.get(entry.provider), failure = failures.get(entry.provider);
       row.querySelector('strong')!.textContent = entry.name;
@@ -119,15 +119,15 @@ export function initializeAgentUpdates(host: AgentUpdatesHost): AgentUpdatesCont
       const button = row.querySelector<HTMLButtonElement>('.agent-update-button')!;
       const canUpdate = entry.status === 'available' && entry.canUpdate;
       button.hidden = !canUpdate && !progress; button.disabled = Boolean(pending.size || checking);
-      button.setAttribute('aria-label', `Update ${entry.name}`); button.setAttribute('aria-busy', String(Boolean(progress)));
-      button.textContent = progress ? progress.phase === 'verifying' ? 'Verifying…' : 'Updating…' : 'Update';
+      button.setAttribute('aria-label', `更新 ${entry.name}`); button.setAttribute('aria-busy', String(Boolean(progress)));
+      button.textContent = progress ? progress.phase === 'verifying' ? '验证中…' : '正在更新…' : '更新';
       const state = row.querySelector<HTMLElement>('.agent-update-state')!;
       state.hidden = Boolean(canUpdate || progress);
-      state.textContent = entry.status === 'current' ? 'Up to date' : entry.status === 'error' ? 'Unavailable' : 'Manual update';
+      state.textContent = entry.status === 'current' ? '已是最新版' : entry.status === 'error' ? '不可用' : '手动更新';
       const guide = row.querySelector<HTMLButtonElement>('.agent-update-guide')!;
       const docs = docsUrl(entry.docsUrl);
       guide.hidden = !docs || canUpdate || Boolean(progress); guide.dataset.url = docs || '';
-      guide.setAttribute('aria-label', `${entry.name} update guide`);
+      guide.setAttribute('aria-label', `${entry.name} 更新指南`);
       const message = row.querySelector<HTMLElement>('.agent-update-message')!;
       const text = failure || progress?.message || (entry.status === 'error' ? entry.message || 'Could not check this agent.' : entry.status === 'unsupported' || entry.status === 'available' && !entry.canUpdate ? entry.message || 'Use this agent’s package manager to update it.' : '');
       message.textContent = text; message.hidden = !text;
@@ -146,7 +146,7 @@ export function initializeAgentUpdates(host: AgentUpdatesHost): AgentUpdatesCont
       const check = dialogBody!.querySelector<HTMLButtonElement>('.agent-updates-check')!;
       check.disabled = Boolean(checking || pending.size); check.setAttribute('aria-busy', String(Boolean(checking)));
       const status = dialogBody!.querySelector<HTMLElement>('.agent-updates-status')!;
-      status.textContent = checkError || (checking ? 'Checking installed agents…' : 'Checks run every 6 hours. Updates start only when you choose Update.');
+      status.textContent = checkError || (checking ? '正在检查已安装的 Agent…' : '每 6 小时检查一次，点击「更新」后才安装。');
       status.classList.toggle('is-error', Boolean(checkError)); status.setAttribute('role', checkError ? 'alert' : 'status');
     }
     syncPopup();
@@ -205,7 +205,7 @@ export function initializeAgentUpdates(host: AgentUpdatesHost): AgentUpdatesCont
   async function show(): Promise<void> {
     if (disposed) return;
     manualRevision++; allowPopup = false; hidePopup();
-    const dialog = host.modal('Agent updates', `<section class="agent-updates"><div class="agent-updates-toolbar"><span>Installed agents</span><button type="button" class="secondary-button agent-updates-check">${icon('refresh')}Check updates</button></div><ul class="agent-updates-list"></ul><p class="agent-updates-status" role="status"></p><div class="dialog-footer"><button type="button" class="secondary-button agent-updates-close">Done</button></div></section>`, 'agent-updates-dialog');
+    const dialog = host.modal('Agent updates', `<section class="agent-updates"><div class="agent-updates-toolbar"><span>已安装的 Agent</span><button type="button" class="secondary-button agent-updates-check">${icon('refresh')}检查更新</button></div><ul class="agent-updates-list"></ul><p class="agent-updates-status" role="status"></p><div class="dialog-footer"><button type="button" class="secondary-button agent-updates-close">完成</button></div></section>`, 'agent-updates-dialog');
     dialogBody = dialog.querySelector<HTMLElement>('.agent-updates')!;
     dialogBody.addEventListener('click', onClick); render();
     dialogBody.querySelector<HTMLButtonElement>('.agent-updates-check')!.focus({ preventScroll: true });

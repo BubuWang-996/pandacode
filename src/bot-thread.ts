@@ -34,11 +34,11 @@ function readJson<T>(key: string, fallback: T): T {
 export function crumbHtml(bot: Bot, options: { where: string; status: string; nextModel?: { running: string; next: string } }): string {
   const id = escape(bot.id), name = escape(bot.name);
   const next = options.nextModel ? `${escape(options.nextModel.running)} finishes this turn. ${escape(options.nextModel.next)} starts with the next one.` : '';
-  return `<span class="bot-crumb"><button class="bot-crumb-who" data-action="bot-settings" data-bot="${id}" aria-label="View bot settings" title="Profile, memory, schedules, channels and rules">${botAvatarHtml(bot.avatar, bot.name, 'bot-crumb-avatar', bot.color)}<strong>${name}</strong></button>`
+  return `<span class="bot-crumb"><button class="bot-crumb-who" data-action="bot-settings" data-bot="${id}" aria-label="查看 Bot 设置" title="资料、记忆、计划、频道和规则">${botAvatarHtml(bot.avatar, bot.name, 'bot-crumb-avatar', bot.color)}<strong>${name}</strong></button>`
     + `${options.where ? `<span class="bot-crumb-where">${escape(options.where)}</span>` : ''}<span class="bot-crumb-state sr-only">${escape(options.status)}</span>`
-    + `${next ? `<span class="bot-next-model" tabindex="0" role="note" aria-label="${next}" title="${next}">${CLOCK}After this turn</span>` : ''}</span>`
+    + `${next ? `<span class="bot-next-model" tabindex="0" role="note" aria-label="${next}" title="${next}">${CLOCK}本轮结束后</span>` : ''}</span>`
     + `<button class="icon-button bot-crumb-action" data-action="bot-pause" data-bot="${id}" aria-label="${bot.paused ? 'Resume' : 'Pause'} ${name}" title="${bot.paused ? 'Resume: schedules, check-ins and channels continue' : 'Pause: stop work and hold schedules and messages'}" aria-pressed="${bot.paused}">${icon(bot.paused ? 'play' : 'pause')}</button>`
-    + `<button class="icon-button bot-crumb-action" data-action="bot-settings" data-bot="${id}" aria-label="${name} settings" title="Settings">${icon('settings')}</button>`;
+    + `<button class="icon-button bot-crumb-action" data-action="bot-settings" data-bot="${id}" aria-label="${name} 设置" title="设置">${icon('settings')}</button>`;
 }
 
 /** Three things to ask, matched to what the bot is for. */
@@ -60,7 +60,7 @@ export function welcomeHtml(bot: Bot): string {
   const setup = ([['profile', 'edit', 'Instructions'], ['memory', 'leaf', 'Memory'], ['schedules', 'refresh', 'Schedules'], ['channels', 'globe', 'Connections']] as const)
     .map(([tab, glyph, label]) => `<button data-action="bot-settings" data-bot="${id}" data-tab="${tab}">${icon(glyph)}${label}</button>`).join('');
   const chips = suggestions(`${bot.role} ${bot.name}`).map(text => `<button class="bot-suggestion" data-action="suggest" data-text="${escape(text)}">${escape(text)}</button>`).join('');
-  return `<div class="new-task-welcome bot-welcome">${botAvatarHtml(bot.avatar, bot.name, 'bot-welcome-avatar', bot.color)}<h1>${escape(bot.name)} is ready.</h1><p>Ask, then watch it work.</p><div class="bot-suggestions" role="group" aria-label="Suggestions">${chips}</div><div class="bot-welcome-setup" role="group" aria-label="Set up ${escape(bot.name)}">${setup}</div></div>`;
+  return `<div class="new-task-welcome bot-welcome">${botAvatarHtml(bot.avatar, bot.name, 'bot-welcome-avatar', bot.color)}<h1>${escape(bot.name)} 已就绪。</h1><p>发送消息开始对话。</p><div class="bot-suggestions" role="group" aria-label="建议">${chips}</div><div class="bot-welcome-setup" role="group" aria-label="设置 ${escape(bot.name)}">${setup}</div></div>`;
 }
 
 /** "Today 3:04 PM", "Yesterday 9:12 AM", "Tue, Oct 6 3:04 PM". */
@@ -102,7 +102,7 @@ function setReactions(key: string, list: string[]): void {
 }
 function reactionsHtml(key: string): string {
   const list = reactionsFor(key);
-  return list.length ? `<div class="bot-reactions">${list.map(emoji => `<button type="button" class="bot-reaction" data-bot-unreact="${escape(emoji)}" aria-label="Remove your ${escape(emoji)} reaction" aria-pressed="true">${escape(emoji)}</button>`).join('')}</div>` : '';
+  return list.length ? `<div class="bot-reactions">${list.map(emoji => `<button type="button" class="bot-reaction" data-bot-unreact="${escape(emoji)}" aria-label="移除你的 ${escape(emoji)} 表情回应" aria-pressed="true">${escape(emoji)}</button>`).join('')}</div>` : '';
 }
 
 const nearBottom = (transcript: HTMLElement) => transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < NEAR_BOTTOM_PX;
@@ -121,7 +121,7 @@ export function decorateTranscript(transcript: HTMLElement, bot: Bot, sessionId:
     const user = article.classList.contains('user-message'), at = message.createdAt < 1e12 ? message.createdAt * 1000 : message.createdAt;
     if (!user && message.id > 0) replies++;
     if (!user && !divided && unreadAfter !== undefined && at > unreadAfter && message.id > 0) {
-      article.insertAdjacentHTML('beforebegin', '<div class="bot-divider bot-unread" role="separator" aria-label="New messages"><span>New messages</span></div>');
+      article.insertAdjacentHTML('beforebegin', '<div class="bot-divider bot-unread" role="separator" aria-label="新消息"><span>新消息</span></div>');
       divided = true;
     }
     if (!previous || new Date(previous.at).toDateString() !== new Date(at).toDateString()) article.insertAdjacentHTML('beforebegin', `<div class="bot-divider bot-day" role="separator"><span>${escape(dayLabel(at))}</span></div>`);
@@ -136,7 +136,7 @@ export function decorateTranscript(transcript: HTMLElement, bot: Bot, sessionId:
     const actions = article.querySelector<HTMLElement>(':scope > .message-actions');
     if (actions && message.id > 0) {
       actions.insertAdjacentHTML('afterbegin', `<time class="bot-message-time" datetime="${new Date(at).toISOString()}">${escape(new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</time>`);
-      actions.querySelector('.message-action-status')?.insertAdjacentHTML('beforebegin', `<button type="button" data-bot-reply aria-label="Reply" title="Reply">${REPLY}</button><button type="button" data-bot-react aria-label="React" title="React" aria-expanded="false">${SMILE}</button><span class="bot-react-menu" role="group" aria-label="Reactions" hidden>${REACTIONS.map(emoji => `<button type="button" data-bot-emoji="${emoji}" aria-label="React with ${emoji}">${emoji}</button>`).join('')}</span>`);
+      actions.querySelector('.message-action-status')?.insertAdjacentHTML('beforebegin', `<button type="button" data-bot-reply aria-label="回复" title="回复">${REPLY}</button><button type="button" data-bot-react aria-label="添加表情" title="添加表情" aria-expanded="false">${SMILE}</button><span class="bot-react-menu" role="group" aria-label="表情回应" hidden>${REACTIONS.map(emoji => `<button type="button" data-bot-emoji="${emoji}" aria-label="用 ${emoji} 回应">${emoji}</button>`).join('')}</span>`);
       article.dataset.reactionKey = `${sessionId}:${message.id}`;
       actions.insertAdjacentHTML('beforebegin', reactionsHtml(article.dataset.reactionKey));
     }
@@ -190,7 +190,7 @@ function paintBotMessages(transcript: HTMLElement, messages: SavedMessage[], mar
 function collaborationGroupHtml(group: BotMessageMarker[]): string {
   if (group.length > 1) {
     const names = [...new Set(group.map(marker => marker.botName))];
-    return `<details class="bot-collab-group"><summary>${group.length} messages with ${names.map(escape).join(', ')}</summary><div class="bot-collab-items">${group.map(marker => collaborationItemHtml(marker)).join('')}</div></details>`;
+    return `<details class="bot-collab-group"><summary>${group.length} 条来自 ${names.map(escape).join(', ')} 的消息</summary><div class="bot-collab-items">${group.map(marker => collaborationItemHtml(marker)).join('')}</div></details>`;
   }
   const marker = group[0];
   return `<details class="bot-collab-group"><summary><span>${escape(collaborationLabel(marker))}</span><span class="bot-collab-status">${escape(marker.status)}</span></summary><div class="bot-collab-body">${collaborationBody(marker)}</div></details>`;
@@ -247,7 +247,7 @@ function decorateSteps(transcript: HTMLElement): void {
     const key = turn.dataset.turnKey ?? '';
     if (!folded.has(key) && localStorage.getItem('pandacode.activityExpanded') !== 'true') (turn as HTMLDetailsElement).open = false;
     folded.add(key);
-    if (failed) label.insertAdjacentHTML('afterend', `<span class="bot-steps-failed">${failed} failed</span>`);
+    if (failed) label.insertAdjacentHTML('afterend', `<span class="bot-steps-failed">${failed} 失败</span>`);
   }
 }
 
@@ -282,7 +282,7 @@ export function paintReplyChip(sessionId: string): void {
   // A sent (or rewritten) prompt drops the reply with its quote.
   if (reply && field && !field.value.startsWith(reply.quote)) reply = undefined;
   if (!composer || !field || reply?.sessionId !== sessionId) return;
-  field.insertAdjacentHTML('beforebegin', `<div class="bot-reply-chip">${REPLY}<span>Replying to ${escape(reply.author)}</span><button type="button" data-bot-reply-cancel aria-label="Cancel reply">${icon('close')}</button></div>`);
+  field.insertAdjacentHTML('beforebegin', `<div class="bot-reply-chip">${REPLY}<span>正在回复 ${escape(reply.author)}</span><button type="button" data-bot-reply-cancel aria-label="取消回复">${icon('close')}</button></div>`);
   composer.querySelector('[data-bot-reply-cancel]')!.addEventListener('click', () => {
     const quote = reply?.quote ?? '', value = prompt()?.value ?? '';
     reply = undefined;
@@ -384,7 +384,7 @@ function tick(): void {
   const text = indicator.querySelector<HTMLElement>('.bot-working-label')!, elapsed = indicator.querySelector<HTMLElement>('.bot-working-elapsed')!;
   if (text.textContent !== label) {
     text.textContent = label;
-    indicator.querySelector<HTMLElement>('[role="status"]')!.textContent = `${live.bot.name} is working: ${label}`;
+    indicator.querySelector<HTMLElement>('[role="status"]')!.textContent = `${live.bot.name} 正在工作：${label}`;
   }
   const duration = now - current.startedAt;
   elapsed.textContent = duration >= ELAPSED_AFTER_MS ? formatDuration(duration) : '';

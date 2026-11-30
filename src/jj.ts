@@ -42,8 +42,8 @@ export function jjPanelHtml(status: JjStatus, log: JjChange[] | null, busy = fal
 <div class="branch-card"><span>${icon('branch')}<span><code>${escape(change?.changeId.slice(0, 8) ?? '')}</code> ${escape(change ? title(change) : 'No working-copy change')}</span></span>${change ? bookmarks(change) : ''}</div>
 ${change?.conflict ? `<p class="inspector-hint" role="alert">${icon('alert')}This change has conflicts. Resolve them with <code>jj resolve</code>.</p>` : ''}
 <div class="change-summary"><span>${status.files.length ? status.files.length + ' changed files' : 'No changes in this change'}</span>${status.files.length ? '' : icon('check')}</div>
-${files ? `<section class="change-group"><div class="change-group-title"><span>Changes <small>${status.files.length}</small></span></div>${files}</section>` : ''}
-<form class="commit-form jj-form"><label for="jj-message">Description</label><textarea id="jj-message" rows="3" placeholder="Describe this change…" aria-label="Change description">${escape(change?.description ?? '')}</textarea>
+${files ? `<section class="change-group"><div class="change-group-title"><span>更改 <small>${status.files.length}</small></span></div>${files}</section>` : ''}
+<form class="commit-form jj-form"><label for="jj-message">描述</label><textarea id="jj-message" rows="3" placeholder="Describe this change…" aria-label="Change description">${escape(change?.description ?? '')}</textarea>
 <div class="jj-actions"><button type="button" class="secondary-button" data-jj="describe" ${disabled}>Describe</button><button type="button" class="secondary-button" data-jj="new" ${disabled}>${icon('plus')}New</button><button class="commit-button" data-jj="commit" ${disabled}>${icon('check')}Commit</button></div></form>
 <section class="change-group jj-log"><div class="change-group-title"><span>Log${log ? ` <small>${log.length}</small>` : ''}</span></div>${log ? rows || '<p class="inspector-hint">No changes yet.</p>' : '<p class="inspector-hint" role="status">Loading log…</p>'}</section>
 </div>`;

@@ -56,7 +56,7 @@ export function mountSimulator(root: HTMLElement, host: SimulatorHost) {
       <button type="button" class="sim-device" data-sim="device" aria-haspopup="menu" aria-label="Choose simulator">${icon('phone')}<span class="sim-device-name">Simulator</span><small class="sim-device-runtime"></small>${icon('down')}</button>
       <div class="sim-actions" role="toolbar" aria-label="Simulator controls">
         <button type="button" class="icon-button" data-sim="power" aria-label="Boot simulator" title="Boot">${icon('stop')}</button>
-        <button type="button" class="icon-button" data-sim="back" aria-label="Back" title="Back" hidden>${icon('back')}</button>
+        <button type="button" class="icon-button" data-sim="back" aria-label="返回" title="返回" hidden>${icon('back')}</button>
         <button type="button" class="icon-button" data-sim="home" aria-label="Home" title="Home">${icon('circle')}</button>
         <button type="button" class="icon-button" data-sim="recents" aria-label="Recent apps" title="Recent apps" hidden>${icon('square')}</button>
         <button type="button" class="icon-button" data-sim="lock" aria-label="Lock" title="Lock">${icon('lock')}</button>
@@ -119,7 +119,7 @@ export function mountSimulator(root: HTMLElement, host: SimulatorHost) {
 
   function render(): void {
     const chosen = current();
-    root.querySelector('.sim-device-name')!.textContent = chosen?.name ?? (status?.available ? 'No simulators' : 'Simulator');
+    root.querySelector('.sim-device-name')!.textContent = chosen?.name ?? (status?.available ? '暂无模拟器' : 'Simulator');
     root.querySelector('.sim-device-runtime')!.textContent = chosen ? `${chosen.runtime} · ${chosen.state === 'Booted' ? 'Running' : chosen.state}` : '';
     button('device').title = chosen ? `${chosen.name} · ${chosen.runtime}` : '';
     const power = button('power');

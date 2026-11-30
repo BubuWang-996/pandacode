@@ -16,7 +16,7 @@ import type {
 const TYPEAHEAD_MS = 600;
 /** The most rows PageUp/PageDown move in the Languages list. */
 const LANGUAGE_PAGE_MAX = 10;
-const message = (cause: unknown) => errorText(cause, 'An unexpected error occurred.');
+const message = (cause: unknown) => errorText(cause, '发生意外错误。');
 const testModel = <T = unknown>(request: VoiceLocalTestRequest) => call<T>('voice_local_test_model', request);
 
 /** Voice preferences shared by the Input and Transcription cards. Reloads and saves share one queue, so neither a late

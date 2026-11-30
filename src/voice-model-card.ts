@@ -57,7 +57,7 @@ function bestLanguage(model: VoiceLocalModel): string | undefined {
 function accuracyFact(model: VoiceLocalModel, code: string): string {
   const score = model.benchmark?.accuracy?.[code];
   if (!validScore(score)) return `${escape(languageName(code))}: not benchmarked`;
-  return `${escape(languageName(code))}: <strong>${escape(score.grade)}</strong> (${score.errorPercent.toFixed(2)}% error)`;
+  return `${escape(languageName(code))}: <strong>${escape(score.grade)}</strong> （错误率 ${score.errorPercent.toFixed(2)}%）`;
 }
 
 function speedFact(model: VoiceLocalModel): string {
@@ -109,42 +109,42 @@ export function partialPercent(model: VoiceLocalModel): number {
 
 function badgesHtml(model: VoiceLocalModel): string {
   const badges = [
-    model.recommended ? `<li class="voice-model-badge" data-badge="recommended">${STAR}Recommended</li>` : '',
-    model.supportsStreaming ? '<li class="voice-model-badge">Live preview</li>' : '',
-    model.supportsTranslation ? '<li class="voice-model-badge">Translate</li>' : '',
+    model.recommended ? `<li class="voice-model-badge" data-badge="recommended">${STAR}推荐</li>` : '',
+    model.supportsStreaming ? '<li class="voice-model-badge">实时预览</li>' : '',
+    model.supportsTranslation ? '<li class="voice-model-badge">翻译</li>' : '',
   ].join('');
   // A list (role kept explicitly: WebKit drops it from unstyled lists), so each badge is read on its own.
-  return badges ? `<ul class="voice-model-badges" role="list" aria-label="Model features">${badges}</ul>` : '';
+  return badges ? `<ul class="voice-model-badges" role="list" aria-label="模型功能">${badges}</ul>` : '';
 }
 
 function progressHtml(model: VoiceLocalModel): string {
   const fraction = downloadFraction(model), percent = Math.round(fraction * 100), name = escape(model.name);
   const label = model.state === 'verifying' ? 'Verifying…' : `Downloading ${percent}% of ${formatSize(model.size)}`;
   const value = model.state === 'verifying' ? '' : ` aria-valuenow="${percent}"`;
-  return `<div class="voice-model-progress"><span class="voice-model-progress-track" role="progressbar" aria-label="Download ${name}" aria-valuemin="0" aria-valuemax="100"${value} aria-valuetext="${label}">`
+  return `<div class="voice-model-progress"><span class="voice-model-progress-track" role="progressbar" aria-label="下载 ${name}" aria-valuemin="0" aria-valuemax="100"${value} aria-valuetext="${label}">`
     + `<span class="voice-model-progress-fill" style="--voice-progress:${fraction.toFixed(4)}"></span></span>`
     + `<span class="voice-model-progress-label">${label}</span></div>`;
 }
 
 function deleteConfirmHtml(model: VoiceLocalModel, busy: boolean): string {
   const id = escape(model.id), name = escape(model.name), disabled = busy ? ' disabled' : '';
-  return `<span class="voice-model-confirm" role="status">Delete ${name}? This frees ${formatSize(model.size)}.</span>`
-    + `<button type="button" class="ds-btn" data-voice-model-keep="${id}" aria-label="Keep ${name}"${disabled}>Cancel</button>`
-    + `<button type="button" class="ds-btn voice-model-danger" data-voice-model-confirm-delete="${id}" aria-label="Confirm deleting ${name}"${disabled}>${busy ? 'Deleting…' : 'Delete'}</button>`;
+  return `<span class="voice-model-confirm" role="status">删除 ${name}？这会释放 ${formatSize(model.size)} 空间。</span>`
+    + `<button type="button" class="ds-btn" data-voice-model-keep="${id}" aria-label="保留 ${name}"${disabled}>取消</button>`
+    + `<button type="button" class="ds-btn voice-model-danger" data-voice-model-confirm-delete="${id}" aria-label="确认删除 ${name}"${disabled}>${busy ? 'Deleting…' : 'Delete'}</button>`;
 }
 
 function testButtonHtml(model: VoiceLocalModel, test: ModelTest | undefined): string {
   const mine = test?.modelId === model.id ? test : undefined, id = escape(model.id), name = escape(model.name);
-  if (mine?.phase === 'recording') return `<button type="button" class="ds-btn" data-voice-model-test-stop="${id}" aria-label="Stop testing ${name}">${icon('stop')}Stop and transcribe</button>`;
-  if (mine?.phase === 'transcribing') return `<button type="button" class="ds-btn" disabled aria-label="Transcribing test of ${name}">Transcribing…</button>`;
-  return `<button type="button" class="ds-btn" data-voice-model-test="${id}" aria-label="Test ${name}"${test && !mine ? ' disabled' : ''}>Test model</button>`;
+  if (mine?.phase === 'recording') return `<button type="button" class="ds-btn" data-voice-model-test-stop="${id}" aria-label="停止测试 ${name}">${icon('stop')}停止并转录</button>`;
+  if (mine?.phase === 'transcribing') return `<button type="button" class="ds-btn" disabled aria-label="正在用 ${name} 转录测试录音">正在转录…</button>`;
+  return `<button type="button" class="ds-btn" data-voice-model-test="${id}" aria-label="测试 ${name}"${test && !mine ? ' disabled' : ''}>测试模型</button>`;
 }
 
 function installedActions(model: VoiceLocalModel, view: ModelCardView): string {
   const id = escape(model.id), name = escape(model.name);
   const select = model.active
-    ? `<button type="button" class="ds-btn voice-model-selected" aria-disabled="true" aria-label="${name} selected">${icon('check')}Selected</button>${testButtonHtml(model, view.test)}`
-    : `<button type="button" class="ds-btn-primary" data-voice-model-select="${id}" aria-label="Select ${name}"${view.pending.has(`select:${model.id}`) ? ' disabled' : ''}>Select</button>`;
+    ? `<button type="button" class="ds-btn voice-model-selected" aria-disabled="true" aria-label="${name} selected">${icon('check')}已选择</button>${testButtonHtml(model, view.test)}`
+    : `<button type="button" class="ds-btn-primary" data-voice-model-select="${id}" aria-label="选择 ${name}"${view.pending.has(`select:${model.id}`) ? ' disabled' : ''}>选择</button>`;
   // Native refuses to delete a model under test, so its Delete waits until the test is stopped and transcribed.
   const testing = view.test?.modelId === model.id && (view.test.phase === 'recording' || view.test.phase === 'transcribing');
   const tip = testing ? 'Stop the model test first' : 'Delete';
@@ -158,7 +158,7 @@ function actionsHtml(model: VoiceLocalModel, view: ModelCardView): string {
   if (model.state === 'installed') return installedActions(model, view);
   if (model.state === 'verifying') return progressHtml(model);
   if (model.state === 'downloading') {
-    return progressHtml(model) + `<button type="button" class="ds-btn" data-voice-model-cancel="${id}" aria-label="Cancel downloading ${name}"${view.pending.has(`cancel:${model.id}`) ? ' disabled' : ''}>Cancel</button>`;
+    return progressHtml(model) + `<button type="button" class="ds-btn" data-voice-model-cancel="${id}" aria-label="取消下载 ${name}"${view.pending.has(`cancel:${model.id}`) ? ' disabled' : ''}>取消</button>`;
   }
   return downloadButtonHtml(model, view);
 }
@@ -198,8 +198,8 @@ function noticeHtml(model: VoiceLocalModel, view: ModelCardView): string {
   const test = view.test?.modelId === model.id ? view.test : undefined;
   const transcript = test?.phase === 'done'
     ? `<p class="voice-model-transcript">${escape(transcriptText(test))}</p>`
-    : test?.phase === 'recording' ? '<p class="voice-model-transcript">Recording… say a sentence, then stop.</p>' : '';
-  const partial = partialPercent(model) && view.confirmingDelete !== model.id ? '<p class="voice-model-partial">Partly downloaded</p>' : '';
+    : test?.phase === 'recording' ? '<p class="voice-model-transcript">正在录音…说一句话，然后停止。</p>' : '';
+  const partial = partialPercent(model) && view.confirmingDelete !== model.id ? '<p class="voice-model-partial">部分已下载</p>' : '';
   return partial + (error ? `<p class="voice-model-error" role="alert">${escape(error)}</p>` : '') + transcript;
 }
 

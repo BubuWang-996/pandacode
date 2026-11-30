@@ -47,10 +47,10 @@ export async function mountBrowser(host: HTMLElement, options: Options): Promise
   const tool = (action: string, label: string, symbol: string) => `<button type="button" class="browser-tool" data-browser-action="${action}" aria-label="${label}" title="${label}">${icon(symbol)}</button>`;
   host.innerHTML = `<div class="browser-toolbar">
     ${tool('back', 'Go back', 'back')}${tool('forward', 'Go forward', 'forward')}${tool('reload', 'Reload page', 'refresh')}
-    <form class="browser-address"><span>${icon('globe')}</span><input aria-label="Browser URL" placeholder="Enter URL or localhost port" autocomplete="off" spellcheck="false" inputmode="url"><button type="submit" aria-label="Open URL">${icon('arrow')}</button></form>
+    <form class="browser-address"><span>${icon('globe')}</span><input aria-label="浏览器地址" placeholder="输入网址或本地端口" autocomplete="off" spellcheck="false" inputmode="url"><button type="submit" aria-label="打开网址">${icon('arrow')}</button></form>
     ${tool('pick', 'Attach an element', 'select')}${tool('capture', 'Attach screenshot', 'camera')}${options.test ? tool('test', 'Test with Jev', 'spark') : ''}${tool('close', 'Close browser', 'close')}
-  </div><div class="browser-location"><button type="button" data-browser-action="home">${icon('server')}Local servers</button><span class="browser-page-title"></span><button type="button" class="browser-watch-jev" data-browser-action="watch-jev" hidden>${icon('spark')}Watch Jev</button></div>
-  <div class="browser-notice" role="status" hidden></div><div class="browser-viewport"><section class="browser-home"><div class="browser-home-heading"><h2>Local servers</h2>${tool('refresh-ports', 'Refresh local servers', 'refresh')}</div><div class="browser-servers" aria-label="Local servers"></div><p class="browser-home-hint">Open a server, or enter any website above.</p></section><div class="browser-guest-placeholder" hidden></div></div>`;
+  </div><div class="browser-location"><button type="button" data-browser-action="home">${icon('server')}本地服务</button><span class="browser-page-title"></span><button type="button" class="browser-watch-jev" data-browser-action="watch-jev" hidden>${icon('spark')}查看 Jev</button></div>
+  <div class="browser-notice" role="status" hidden></div><div class="browser-viewport"><section class="browser-home"><div class="browser-home-heading"><h2>本地服务</h2>${tool('refresh-ports', 'Refresh local servers', 'refresh')}</div><div class="browser-servers" aria-label="本地服务"></div><p class="browser-home-hint">打开一个本地服务，或在上方输入网址。</p></section><div class="browser-guest-placeholder" hidden></div></div>`;
   const query = <T extends HTMLElement = HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
   const address = query<HTMLInputElement>('.browser-address input'), viewport = query('.browser-viewport');
   const notice = query('.browser-notice'), placeholder = query('.browser-guest-placeholder');
@@ -114,7 +114,7 @@ export async function mountBrowser(host: HTMLElement, options: Options): Promise
     }, 16);
   }
   function renderServers(): void {
-    query('.browser-servers').innerHTML = servers.length ? servers.map(server => `<button class="browser-server" type="button" data-server-url="${escape(server.url)}"><span class="browser-server-icon">${icon('terminal')}</span><span><strong>${escape(server.process || 'Local server')}</strong><small>${escape(new URL(server.url).host)}</small></span><span class="browser-server-dot" aria-label="Listening"></span>${icon('chevron')}</button>`).join('') : '<div class="browser-no-servers">No local servers found.<small>Start your app in the terminal, then refresh.</small></div>';
+    query('.browser-servers').innerHTML = servers.length ? servers.map(server => `<button class="browser-server" type="button" data-server-url="${escape(server.url)}"><span class="browser-server-icon">${icon('terminal')}</span><span><strong>${escape(server.process || 'Local server')}</strong><small>${escape(new URL(server.url).host)}</small></span><span class="browser-server-dot" aria-label="正在监听"></span>${icon('chevron')}</button>`).join('') : '<div class="browser-no-servers">未发现本地服务。<small>在终端启动应用后刷新。</small></div>';
   }
   async function refreshServers(): Promise<void> {
     const ticket = ++request;
@@ -143,7 +143,7 @@ export async function mountBrowser(host: HTMLElement, options: Options): Promise
     }
   }
   function showSamplePage(): void {
-    placeholder.innerHTML = `<div class="browser-preview-label">Browser preview · sample page</div><div class="browser-sample"><span class="browser-sample-kicker">LOCAL PREVIEW</span><h2>Your app, right here.</h2><p>Inspect the page beside your conversation.</p><button type="button" class="browser-sample-button">Try the interaction</button></div>`;
+    placeholder.innerHTML = `<div class="browser-preview-label">浏览器预览 · 示例页面</div><div class="browser-sample"><span class="browser-sample-kicker">本地预览</span><h2>应用预览</h2><p>在对话旁查看页面。</p><button type="button" class="browser-sample-button">试用交互</button></div>`;
   }
   function attachElement(element: BrowserElement): void {
     if (disposed || !pickTask) return;

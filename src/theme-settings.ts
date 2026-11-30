@@ -29,17 +29,17 @@ const swatchesOf = (theme: VsixTheme) => ['editor.background', 'sideBar.backgrou
 export function mountThemeSettings(host: HTMLElement, options: ThemeSettingsHost): () => void {
   let themes: VsixTheme[] = [], busy = false, disposed = false;
   host.innerHTML = `<section class="colors-section" aria-labelledby="accent-heading">
-      <h3 id="accent-heading">Accent</h3>
+      <h3 id="accent-heading">强调色</h3>
       <div class="accent-choices" role="radiogroup" aria-labelledby="accent-heading"></div>
-      <p class="colors-note" hidden>A VS Code theme is active, so its own colors are used and wallpapers no longer change them.</p>
+      <p class="colors-note" hidden>当前使用 VS Code 主题配色。切换壁纸不会改变配色。</p>
     </section>
     <section class="colors-section" aria-labelledby="vsix-heading">
-      <h3 id="vsix-heading">VS Code theme</h3>
+      <h3 id="vsix-heading">VS Code 主题</h3>
       <div class="colors-card">
         <div class="vsix-list" role="radiogroup" aria-labelledby="vsix-heading" aria-busy="true"></div>
         <div class="vsix-actions">
-          <button type="button" class="secondary-button" data-colors="import">${icon('download')}Import .vsix…</button>
-          <form class="vsix-install"><input name="extension" placeholder="publisher.extension" aria-label="Open VSX extension ID" autocomplete="off" spellcheck="false" maxlength="201" required><button class="secondary-button">Install</button></form>
+          <button type="button" class="secondary-button" data-colors="import">${icon('download')}导入 .vsix…</button>
+          <form class="vsix-install"><input name="extension" placeholder="publisher.extension" aria-label="Open VSX 扩展 ID" autocomplete="off" spellcheck="false" maxlength="201" required><button class="secondary-button">安装</button></form>
         </div>
       </div>
       <p class="vsix-status" role="status" aria-live="polite"></p>
@@ -60,7 +60,7 @@ export function mountThemeSettings(host: HTMLElement, options: ThemeSettingsHost
         : option({ mode: 'wallpaper' }, 'Wallpaper', palette.wallpaperAccent ?? CLASSIC, 'title="The most vivid color of the current wallpaper"'),
       option({ mode: 'classic' }, 'Classic', CLASSIC),
       ...SWATCHES.map((color, i) => option({ mode: 'custom', color }, SWATCH_NAMES[i], color)),
-      `<label class="accent-choice accent-custom ${own && !locked ? 'accent-custom-on' : ''}"><span class="accent-swatch${own ? '' : ' accent-swatch-pick'}" style="--swatch:${escape(custom)}"></span><span>Custom</span><input type="color" value="${escape(custom)}" aria-label="Custom accent color" ${locked ? 'disabled' : ''}></label>`,
+      `<label class="accent-choice accent-custom ${own && !locked ? 'accent-custom-on' : ''}"><span class="accent-swatch${own ? '' : ' accent-swatch-pick'}" style="--swatch:${escape(custom)}"></span><span>自定义</span><input type="color" value="${escape(custom)}" aria-label="自定义强调色" ${locked ? 'disabled' : ''}></label>`,
     ].join('');
     host.querySelector<HTMLElement>('.colors-note')!.hidden = !locked;
   }
@@ -75,10 +75,10 @@ export function mountThemeSettings(host: HTMLElement, options: ThemeSettingsHost
     const row = (theme: VsixTheme | null) => {
       const id = theme?.id ?? '';
       const swatches = theme ? swatchesOf(theme).map(color => `<i style="--swatch:${escape(color)}"></i>`).join('') : `<i class="vsix-bamboo" style="--swatch:${escape(ownAccent())}"></i>`;
-      return `<div class="vsix-row"><button type="button" role="radio" class="vsix-choice" aria-checked="${id === active}" data-theme-id="${escape(id)}"><span class="vsix-swatches" aria-hidden="true">${swatches}</span><span class="vsix-name"><strong>${escape(theme?.name ?? 'PandaCode')}</strong><small>${escape(theme ? `${theme.extension} · ${theme.kind === 'dark' ? 'Dark' : 'Light'}` : palette.sky ? 'Built in · your accent, over the sky' : 'Built in · accent and wallpaper apply')}</small></span></button>${theme ? `<button type="button" class="icon-button vsix-remove" data-remove="${escape(id)}" aria-label="Remove ${escape(theme.name)}" title="Remove">${icon('trash')}</button>` : ''}</div>`;
+      return `<div class="vsix-row"><button type="button" role="radio" class="vsix-choice" aria-checked="${id === active}" data-theme-id="${escape(id)}"><span class="vsix-swatches" aria-hidden="true">${swatches}</span><span class="vsix-name"><strong>${escape(theme?.name ?? 'PandaCode')}</strong><small>${escape(theme ? `${theme.extension} · ${theme.kind === 'dark' ? 'Dark' : 'Light'}` : palette.sky ? 'Built in · your accent, over the sky' : 'Built in · accent and wallpaper apply')}</small></span></button>${theme ? `<button type="button" class="icon-button vsix-remove" data-remove="${escape(id)}" aria-label="移除 ${escape(theme.name)}" title="移除">${icon('trash')}</button>` : ''}</div>`;
     };
     list.setAttribute('aria-busy', 'false');
-    list.innerHTML = row(null) + themes.map(row).join('') + (themes.length ? '' : '<p class="vsix-empty">Import a .vsix or install one by ID, such as <code>dracula-theme.theme-dracula</code>.</p>');
+    list.innerHTML = row(null) + themes.map(row).join('') + (themes.length ? '' : '<p class="vsix-empty">导入 .vsix，或输入扩展 ID 安装，例如 <code>dracula-theme.theme-dracula</code>.</p>');
   }
   async function load(): Promise<void> {
     try { themes = await options.call<VsixTheme[]>('themes_list'); }

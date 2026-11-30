@@ -65,5 +65,5 @@ export function behindText(check: RemoteRepoCheck): string {
 }
 
 export function behindDialog(name: string, check: RemoteRepoCheck): string {
-  return `<form id="remote-behind-form"><p class="dialog-description">${escape(behindText(check))} ${escape(name)} will start from GitHub’s ${escape(check.branch)}.</p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button type="submit" class="primary-button">Continue</button></div></form>`;
+  return `<form id="remote-behind-form"><p class="dialog-description">${escape(behindText(check))} ${escape(name)} will start from GitHub’s ${escape(check.branch)}.</p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button">继续</button></div></form>`;
 }

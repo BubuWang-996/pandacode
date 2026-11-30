@@ -12,14 +12,14 @@ export function mountSupportDetails(host: HTMLDetailsElement): () => void {
 
   async function load(): Promise<void> {
     if (disposed || loaded || loading || !host.open) return;
-    loading = true; retry.hidden = true; status.textContent = 'Loading app details…';
+    loading = true; retry.hidden = true; status.textContent = '正在加载应用信息…';
     try {
       const data = await call<SupportDetails>('support_details');
       if (disposed) return;
       output.value = `PandaCode: ${data.version}\nPlatform: ${data.platform}\nArchitecture: ${data.architecture}`;
       loaded = true; copy.disabled = false; status.textContent = '';
     } catch {
-      if (!disposed) { status.textContent = 'Could not load app details.'; retry.hidden = false; }
+      if (!disposed) { status.textContent = '无法加载应用信息。'; retry.hidden = false; }
     } finally { loading = false; }
   }
   async function copyDetails(): Promise<void> {
@@ -27,11 +27,11 @@ export function mountSupportDetails(host: HTMLDetailsElement): () => void {
     copying = true; copy.setAttribute('aria-busy', 'true');
     try {
       await navigator.clipboard.writeText(output.value);
-      if (!disposed) status.textContent = 'App details copied. Paste them into your support request.';
+      if (!disposed) status.textContent = '已复制应用信息，可以粘贴到求助内容中。';
     } catch {
       if (!disposed) {
         output.focus(); output.select();
-        status.textContent = 'Copy the selected app details using your keyboard.';
+        status.textContent = '可用快捷键复制已选中的应用信息。';
       }
     } finally { copying = false; copy.removeAttribute('aria-busy'); }
   }

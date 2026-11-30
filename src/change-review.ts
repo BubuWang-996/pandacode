@@ -9,7 +9,7 @@ import { errorText } from './error-text';
 export function mountChangeReview(host: HTMLElement, sessionId: string, changes: TurnChanges, initialPath?: string, review?: () => void): () => void {
   let disposed = false, request = 0, controller: DiffViewerController | undefined;
   const notice = changeNotice(changes);
-  host.innerHTML = `<div class="change-review-summary"><span>${changes.files.length} changed ${changes.files.length === 1 ? 'file' : 'files'}</span><span class="change-counts">${changeCounts(changes.additions, changes.deletions)}</span><small>Saved at turn completion</small></div>${notice ? `<p class="change-review-notice">${escape(notice)}</p>` : ''}<div class="change-review-workspace"><nav class="change-review-files" aria-label="Changed files">${changes.files.map(file => `<button type="button" data-path="${escape(file.path)}" aria-label="View diff for ${escape(file.path)}" title="${escape(file.oldPath ? file.oldPath + ' → ' + file.path : file.path)}" aria-pressed="false">${icon('file')}<span class="change-review-path">${escape(file.path)}</span><span class="change-counts">${file.binary ? '<span class="change-count-unknown">Binary</span>' : changeCounts(file.additions, file.deletions)}</span></button>`).join('')}</nav><section class="change-review-content" aria-label="Saved file diff"><div class="change-review-filename"></div><div class="change-review-viewer"></div></section></div>`;
+  host.innerHTML = `<div class="change-review-summary"><span>${changes.files.length} 个已更改的${changes.files.length === 1 ? '文件' : '文件'}</span><span class="change-counts">${changeCounts(changes.additions, changes.deletions)}</span><small>在本轮结束时保存</small></div>${notice ? `<p class="change-review-notice">${escape(notice)}</p>` : ''}<div class="change-review-workspace"><nav class="change-review-files" aria-label="已更改文件">${changes.files.map(file => `<button type="button" data-path="${escape(file.path)}" aria-label="查看 ${escape(file.path)} 的 Diff" title="${escape(file.oldPath ? file.oldPath + ' → ' + file.path : file.path)}" aria-pressed="false">${icon('file')}<span class="change-review-path">${escape(file.path)}</span><span class="change-counts">${file.binary ? '<span class="change-count-unknown">二进制</span>' : changeCounts(file.additions, file.deletions)}</span></button>`).join('')}</nav><section class="change-review-content" aria-label="已保存的文件 Diff"><div class="change-review-filename"></div><div class="change-review-viewer"></div></section></div>`;
   const viewer = host.querySelector<HTMLElement>('.change-review-viewer')!;
   if (review) {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'secondary-button change-review-assist';
@@ -24,7 +24,7 @@ export function mountChangeReview(host: HTMLElement, sessionId: string, changes:
     controller?.dispose(); controller = undefined;
     host.querySelectorAll<HTMLButtonElement>('.change-review-files button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.path === path)));
     host.querySelector<HTMLElement>('.change-review-filename')!.textContent = file.oldPath ? `${file.oldPath} → ${file.path}` : file.path;
-    viewer.innerHTML = '<p class="change-review-loading" role="status">Loading saved diff…</p>';
+    viewer.innerHTML = '<p class="change-review-loading" role="status">正在加载已保存的 Diff…</p>';
     try {
       const diff = await call<TurnChangeDiff>('turn_change_diff', { sessionId, changeId: changes.id, path });
       if (disposed || current !== request) return;
@@ -32,7 +32,7 @@ export function mountChangeReview(host: HTMLElement, sessionId: string, changes:
       await controller.ready;
     } catch (error) {
       if (disposed || current !== request) return;
-      viewer.innerHTML = `<div class="change-review-error" role="alert"><p>${escape(errorText(error))}</p><button type="button" class="secondary-button">Retry</button></div>`;
+      viewer.innerHTML = `<div class="change-review-error" role="alert"><p>${escape(errorText(error))}</p><button type="button" class="secondary-button">重试</button></div>`;
       viewer.querySelector('button')!.addEventListener('click', () => { void select(path); });
     }
   }

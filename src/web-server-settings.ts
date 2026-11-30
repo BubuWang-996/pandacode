@@ -44,7 +44,7 @@ const PORT_RANGE_ERROR = `Enter a port between 0 and ${MAX_PORT} (0 picks an ope
 const SERVE_TIP = 'Serves this live PandaCode session to a browser with a secret access token. By default it listens only on 127.0.0.1; to reach it from another machine, forward the port over an SSH tunnel or add a trusted host name.';
 const PORT_TIP = 'Any open port from 1 to 65535, or 0 to let the system choose one. A browser tab that applies the change moves to the new port; other connected browsers disconnect and need the new link.';
 const HOST_TIP = 'The IP address the web server binds to. 127.0.0.1 accepts connections from this computer only; 0.0.0.0 or a private Tailscale address lets other machines reach it. The secret access token is still required.';
-const ALLOWED_HOSTS_TIP = 'Host names the server accepts in a browser address, such as a Tailscale MagicDNS name (my-mac.tail1234.ts.net). Enter up to 8, lowercase, separated by commas. With a loopback bind, the session link uses https://<first name> and still needs the access token.';
+const ALLOWED_HOSTS_TIP = 'Host names the server accepts in a browser address, such as a Tailscale MagicDNS name (my-mac.tail1234.ts.net). Enter up to 8, lowercase, separated by commas. With a loopback bind, the session link uses https://<first name> ，仍需访问 Token。';
 const BROWSER_HOST_NOTE = 'The bind address and trusted host names can only be changed on the PandaCode machine.';
 const MOVE_DETAIL = 'This tab will try to open the new port. If you connected through an SSH tunnel or port forward, update it to point to the new port.';
 const STOP_TITLE = 'Stop the web server?';
@@ -233,7 +233,7 @@ export function mountWebServerSettings(root: HTMLElement, host: WebServerHost): 
   function banner(): string {
     if (!error) return '';
     const id = errorId(errorTarget);
-    return `<div class="message-error error-row remote-error-row web-server-error-row"><div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary remote-error"${id ? ` id="${id}"` : ''} role="alert">${escape(error)}</span><button type="button" class="error-row-button error-row-dismiss" data-dismiss-error aria-label="Dismiss error">${icon('close')}</button></div></div>`;
+    return `<div class="message-error error-row remote-error-row web-server-error-row"><div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary remote-error"${id ? ` id="${id}"` : ''} role="alert">${escape(error)}</span><button type="button" class="error-row-button error-row-dismiss" data-dismiss-error aria-label="关闭错误提示">${icon('close')}</button></div></div>`;
   }
   const after = (target: Target) => errorTarget === target ? banner() : '';
 
@@ -241,42 +241,42 @@ export function mountWebServerSettings(root: HTMLElement, host: WebServerHost): 
     const displayHost = formatHost(s.host || LOCAL_HOST);
     const clients = s.clients > 0 ? ` · ${s.clients} ${s.clients === 1 ? 'browser' : 'browsers'} connected` : '';
     const subtitle = s.running
-      ? `<span class="remote-dot" data-online="true" role="img" aria-label="Running"></span><span>Listening on ${escape(displayHost)}:${s.port}</span>${clients}`
+      ? `<span class="remote-dot" data-online="true" role="img" aria-label="运行中"></span><span>正在监听 ${escape(displayHost)}:${s.port}</span>${clients}`
       : s.error ? `<span class="web-server-state-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span>${escape(s.error)}</span>` : `Off · binds only to ${LOCAL_HOST}`;
-    return `<div class="setting-row web-server-row" data-row="enabled"><div><strong>Serve in browser</strong><small class="web-server-state">${subtitle}</small></div><input type="checkbox" class="settings-switch" id="web-server-enabled" aria-label="Serve in browser" ${shownEnabled() ? 'checked' : ''} ${saving ? 'disabled' : ''}>${infoMark(SERVE_TIP, 'About serving in a browser')}</div>`;
+    return `<div class="setting-row web-server-row" data-row="enabled"><div><strong>在浏览器中使用</strong><small class="web-server-state">${subtitle}</small></div><input type="checkbox" class="settings-switch" id="web-server-enabled" aria-label="在浏览器中使用" ${shownEnabled() ? 'checked' : ''} ${saving ? 'disabled' : ''}>${infoMark(SERVE_TIP, 'About serving in a browser')}</div>`;
   }
   function portRow(): string {
-    return `<div class="setting-row web-server-row" data-row="port"><div><strong>Port</strong><small>Any open port (1–65535), or 0 for automatic</small></div><span class="web-server-port-controls"><input type="text" id="web-server-port" class="web-server-port-input" inputmode="numeric" autocomplete="off" maxlength="5" aria-label="Web server port" value="${escape(portDraft)}"${error && errorTarget === 'port' ? ' aria-invalid="true" aria-describedby="web-server-port-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply ${saving || !portDirty ? 'disabled' : ''}>Apply</button></span>${infoMark(PORT_TIP, 'About the web server port')}</div>`;
+    return `<div class="setting-row web-server-row" data-row="port"><div><strong>端口</strong><small>可用端口（1–65535），填 0 自动选择</small></div><span class="web-server-port-controls"><input type="text" id="web-server-port" class="web-server-port-input" inputmode="numeric" autocomplete="off" maxlength="5" aria-label="Web 服务端口" value="${escape(portDraft)}"${error && errorTarget === 'port' ? ' aria-invalid="true" aria-describedby="web-server-port-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply ${saving || !portDirty ? 'disabled' : ''}>应用</button></span>${infoMark(PORT_TIP, 'About the web server port')}</div>`;
   }
   function hostRow(): string {
-    return `<div class="setting-row web-server-row" data-row="host"><div><strong>Bind address</strong><small>IP address to listen on (default ${LOCAL_HOST})</small></div><span class="web-server-port-controls"><input type="text" id="web-server-host" class="web-server-port-input web-server-host-input" inputmode="url" autocomplete="off" spellcheck="false" maxlength="47" aria-label="Web server bind address" placeholder="${LOCAL_HOST}" value="${escape(hostDraft)}"${error && errorTarget === 'host' ? ' aria-invalid="true" aria-describedby="web-server-host-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply-host ${saving || !hostDirty ? 'disabled' : ''}>Apply</button></span>${infoMark(HOST_TIP, 'About the web server bind address')}</div>`;
+    return `<div class="setting-row web-server-row" data-row="host"><div><strong>监听地址</strong><small>要监听的 IP 地址（默认 ${LOCAL_HOST}）</small></div><span class="web-server-port-controls"><input type="text" id="web-server-host" class="web-server-port-input web-server-host-input" inputmode="url" autocomplete="off" spellcheck="false" maxlength="47" aria-label="Web 服务监听地址" placeholder="${LOCAL_HOST}" value="${escape(hostDraft)}"${error && errorTarget === 'host' ? ' aria-invalid="true" aria-describedby="web-server-host-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply-host ${saving || !hostDirty ? 'disabled' : ''}>应用</button></span>${infoMark(HOST_TIP, 'About the web server bind address')}</div>`;
   }
   function allowedHostsRow(): string {
-    return `<div class="setting-row web-server-row" data-row="allowed-hosts"><div><strong>Trusted host names</strong><small>Comma-separated names a browser may use, e.g. my-mac.tail1234.ts.net</small></div><span class="web-server-port-controls"><input type="text" id="web-server-allowed-hosts" class="web-server-port-input web-server-allowed-hosts-input" inputmode="url" autocomplete="off" spellcheck="false" maxlength="512" aria-label="Trusted host names" value="${escape(allowedHostsDraft)}"${error && errorTarget === 'hosts' ? ' aria-invalid="true" aria-describedby="web-server-allowed-hosts-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply-hosts ${saving || !allowedHostsDirty ? 'disabled' : ''}>Apply</button></span>${infoMark(ALLOWED_HOSTS_TIP, 'About trusted host names')}</div>`;
+    return `<div class="setting-row web-server-row" data-row="allowed-hosts"><div><strong>受信任的主机名</strong><small>浏览器可使用的主机名，用逗号分隔，例如 my-mac.tail1234.ts.net</small></div><span class="web-server-port-controls"><input type="text" id="web-server-allowed-hosts" class="web-server-port-input web-server-allowed-hosts-input" inputmode="url" autocomplete="off" spellcheck="false" maxlength="512" aria-label="受信任的主机名" value="${escape(allowedHostsDraft)}"${error && errorTarget === 'hosts' ? ' aria-invalid="true" aria-describedby="web-server-allowed-hosts-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply-hosts ${saving || !allowedHostsDirty ? 'disabled' : ''}>应用</button></span>${infoMark(ALLOWED_HOSTS_TIP, 'About trusted host names')}</div>`;
   }
   /** A browser tab cannot edit the bind address or trusted names: show the rule instead of the inputs. */
   function browserHostNote(): string {
-    return `<div class="setting-row web-server-row" data-row="host-readonly"><div><strong>Bind address &amp; trusted host names</strong><small>${BROWSER_HOST_NOTE}</small></div></div>`;
+    return `<div class="setting-row web-server-row" data-row="host-readonly"><div><strong>监听地址和受信任的主机名</strong><small>${BROWSER_HOST_NOTE}</small></div></div>`;
   }
   function linkBlock(s: WebServerStatus): string {
     if (!(s.running && s.url)) return '';
     // Events carry no token link; until web_server_status returns it, Open and Copy wait.
     const linkWait = s.tokenUrl ? '' : 'disabled aria-busy="true"';
-    return `<div class="web-server-link" data-row="link"><div class="web-server-link-head"><code class="web-server-url">${escape(reachableDisplayUrl(s.url, location.origin, inWebBrowser()))}</code><span class="remote-badge">Token in link</span></div><div class="web-server-link-actions"><button type="button" class="primary-button" data-web-open ${linkWait}>Open</button><button type="button" class="secondary-button" data-web-copy ${linkWait}>${icon('copy')}Copy link</button><button type="button" class="secondary-button" data-web-rotate ${saving ? 'disabled' : ''}>New token</button></div>${reachNote(s)}${trustedNote(s)}</div>`;
+    return `<div class="web-server-link" data-row="link"><div class="web-server-link-head"><code class="web-server-url">${escape(reachableDisplayUrl(s.url, location.origin, inWebBrowser()))}</code><span class="remote-badge">链接中的 Token</span></div><div class="web-server-link-actions"><button type="button" class="primary-button" data-web-open ${linkWait}>打开</button><button type="button" class="secondary-button" data-web-copy ${linkWait}>${icon('copy')}复制链接</button><button type="button" class="secondary-button" data-web-rotate ${saving ? 'disabled' : ''}>新建 Token</button></div>${reachNote(s)}${trustedNote(s)}</div>`;
   }
   function reachNote(s: WebServerStatus): string {
     const displayHost = escape(formatHost(s.host || LOCAL_HOST));
     // A browser tab may be on another machine (SSH tunnel), so it names the machine running PandaCode.
     const machine = inWebBrowser() ? 'the PandaCode machine' : 'this computer';
-    if (isLoopbackHost(s.host)) return `<p class="web-server-note">Only reachable from ${machine} (${displayHost}). From another machine, forward with <code>ssh -L ${s.port}:${displayHost}:${s.port} &lt;host&gt;</code>.</p>`;
-    return `<p class="web-server-note web-server-note-warn"><span class="web-server-note-icon" data-state-tone="warn" aria-hidden="true">${icon('alert')}</span><span>Listening on ${escape(formatHost(s.host))} over plain HTTP — traffic and the access token are unencrypted unless on a private Tailscale/WireGuard network. Prefer 127.0.0.1 with an SSH tunnel.</span></p>`;
+    if (isLoopbackHost(s.host)) return `<p class="web-server-note">仅可从 ${machine}（${displayHost}）访问。其他电脑可通过以下命令转发： <code>ssh -L ${s.port}:${displayHost}:${s.port} &lt;host&gt;</code>.</p>`;
+    return `<p class="web-server-note web-server-note-warn"><span class="web-server-note-icon" data-state-tone="warn" aria-hidden="true">${icon('alert')}</span><span>正在 ${escape(formatHost(s.host))} 上使用明文 HTTP 监听。除非使用私有 Tailscale 或 WireGuard 网络，否则流量和 Token 不加密。建议使用 SSH 隧道连接 127.0.0.1。</span></p>`;
   }
   /** With trusted names saved, say which names they are and, on loopback, that the link uses the first one. */
   function trustedNote(s: WebServerStatus): string {
     const names = allowedHostsOf(s);
     if (!names.length) return '';
     const https = !inWebBrowser() && isLoopbackHost(s.host) ? ` The link below uses <code>https://${escape(names[0])}</code>.` : '';
-    return `<p class="web-server-note">Trusted host names: <code>${escape(names.join(', '))}</code>.${https} A trusted name still needs the access token.</p>`;
+    return `<p class="web-server-note">受信任的主机名： <code>${escape(names.join(', '))}</code>。${https}受信任的主机名仍需访问 Token。</p>`;
   }
   /** Desktop: who a stop or port change would cut off. */
   const clientsNote = (s: WebServerStatus) => `${s.clients} ${s.clients === 1 ? 'browser is' : 'browsers are'} currently connected and will be disconnected.`;
@@ -287,7 +287,7 @@ export function mountWebServerSettings(root: HTMLElement, host: WebServerHost): 
     if (!confirmingStop || !status?.running) return '';
     const others = otherClients(status), noun = others === 1 ? 'browser' : 'browsers';
     const detail = !inWebBrowser() ? clientsNote(status) : others > 0 ? `This browser tab will disconnect, along with ${others} other connected ${noun}. ${RECONNECT_HINT}` : STOP_DETAIL;
-    return `<div class="setting-row web-server-confirm" role="group" aria-label="${STOP_TITLE}"><div><strong>${STOP_TITLE}</strong><small>${escape(detail)}</small></div><div class="web-server-confirm-actions"><button type="button" class="secondary-button" data-web-stop-cancel>Cancel</button><button type="button" class="secondary-button" data-web-stop-confirm><span class="web-server-confirm-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span>Stop server</button></div></div>`;
+    return `<div class="setting-row web-server-confirm" role="group" aria-label="${STOP_TITLE}"><div><strong>${STOP_TITLE}</strong><small>${escape(detail)}</small></div><div class="web-server-confirm-actions"><button type="button" class="secondary-button" data-web-stop-cancel>取消</button><button type="button" class="secondary-button" data-web-stop-confirm><span class="web-server-confirm-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span>停止服务</button></div></div>`;
   }
   /** Browsers a new token would sign out: all of them on desktop; in a browser tab, all but this one. */
   const otherClients = (s: WebServerStatus) => inWebBrowser() ? Math.max(0, s.clients - 1) : s.clients;
@@ -295,7 +295,7 @@ export function mountWebServerSettings(root: HTMLElement, host: WebServerHost): 
     if (!confirmingRotate || !status?.running) return '';
     const others = otherClients(status), noun = others === 1 ? 'browser' : 'browsers';
     const detail = inWebBrowser() ? `${others} other connected ${noun} will disconnect and need the new link. This tab stays signed in.` : `${others} connected ${noun} will disconnect and need the new link.`;
-    return `<div class="setting-row web-server-confirm" role="group" aria-label="Generate a new access token?"><div><strong>Generate a new access token?</strong><small>${escape(detail)}</small></div><div class="web-server-confirm-actions"><button type="button" class="secondary-button" data-web-cancel-rotate>Cancel</button><button type="button" class="secondary-button" data-web-confirm-rotate><span class="web-server-confirm-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span>New token</button></div></div>`;
+    return `<div class="setting-row web-server-confirm" role="group" aria-label="生成新的访问 Token？"><div><strong>生成新的访问 Token？</strong><small>${escape(detail)}</small></div><div class="web-server-confirm-actions"><button type="button" class="secondary-button" data-web-cancel-rotate>取消</button><button type="button" class="secondary-button" data-web-confirm-rotate><span class="web-server-confirm-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span>新建 Token</button></div></div>`;
   }
   function cancelRotate(): void {
     confirmingRotate = false; render();
@@ -306,12 +306,12 @@ export function mountWebServerSettings(root: HTMLElement, host: WebServerHost): 
     const title = confirmingPort === 0 ? 'Switch to an automatic port?' : `Move web server to port ${confirmingPort}?`;
     const others = otherClients(status), noun = others === 1 ? 'browser' : 'browsers';
     const detail = !inWebBrowser() ? movingNote(status) : others > 0 ? `This browser tab will move to the new port. ${others} other connected ${noun} will disconnect and need the new link.` : MOVE_DETAIL;
-    return `<div class="setting-row web-server-confirm" role="group" aria-label="${title}"><div><strong>${title}</strong><small>${escape(detail)}</small></div><div class="web-server-confirm-actions"><button type="button" class="secondary-button" data-web-cancel-port>Cancel</button><button type="button" class="secondary-button" data-web-confirm-port><span class="web-server-confirm-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span>Change port</button></div></div>`;
+    return `<div class="setting-row web-server-confirm" role="group" aria-label="${title}"><div><strong>${title}</strong><small>${escape(detail)}</small></div><div class="web-server-confirm-actions"><button type="button" class="secondary-button" data-web-cancel-port>取消</button><button type="button" class="secondary-button" data-web-confirm-port><span class="web-server-confirm-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span>更改端口</button></div></div>`;
   }
   function body(): string {
     if (!status) {
-      if (loading) return '<p class="dialog-loading" role="status">Loading…</p>';
-      return `<div class="remote-load-error" role="alert"><span class="web-server-state-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span><strong>Couldn’t load web access.</strong><small>${escape(loadError || 'Try again.')}</small></span><button type="button" class="secondary-button" data-web-retry>Retry</button></div>`;
+      if (loading) return '<p class="dialog-loading" role="status">加载中…</p>';
+      return `<div class="remote-load-error" role="alert"><span class="web-server-state-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span><strong>无法加载 Web 访问设置。</strong><small>${escape(loadError || 'Try again.')}</small></span><button type="button" class="secondary-button" data-web-retry>重试</button></div>`;
     }
     const hostRows = inWebBrowser()
       ? browserHostNote()

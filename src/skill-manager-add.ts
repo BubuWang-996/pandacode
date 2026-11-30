@@ -38,7 +38,7 @@ function skillHtml(skill: PreviewSkill, checked: boolean): string {
   const locked = !installable(skill);
   const note = locked ? `<small class="skill-add-reason"${skill.unswitchableReason ? ` data-tip="${escape(skill.unswitchableReason)}"` : ''}>${UNSWITCHABLE_NAME}</small>`
     : skill.description ? `<small>${escape(skill.description)}</small>` : '';
-  return `<label class="skill-add-check"${locked ? ' data-locked' : ''}><input type="checkbox" name="skill" value="${escape(skill.name)}"${checked && !locked ? ' checked' : ''}${locked ? ' disabled data-locked' : ''}><span class="skill-add-skill-text"><span class="skill-add-skill-name"><span>${escape(skill.name)}</span>${locked ? '' : '<span class="skill-add-installed" hidden>Installed</span>'}</span>${note}</span></label>`;
+  return `<label class="skill-add-check"${locked ? ' data-locked' : ''}><input type="checkbox" name="skill" value="${escape(skill.name)}"${checked && !locked ? ' checked' : ''}${locked ? ' disabled data-locked' : ''}><span class="skill-add-skill-text"><span class="skill-add-skill-name"><span>${escape(skill.name)}</span>${locked ? '' : '<span class="skill-add-installed" hidden>已安装</span>'}</span>${note}</span></label>`;
 }
 
 /** Each found skill, checked unless a skills.sh link named others; `markInstalled` later marks (and unchecks) the
@@ -46,7 +46,7 @@ function skillHtml(skill: PreviewSkill, checked: boolean): string {
 function skillsHtml(preview: SkillPreview): string {
   const picked = preview.selected?.length ? new Set(preview.selected) : null;
   const rows = preview.skills.map(s => skillHtml(s, !picked || picked.has(s.name))).join('');
-  return `<fieldset class="skill-add-group"><legend><span>${plural(preview.skills.length, 'skill')} found</span> <span class="skill-add-bulk"><button type="button" class="skill-add-link" data-add-all>Select all</button> · <button type="button" class="skill-add-link" data-add-none>Select none</button></span></legend>
+  return `<fieldset class="skill-add-group"><legend><span>找到 ${plural(preview.skills.length, 'skill')} 项</span> <span class="skill-add-bulk"><button type="button" class="skill-add-link" data-add-all>全选</button> · <button type="button" class="skill-add-link" data-add-none>取消全选</button></span></legend>
     <div class="skill-add-skills">${rows}</div></fieldset>`;
 }
 
@@ -61,7 +61,7 @@ function targetHtml(options: AddSkillOptions, selected: string, bots: boolean): 
   const valid = [...options.projects.map(p => p.id), ...(bots ? [BOT_LIBRARY] : [])];
   const chosen = valid.includes(selected) ? selected : '';
   const option = (value: string, label: string) => `<option value="${escape(value)}"${value === chosen ? ' selected' : ''}>${escape(label)}</option>`;
-  return `<div class="skill-add-target"><label class="skill-add-field"><span>Install to</span><select class="settings-select" name="target" aria-describedby="skill-add-target-hint">${option('', 'All projects')}${options.projects.map(p => option(p.id, p.name)).join('')}${bots ? option(BOT_LIBRARY, 'Bot library') : ''}</select></label>
+  return `<div class="skill-add-target"><label class="skill-add-field"><span>安装到</span><select class="settings-select" name="target" aria-describedby="skill-add-target-hint">${option('', 'All projects')}${options.projects.map(p => option(p.id, p.name)).join('')}${bots ? option(BOT_LIBRARY, 'Bot library') : ''}</select></label>
     <p class="skill-add-hint" id="skill-add-target-hint">${escape(targetHint(chosen))}</p></div>`;
 }
 
@@ -75,17 +75,17 @@ function agentsHtml(harnesses: readonly SkillHarness[], chosen: ReadonlySet<stri
     const group = targets.filter(h => h.installAs === id), installed = group.some(h => h.installed);
     return checkbox('agent', id, escape(listText(group.map(h => harnessName(h.id)))), chosen ? chosen.has(id) : installed, installed ? '' : ` <small class="skill-add-missing">${group.length > 1 ? 'apps missing' : APP_MISSING}</small>`);
   }).join('');
-  return `<fieldset class="skill-add-group skill-add-inline" data-add-agents><legend>Agents</legend>${rows || '<span class="skill-add-hint">No supported agents found.</span>'}</fieldset>`;
+  return `<fieldset class="skill-add-group skill-add-inline" data-add-agents><legend>Agent</legend>${rows || '<span class="skill-add-hint">未找到受支持的 Agent。</span>'}</fieldset>`;
 }
 
 function shellHtml(): string {
   return `<form class="skill-add" novalidate>
-    <div class="dialog-heading"><div class="dialog-title"><h2 id="skill-add-title">Add skill</h2></div><button type="button" class="icon-button" data-add-close title="Close dialog" aria-label="Close dialog">${icon('close')}</button></div>
-    <div class="skill-add-field"><label for="skill-add-source">Source</label><div class="skill-add-source"><input id="skill-add-source" name="source" placeholder="owner/repo, skills.sh link or folder path" autocomplete="off" spellcheck="false" maxlength="1024" required><button type="button" class="ds-btn" data-add-folder>${icon('folder')}Choose folder…</button></div></div>
-    <p class="skill-add-hint">Find skills on <a href="https://skills.sh" target="_blank" rel="noreferrer">skills.sh</a>, GitHub or GitLab, or choose a folder on this computer. Skills may include scripts; use sources you trust.</p>
+    <div class="dialog-heading"><div class="dialog-title"><h2 id="skill-add-title">添加技能</h2></div><button type="button" class="icon-button" data-add-close title="关闭弹窗" aria-label="关闭弹窗">${icon('close')}</button></div>
+    <div class="skill-add-field"><label for="skill-add-source">来源</label><div class="skill-add-source"><input id="skill-add-source" name="source" placeholder="owner/repo、skills.sh 链接或文件夹路径" autocomplete="off" spellcheck="false" maxlength="1024" required><button type="button" class="ds-btn" data-add-folder>${icon('folder')}选择文件夹…</button></div></div>
+    <p class="skill-add-hint">在以下位置查找技能： <a href="https://skills.sh" target="_blank" rel="noreferrer">skills.sh</a>、GitHub、GitLab，也可选择本地文件夹。技能可能包含脚本，请使用可信来源。</p>
     <div class="skill-add-found"></div>
     <p class="skill-add-error ds-danger" role="alert"></p>
-    <div class="dialog-footer"><span class="skill-add-status" role="status"></span><button type="button" class="ds-btn" data-add-close>Cancel</button><button type="submit" class="ds-btn-primary" data-add-submit>Find skills</button></div>
+    <div class="dialog-footer"><span class="skill-add-status" role="status"></span><button type="button" class="ds-btn" data-add-close>取消</button><button type="submit" class="ds-btn-primary" data-add-submit>查找技能</button></div>
   </form>`;
 }
 
@@ -104,7 +104,7 @@ function flaggedHtml(name: string, findings: readonly SkillFinding[], outcome: s
 }
 /** The result's warning heading, over the flagged skills; none when nothing was flagged (only failures). */
 const flaggedHeadHtml = (count: number): string => count
-  ? `<div class="skill-add-result-head"><span class="ds-warn skill-add-result-icon">${icon('alert')}</span><h3 id="skill-add-result-title">Flagged by the safety check</h3></div>` : '';
+  ? `<div class="skill-add-result-head"><span class="ds-warn skill-add-result-icon">${icon('alert')}</span><h3 id="skill-add-result-title">安全检查已标记</h3></div>` : '';
 
 /** After a bot library add that left something out: the flagged skills (not added), what was added, what failed. */
 function libraryReviewHtml(result: LibraryAdd): string {
@@ -120,10 +120,10 @@ function reviewHtml(after: SkillInventory, where: string, requested: readonly st
   const findings = after.findings ?? [];
   const { quarantined, off } = flaggedNames(findings);
   const outcomes: Record<FlaggedOutcome, (name: string) => string> = {
-    quarantined: name => flaggedHtml(name, findings, 'Quarantined until you restore it. Agents can’t load it in any project.', `<button type="button" class="ds-btn" data-add-enable="${escape(name)}" data-add-restore>Restore anyway</button>`),
+    quarantined: name => flaggedHtml(name, findings, 'Quarantined until you restore it. Agents can’t load it in any project.', `<button type="button" class="ds-btn" data-add-enable="${escape(name)}" data-add-restore>仍然恢复</button>`),
     unconfirmed: name => flaggedHtml(name, findings, 'Review these findings. PandaCode could not confirm this skill was turned off.'),
     // Only names native says this add switched off get a button: it undoes that switch and nothing else.
-    switched: name => flaggedHtml(name, findings, `Off in ${where} until you review it.`, `<button type="button" class="ds-btn" data-add-enable="${escape(name)}">Turn on anyway</button>`),
+    switched: name => flaggedHtml(name, findings, `Off in ${where} until you review it.`, `<button type="button" class="ds-btn" data-add-enable="${escape(name)}">仍然启用</button>`),
     stayed: name => flaggedHtml(name, findings, `Stays off in ${where}, as it was before.`),
   };
   const flagged = [...quarantined, ...off].map(name => outcomes[flaggedOutcome(after, name)](name)).join('');
@@ -177,7 +177,7 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
     if (submit.textContent !== label) submit.textContent = label;
     submit.disabled = busy || (preview ? !count || !agents : !source.value.trim());
     form.toggleAttribute('aria-busy', busy);
-    form.querySelector<HTMLButtonElement>('.dialog-footer [data-add-close]')!.textContent = busy && preview ? 'Close' : 'Cancel';
+    form.querySelector<HTMLButtonElement>('.dialog-footer [data-add-close]')!.textContent = busy && preview ? '关闭' : '取消';
     form.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, select, [data-add-all], [data-add-none], [data-add-folder]').forEach(control => { control.disabled = busy || control.hasAttribute('data-locked'); });
     // Once the review shows, the source is final.
     form.querySelector<HTMLButtonElement>('[data-add-folder]')!.disabled = busy || source.disabled;
@@ -238,7 +238,7 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
       if (!current()) return;
       botsKnown = withBots;
       setBusy(false, '');
-      if (!result.skills.length) { error.textContent = 'No skills found at that source.'; return; }
+      if (!result.skills.length) { error.textContent = '此来源没有找到技能。'; return; }
       showPreview(result);
       form.querySelector<HTMLInputElement>('input[name=skill]:not([data-locked])')?.focus();
     } catch (e) {
@@ -256,7 +256,7 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
     form.toggleAttribute('data-result', true);
     submit.hidden = true;
     const done = form.querySelector<HTMLButtonElement>('.dialog-footer [data-add-close]')!;
-    done.textContent = 'Done';
+    done.textContent = '完成';
     found.innerHTML = html;
     done.focus();
   }
@@ -319,9 +319,9 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
             : await options.call<SkillInventory>('skill_manager_set', { name, enabled: true, ...scope });
           options.onInstalled(restore ? `Restored ${name}.` : `Turned ${name} on in ${where}.`, next);
           if (current()) {
-            button.textContent = restore ? 'Restored' : 'Turned on';
+            button.textContent = restore ? '已恢复' : '已启用';
             const outcome = button.closest('.skill-add-review')?.querySelector('.skill-add-outcome');
-            if (outcome) outcome.textContent = restore ? 'Restored. Agents can load it in new tasks.' : `On in ${where}.`;
+            if (outcome) outcome.textContent = restore ? '已恢复，Agent 可在新任务中加载。' : `已在 ${where} 中启用。`;
           }
         } catch (e) { if (current()) { error.textContent = errorText(e); button.disabled = false; } }
       }));

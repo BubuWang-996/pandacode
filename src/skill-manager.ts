@@ -63,10 +63,10 @@ const isStale = (state: State): boolean => !!state.inventory && (shownScope(stat
 /** Unreadable switch settings: title and Reset on one line, what applies meanwhile with native's detail under it;
  * Reset asks first. */
 function warningHtml(inventory: SkillInventory, reset: State['reset'], resetError: string): string {
-  const confirm = reset === 'idle' ? '' : `<p>Turns every skill back on in all projects and clears project switches.</p><span class="skill-manager-reset-actions"><button type="button" class="ds-btn" data-sm-reset-cancel${reset === 'saving' ? ' disabled' : ''}>Cancel</button><button type="button" class="ds-btn-primary" data-sm-reset-confirm${reset === 'saving' ? ' disabled' : ''}>${reset === 'saving' ? 'Resetting…' : 'Turn every skill back on'}</button></span>`;
-  return `<div class="skill-manager-warning-head"><span class="ds-warn skill-manager-warning-icon">${icon('alert')}</span><strong>Couldn’t read skill settings</strong>${reset === 'idle' ? '<button type="button" class="ds-btn" data-sm-reset>Reset switches</button>' : ''}</div>
+  const confirm = reset === 'idle' ? '' : `<p>重新启用所有项目的所有技能，并清除各项目单独设置的开关。</p><span class="skill-manager-reset-actions"><button type="button" class="ds-btn" data-sm-reset-cancel${reset === 'saving' ? ' disabled' : ''}>取消</button><button type="button" class="ds-btn-primary" data-sm-reset-confirm${reset === 'saving' ? ' disabled' : ''}>${reset === 'saving' ? 'Resetting…' : 'Turn every skill back on'}</button></span>`;
+  return `<div class="skill-manager-warning-head"><span class="ds-warn skill-manager-warning-icon">${icon('alert')}</span><strong>无法读取技能设置</strong>${reset === 'idle' ? '<button type="button" class="ds-btn" data-sm-reset>重置开关</button>' : ''}</div>
     <div class="skill-manager-warning-body"><p>${escape(prefsErrorText(inventory))} <span class="skill-manager-warning-detail">${escape(inventory.prefsError ?? '')}</span></p>${confirm}
-    ${resetError ? `<p class="ds-danger" role="alert">Couldn’t reset switches: ${escape(resetError)}</p>` : ''}</div>`;
+    ${resetError ? `<p class="ds-danger" role="alert">无法重置开关：${escape(resetError)}</p>` : ''}</div>`;
 }
 
 export function mountSkillManager(host: HTMLElement, options: SkillManagerHost): () => void {
@@ -176,13 +176,13 @@ export function mountSkillManager(host: HTMLElement, options: SkillManagerHost):
     undone.hidden = !undo;
     morph(undone, undo ? `<span class="skill-manager-undo-text">${escape(undo.error ? `Couldn’t undo: ${undo.error}` : undo.text)}</span><button type="button" class="skill-row-change" data-sm-undo aria-label="${escape(`Undo uninstalling ${undo.name}`)}"${undo.saving ? ' disabled' : ''}>${undo.saving ? 'Undoing…' : 'Undo'}</button>${undo.expired ? `<span class="skill-manager-undo-expired">${escape(undo.expired)}</span>` : ''}` : '');
     saveError.hidden = !state.saveError;
-    morph(saveError, state.saveError ? `<span class="ds-danger skill-manager-save-error-text">${escape(state.saveError)}</span><button type="button" class="skill-row-change" data-sm-dismiss>Dismiss</button>` : '');
+    morph(saveError, state.saveError ? `<span class="ds-danger skill-manager-save-error-text">${escape(state.saveError)}</span><button type="button" class="skill-row-change" data-sm-dismiss>关闭提示</button>` : '');
     float.hidden = !undo && !state.saveError;
     reserveFloat();
     // A failed read over a list already shown: say so above the dimmed list, with Retry (outside the inert body).
     const failed = state.loadError && state.inventory ? state.loadError : '';
     loadError.hidden = !failed;
-    morph(loadError, failed ? `<span class="ds-danger skill-manager-load-error-icon">${icon('alert')}</span><span class="skill-manager-load-error-text"><strong>Couldn’t load skills for ${escape(scopeLabel(projectName(state.failedScope)))}.</strong> ${escape(failed)}</span><button type="button" class="ds-btn" data-sm-retry>Retry</button>` : '');
+    morph(loadError, failed ? `<span class="ds-danger skill-manager-load-error-icon">${icon('alert')}</span><span class="skill-manager-load-error-text"><strong>无法加载 ${escape(scopeLabel(projectName(state.failedScope)))} 的技能。</strong> ${escape(failed)}</span><button type="button" class="ds-btn" data-sm-retry>重试</button>` : '');
     notices.hidden = warning.hidden && notice.hidden && loadError.hidden;
     // A card only around the settings warning; failed reads and calm lines alone stay quiet lines.
     notices.classList.toggle('ds-card', !warning.hidden);

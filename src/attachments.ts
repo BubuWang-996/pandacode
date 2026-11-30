@@ -194,10 +194,10 @@ export function mountPromptAttachments(host: AttachmentsHost) {
     // A harness without image input gets documents and folders only.
     const imageless = Boolean(host.imagesUnsupported?.(taskId));
     await host.menu(anchor, [
-      { id: 'files', label: 'Attach files…', description: imageless ? 'PDFs, documents' : 'Images, PDFs, documents', icon: 'attach' },
-      { id: 'folder', label: 'Attach a folder…', description: 'Path and structure', icon: 'folder' },
-      { id: 'project', label: 'Project files', description: 'From the Files tab', icon: 'file' },
-      ...imageless ? [] : [{ id: 'sketch', label: 'Sketch a mockup…', description: 'Draw and attach', icon: 'sketch' }],
+      { id: 'files', label: '添加文件…', description: imageless ? 'PDF、文档' : '图片、PDF、文档', icon: 'attach' },
+      { id: 'folder', label: '添加文件夹…', description: '路径和目录结构', icon: 'folder' },
+      { id: 'project', label: '项目文件', description: '从「文件」标签页添加', icon: 'file' },
+      ...imageless ? [] : [{ id: 'sketch', label: '绘制原型…', description: '绘制并附加', icon: 'sketch' }],
     ], async choice => {
       if (choice === 'project') { host.projectFiles(); return; }
       if (choice === 'sketch') { host.sketch(taskId); return; }

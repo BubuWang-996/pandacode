@@ -104,8 +104,8 @@ export function mountChangesView(host: HTMLElement, deps: ChangesViewDeps): Chan
       ${iconButton('menu', 'More actions', icon('more'), 'aria-haspopup="menu"')}
     </div>
     <form class="cv-commit" hidden>
-      <input class="cv-commit-input" type="text" placeholder="Commit message" aria-label="Commit message" autocomplete="off" spellcheck="true">
-      <button type="submit" class="cv-commit-submit">Commit</button>
+      <input class="cv-commit-input" type="text" placeholder="提交说明" aria-label="提交说明" autocomplete="off" spellcheck="true">
+      <button type="submit" class="cv-commit-submit">提交</button>
     </form>
     <div class="cv-body" tabindex="-1"><div class="cv-list"></div></div>`;
   const q = <T extends HTMLElement>(s: string) => host.querySelector<T>(s)!;
@@ -202,12 +202,12 @@ export function mountChangesView(host: HTMLElement, deps: ChangesViewDeps): Chan
     let adds = 0, dels = 0;
     for (const entry of entries.values()) if (entry.load === 'loaded') { adds += entry.adds; dels += entry.dels; }
     const n = entries.size;
-    filesLabel.textContent = n ? `${n} file${n === 1 ? '' : 's'}` : '';
+    filesLabel.textContent = n ? `${n} 个文件${n === 1 ? '' : ''}` : '';
     addsLabel.textContent = n ? `+${adds}` : '';
     delsLabel.textContent = n ? `-${dels}` : '';
     const allFolded = n > 0 && [...entries.keys()].every(p => collapsed.has(p));
     foldButton.innerHTML = allFolded ? UNFOLD : FOLD;
-    foldButton.title = allFolded ? 'Expand all' : 'Collapse all';
+    foldButton.title = allFolded ? '全部展开' : '全部折叠';
     foldButton.setAttribute('aria-label', foldButton.title);
     foldButton.setAttribute('aria-pressed', String(allFolded));
     foldButton.disabled = !n;
@@ -222,7 +222,7 @@ export function mountChangesView(host: HTMLElement, deps: ChangesViewDeps): Chan
     el.dataset.path = path;
     el.innerHTML = `
       <div class="cv-file-header">
-        <button type="button" class="cv-toggle" data-cv-action="toggle" aria-expanded="true" aria-label="Collapse ${escape(path)}">${icon('chevron', 'cv-chevron')}</button>
+        <button type="button" class="cv-toggle" data-cv-action="toggle" aria-expanded="true" aria-label="折叠 ${escape(path)}">${icon('chevron', 'cv-chevron')}</button>
         <span class="cv-file-icon">${fileIcon(name, false)}</span>
         <button type="button" class="cv-file-name" data-cv-action="toggle" title="${escape(path)}"><span class="cv-name">${escape(name)}</span>${dir ? `<span class="cv-dir" data-dir="${escape(dir)}" title="${escape(dir)}">${escape(dir)}</span>` : ''}</button>
         ${iconButton('copy', 'Copy path', icon('copy'), 'tabindex="-1"').replace('cv-icon', 'cv-icon cv-copy')}
@@ -230,7 +230,7 @@ export function mountChangesView(host: HTMLElement, deps: ChangesViewDeps): Chan
         <span class="cv-pill"></span>
         ${iconButton('file-menu', 'File actions', icon('more'), 'aria-haspopup="menu"')}
       </div>
-      <div class="cv-file-body"><div class="cv-placeholder">Loading diff…</div></div>`;
+      <div class="cv-file-body"><div class="cv-placeholder">正在加载 Diff…</div></div>`;
     return el;
   }
 
@@ -247,7 +247,7 @@ export function mountChangesView(host: HTMLElement, deps: ChangesViewDeps): Chan
     entry.load = 'idle';
     entry.raw = entry.patch = '';
     entry.adds = entry.dels = 0;
-    entry.body.innerHTML = '<div class="cv-placeholder">Loading diff…</div>';
+    entry.body.innerHTML = '<div class="cv-placeholder">正在加载 Diff…</div>';
     setStat(entry);
   }
 
@@ -285,7 +285,7 @@ export function mountChangesView(host: HTMLElement, deps: ChangesViewDeps): Chan
       if (disposed || token !== entry.token || (quiet && entry.load === 'loaded')) return;
       drop(entry);
       entry.load = 'error';
-      entry.body.innerHTML = `<div class="cv-placeholder cv-error">${icon('alert')}<span>${escape(reason instanceof Error ? reason.message : String(reason || 'Unable to load diff'))}</span><button type="button" class="cv-link" data-cv-action="retry-file">Retry</button></div>`;
+      entry.body.innerHTML = `<div class="cv-placeholder cv-error">${icon('alert')}<span>${escape(reason instanceof Error ? reason.message : String(reason || 'Unable to load diff'))}</span><button type="button" class="cv-link" data-cv-action="retry-file">重试</button></div>`;
     }
   }
 
@@ -352,9 +352,9 @@ export function mountChangesView(host: HTMLElement, deps: ChangesViewDeps): Chan
     branchLabel.hidden = !branch;
     branchLabel.textContent = branch;
     branchLabel.title = branch && `Branch ${branch}`;
-    if (error) message(`${icon('alert')}<span>${escape(error)}</span><button type="button" class="cv-link" data-cv-action="retry">Retry</button>`, 'cv-state-error');
-    else if (!status) message('<span>Loading changes…</span>');
-    else if (!status.isRepo) message(`${icon('branch')}<span>Not a Git repository</span>`);
+    if (error) message(`${icon('alert')}<span>${escape(error)}</span><button type="button" class="cv-link" data-cv-action="retry">重试</button>`, 'cv-state-error');
+    else if (!status) message('<span>正在加载更改…</span>');
+    else if (!status.isRepo) message(`${icon('branch')}<span>当前文件夹不是 Git 仓库</span>`);
     else {
       const wanted = visible();
       if (!wanted.length) message(`${icon('check')}<span>${scope === 'all' ? 'Working tree clean' : scope === 'staged' ? 'No staged changes' : 'No unstaged changes'}</span>`, 'cv-state-clean');
@@ -435,7 +435,7 @@ export function mountChangesView(host: HTMLElement, deps: ChangesViewDeps): Chan
       await deps.commit(text);
       if (!disposed) closeCommit();
     } catch (reason) {
-      (deps.notifyError ?? deps.notify)(errorText(reason, 'Commit failed'));
+      (deps.notifyError ?? deps.notify)(errorText(reason, '提交失败'));
     } finally {
       committing = false;
       if (!disposed) totals();
@@ -443,17 +443,17 @@ export function mountChangesView(host: HTMLElement, deps: ChangesViewDeps): Chan
   }
 
   function copy(path: string): void {
-    void navigator.clipboard.writeText(path).then(() => deps.notify('Copied path'), () => (deps.notifyError ?? deps.notify)('Unable to copy path'));
+    void navigator.clipboard.writeText(path).then(() => deps.notify('已复制路径'), () => (deps.notifyError ?? deps.notify)('Unable to copy path'));
   }
 
   function fileMenu(anchor: HTMLElement, path: string): void {
     const file = files().find(f => f.path === path);
     if (!file) return;
     const items = [
-      ...(isUnstaged(file) ? [{ id: 'stage', label: 'Stage file', icon: 'plus' }] : []),
-      ...(isStaged(file) ? [{ id: 'unstage', label: 'Unstage file', icon: 'minimize' }] : []),
-      { id: 'open', label: 'Open file', icon: 'file', disabled: file.working === 'D' || (file.index === 'D' && file.working === ' ') },
-      { id: 'copy', label: 'Copy path', icon: 'copy' },
+      ...(isUnstaged(file) ? [{ id: 'stage', label: '暂存文件', icon: 'plus' }] : []),
+      ...(isStaged(file) ? [{ id: 'unstage', label: '取消暂存文件', icon: 'minimize' }] : []),
+      { id: 'open', label: '打开文件', icon: 'file', disabled: file.working === 'D' || (file.index === 'D' && file.working === ' ') },
+      { id: 'copy', label: '复制路径', icon: 'copy' },
     ];
     deps.choose(anchor, path, items, id => {
       if (id === 'stage' || id === 'unstage') void run(deps.stage([path], id === 'stage'), id === 'stage' ? 'Unable to stage file' : 'Unable to unstage file');
@@ -484,11 +484,11 @@ export function mountChangesView(host: HTMLElement, deps: ChangesViewDeps): Chan
       case 'menu': {
         const staged = stagedFiles().map(f => f.path), unstaged = unstagedFiles().map(f => f.path);
         deps.choose(target, 'Changes', [
-          { id: 'stage-all', label: 'Stage all', icon: 'plus', disabled: !unstaged.length },
-          { id: 'unstage-all', label: 'Unstage all', icon: 'minimize', disabled: !staged.length },
-          { id: 'commit', label: 'Commit…', icon: 'check', disabled: !status?.isRepo },
-          { id: 'refresh', label: 'Refresh', icon: 'refresh' },
-          ...(deps.worktree ? [{ id: 'worktree', label: 'Create isolated worktree…', icon: 'branch' }] : []),
+          { id: 'stage-all', label: '全部暂存', icon: 'plus', disabled: !unstaged.length },
+          { id: 'unstage-all', label: '全部取消暂存', icon: 'minimize', disabled: !staged.length },
+          { id: 'commit', label: '提交…', icon: 'check', disabled: !status?.isRepo },
+          { id: 'refresh', label: '刷新', icon: 'refresh' },
+          ...(deps.worktree ? [{ id: 'worktree', label: '创建独立 Worktree…', icon: 'branch' }] : []),
         ], id => {
           if (id === 'stage-all' && unstaged.length) void run(deps.stage(unstaged, true), 'Unable to stage files');
           else if (id === 'unstage-all' && staged.length) void run(deps.stage(staged, false), 'Unable to unstage files');

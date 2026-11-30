@@ -57,11 +57,11 @@ export function failoverCardHtml(ask: FailoverAsk, names: ModelNames = {}): stri
   const title = limit ? `${harness} usage limit reached` : `${harness} provider error`;
   const body = waits ? `Your message has not started. Send it to another model now, or wait until ${reset}.` : 'Your message has not started. Send it to another model now, or dismiss this hold and retry manually.';
   return `<section class="bot-failover" role="group" aria-label="${escape(title)}" data-failover-session="${escape(ask.sessionId)}">
-    <header><span class="bot-failover-icon">${icon('alert')}</span><strong>${escape(title)}</strong><small>Message on hold</small></header>
+    <header><span class="bot-failover-icon">${icon('alert')}</span><strong>${escape(title)}</strong><small>消息等待发送</small></header>
     <p>${escape(body)}</p>
-    <div class="bot-failover-actions"><button type="button" class="primary-button" data-failover="send">Send to ${escape(target)}</button>
+    <div class="bot-failover-actions"><button type="button" class="primary-button" data-failover="send">发送给 ${escape(target)}</button>
       <button type="button" class="secondary-button" data-failover="wait">${waits ? 'Wait for the reset' : 'Dismiss'}</button></div>
-    <label class="bot-failover-always"><input type="checkbox" data-failover-always> Next time, switch without asking</label></section>`;
+    <label class="bot-failover-always"><input type="checkbox" data-failover-always> 下次直接切换</label></section>`;
 }
 
 /** A `model-switch` activity (`bot_model_switches`, `bot-model-switch` event) as a centered compact system row. */
@@ -178,7 +178,7 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
   host.classList.toggle('bots-single', single);
   host.innerHTML = single
     ? '<section class="bots-detail" aria-live="polite"></section>'
-    : '<aside class="bots-list" aria-label="Bots"></aside><section class="bots-detail" aria-live="polite"></section>';
+    : '<aside class="bots-list" aria-label="Bot"></aside><section class="bots-detail" aria-live="polite"></section>';
   const list = host.querySelector<HTMLElement>('.bots-list');
   const pane = host.querySelector<HTMLElement>('.bots-detail')!;
 
@@ -271,7 +271,7 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
       const note = document.createElement('div');
       note.className = 'bots-model-note';
       const reason = errorText(err, '');
-      note.innerHTML = `<span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="bots-model-note-text" role="alert">Models could not load${reason ? `: ${escape(reason)}` : ''}</span><button type="button" class="secondary-button" data-bots-action="models-retry">Retry</button>`;
+      note.innerHTML = `<span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="bots-model-note-text" role="alert">无法加载模型${reason ? `: ${escape(reason)}` : ''}</span><button type="button" class="secondary-button" data-bots-action="models-retry">重试</button>`;
       (select.closest('.bc-brain') ?? select.closest('label') ?? select).after(note);
     });
   }
@@ -285,8 +285,8 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
 
   function renderList(): void {
     if (!list) return;
-    const rows = bots.map(bot => `<button type="button" class="bots-row" data-bot="${escape(bot.id)}" aria-current="${bot.id === selected && editing !== 'new'}">${avatar(bot)}<span class="bots-row-text"><b>${escape(bot.name)}</b><small>${escape(bot.paused ? 'Paused' : working(bot) ? 'Working…' : bot.role || 'Ready')}</small></span>${bot.paused ? `<span class="bots-dot paused" title="Paused"></span>` : working(bot) ? '<span class="bots-dot working" title="Working"></span>' : ''}</button>`).join('');
-    list.innerHTML = `<div class="bots-list-head"><span>Bots</span><button type="button" class="icon-button" data-bots-action="new" aria-label="New bot" title="New bot">${icon('plus')}</button></div><div class="bots-rows">${rows || '<p class="bots-empty-note">No bots yet.</p>'}</div>`;
+    const rows = bots.map(bot => `<button type="button" class="bots-row" data-bot="${escape(bot.id)}" aria-current="${bot.id === selected && editing !== 'new'}">${avatar(bot)}<span class="bots-row-text"><b>${escape(bot.name)}</b><small>${escape(bot.paused ? 'Paused' : working(bot) ? 'Working…' : bot.role || 'Ready')}</small></span>${bot.paused ? `<span class="bots-dot paused" title="已暂停"></span>` : working(bot) ? '<span class="bots-dot working" title="运行中"></span>' : ''}</button>`).join('');
+    list.innerHTML = `<div class="bots-list-head"><span>Bot</span><button type="button" class="icon-button" data-bots-action="new" aria-label="新建 Bot" title="新建 Bot">${icon('plus')}</button></div><div class="bots-rows">${rows || '<p class="bots-empty-note">暂无 Bot。</p>'}</div>`;
   }
 
   function catalogFor(provider: ProviderId): ProviderModel[] { return modelCatalogs.get(provider) ?? options.providers.find(item => item.id === provider)?.models ?? []; }
@@ -296,7 +296,7 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
   function effortSelect(provider: ProviderId, model: string, current: string): string {
     const levels: ReasoningEffort[] = catalogFor(provider).find(item => item.id === model)?.reasoningEfforts ?? [];
     const all = current && !levels.some(item => item.id === current) ? [...levels, { id: current, name: current, description: '' }] : levels;
-    return `<select name="reasoningEffort" aria-label="Reasoning" ${all.length ? '' : 'disabled'}><option value="">Default</option>${all.map(item => `<option value="${escape(item.id)}" ${item.id === current ? 'selected' : ''}>${escape(item.name)}</option>`).join('')}</select>`;
+    return `<select name="reasoningEffort" aria-label="推理强度" ${all.length ? '' : 'disabled'}><option value="">默认</option>${all.map(item => `<option value="${escape(item.id)}" ${item.id === current ? 'selected' : ''}>${escape(item.name)}</option>`).join('')}</select>`;
   }
   function syncEfforts(form: HTMLFormElement): void {
     const select = form.querySelector<HTMLSelectElement>('select[name=reasoningEffort]');
@@ -315,8 +315,8 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
     const wrap = (title: string, control: string) => labelled ? `<label class="bc-control"><span>${title}</span>${control}</label>` : control;
     return {
       provider,
-      harness: wrap('Harness', `<select name="provider" aria-label="Harness">${providers.map(item => `<option value="${item.id}" ${item.id === provider?.id ? 'selected' : ''} ${!item.installed && hasInstalledProvider ? 'disabled' : ''}>${escape(item.name)}${!item.installed ? ' · Not installed' : ''}</option>`).join('')}</select>`),
-      model: wrap('Model', `<select name="model" aria-label="Model" data-preferred-model="${escape(preferred)}">${provider ? modelOptions(provider.id, models, shown) : '<option value="default">Default</option>'}</select>`),
+      harness: wrap('Harness', `<select name="provider" aria-label="Agent CLI">${providers.map(item => `<option value="${item.id}" ${item.id === provider?.id ? 'selected' : ''} ${!item.installed && hasInstalledProvider ? 'disabled' : ''}>${escape(item.name)}${!item.installed ? ' · Not installed' : ''}</option>`).join('')}</select>`),
+      model: wrap('Model', `<select name="model" aria-label="模型" data-preferred-model="${escape(preferred)}">${provider ? modelOptions(provider.id, models, shown) : '<option value="default">默认</option>'}</select>`),
     };
   }
 
@@ -325,59 +325,59 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
     const { provider, harness, model } = harnessControls(draft.provider, draft.model);
     const efforts = provider ? effortSelect(provider.id, draft.model || options.defaultModel(provider.id), draft.reasoningEffort) : '';
     const cards = SUGGESTIONS.map(item => `<li><button type="button" class="bc-card" data-suggestion="${item.id}" aria-pressed="${item.id === draft.suggestion}">${botAvatarHtml(item.avatar, item.name, 'bc-card-avatar')}<b>${escape(item.name)}</b><small>${escape(item.role)}</small></button></li>`).join('');
-    return `<div class="bots-create"><form class="bots-form bc-form" novalidate aria-label="New bot">
+    return `<div class="bots-create"><form class="bots-form bc-form" novalidate aria-label="新建 Bot">
       <div class="bc-preview">${botAvatarHtml(draft.avatar, draft.name || 'Bot', 'bc-avatar', draft.color)}</div>
       ${colorPicker(draft.color)}${avatarPicker(draft.avatar, draft.color)}
-      <label class="bots-field"><span>Name<i class="bc-required" aria-hidden="true">*</i></span><input name="name" maxlength="60" required aria-required="true" value="${escape(draft.name)}" placeholder="Scout" autocomplete="off" ${nameError ? 'aria-invalid="true" aria-describedby="bc-name-error"' : ''}></label>
+      <label class="bots-field"><span>名称<i class="bc-required" aria-hidden="true">*</i></span><input name="name" maxlength="60" required aria-required="true" value="${escape(draft.name)}" placeholder="Scout" autocomplete="off" ${nameError ? 'aria-invalid="true" aria-describedby="bc-name-error"' : ''}></label>
       ${nameError ? `<p class="bc-error" id="bc-name-error">${escape(nameError)}</p>` : ''}
-      <label class="bots-field"><span>What should this bot help with?</span><textarea name="purpose" rows="3" maxlength="${PURPOSE_MAX}" placeholder="Describe its job, what to always do, and what to never do" aria-describedby="bc-count">${escape(draft.purpose)}</textarea></label>
+      <label class="bots-field"><span>这个 Bot 要帮你做什么？</span><textarea name="purpose" rows="3" maxlength="${PURPOSE_MAX}" placeholder="说明它的职责、必须做的事和禁止做的事" aria-describedby="bc-count">${escape(draft.purpose)}</textarea></label>
       <span class="bc-count" id="bc-count">${draft.purpose.length} / ${PURPOSE_MAX}</span>
-      <div class="bc-brain" role="group" aria-label="Harness and model">${harness}${model}<label class="bc-control"><span>Reasoning</span>${efforts}</label></div>
-      <div class="bc-actions">${bots.length && !single ? '<button type="button" class="secondary-button" data-bots-action="cancel-edit">Cancel</button>' : ''}<button type="submit" class="primary-button bc-submit" ${creating ? 'disabled aria-busy="true"' : ''}>${creating ? '<span class="support-spinner" aria-hidden="true"></span>Creating bot…' : 'Create bot'}</button></div>
+      <div class="bc-brain" role="group" aria-label="CLI 与模型">${harness}${model}<label class="bc-control"><span>推理强度</span>${efforts}</label></div>
+      <div class="bc-actions">${bots.length && !single ? '<button type="button" class="secondary-button" data-bots-action="cancel-edit">取消</button>' : ''}<button type="submit" class="primary-button bc-submit" ${creating ? 'disabled aria-busy="true"' : ''}>${creating ? '<span class="support-spinner" aria-hidden="true"></span>正在创建 Bot…' : 'Create bot'}</button></div>
     </form>
-    <section class="bc-suggestions" aria-labelledby="bc-suggestions-title"><h4 id="bc-suggestions-title">Suggestions</h4><div class="bc-rail"><ul>${cards}</ul></div></section></div>`;
+    <section class="bc-suggestions" aria-labelledby="bc-suggestions-title"><h4 id="bc-suggestions-title">建议</h4><div class="bc-rail"><ul>${cards}</ul></div></section></div>`;
   }
 
   function backupsRow(bot: Bot): string {
     const backups = bot.backupModels ?? [];
     const label = (item: BackupModel) => `${modelName(item.provider, item.model)} · ${harnessName(item.provider)}`;
     const items = backups.map((item, index) => `<li><span>${escape(label(item))}</span>
-      <button type="button" class="icon-button" data-backup-move="${index}" data-step="-1" aria-label="Move ${escape(label(item))} up" title="Move up" ${index === 0 ? 'disabled' : ''}>${icon('down', 'flip')}</button>
-      <button type="button" class="icon-button" data-backup-move="${index}" data-step="1" aria-label="Move ${escape(label(item))} down" title="Move down" ${index === backups.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
-      <button type="button" class="icon-button" data-backup-remove="${index}" aria-label="Remove ${escape(label(item))}" title="Remove">${icon('close')}</button></li>`).join('');
+      <button type="button" class="icon-button" data-backup-move="${index}" data-step="-1" aria-label="上移 ${escape(label(item))}" title="上移" ${index === 0 ? 'disabled' : ''}>${icon('down', 'flip')}</button>
+      <button type="button" class="icon-button" data-backup-move="${index}" data-step="1" aria-label="下移 ${escape(label(item))}" title="下移" ${index === backups.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
+      <button type="button" class="icon-button" data-backup-remove="${index}" aria-label="移除 ${escape(label(item))}" title="移除">${icon('close')}</button></li>`).join('');
     const taken = (provider: ProviderId, model: string) => (provider === bot.provider && model === bot.model) || backups.some(item => item.provider === provider && item.model === model);
     const groups = installed().map(provider => {
       const models = botModelChoices(provider.id, catalogFor(provider.id), '').filter(model => model.id !== 'default' && !taken(provider.id, model.id));
       return models.length ? `<optgroup label="${escape(provider.name)}">${models.map(model => `<option value="${escape(JSON.stringify({ provider: provider.id, model: model.id }))}">${escape(model.name)}</option>`).join('')}</optgroup>` : '';
     }).join('');
     const full = backups.length >= 4;
-    return `<div class="bs-row stacked"><span class="bs-row-text"><strong>Backup models</strong><small>Tried in order when the main model is unavailable</small></span>
+    return `<div class="bs-row stacked"><span class="bs-row-text"><strong>备用模型</strong><small>主模型不可用时按顺序尝试</small></span>
       <input type="hidden" name="backupModels" value="${escape(JSON.stringify(backups))}">
       ${items ? `<ol class="bp-backups">${items}</ol>` : ''}
-      <small class="bp-backup-note">Automatic failover only retries before a bot writes a reply. Usage limits wait for reset; provider errors wait ten minutes before switching back.</small>
-      <div class="bp-backup-add"><select data-backup-add aria-label="Add a backup model" ${full || !groups ? 'disabled' : ''}><option value="">${full ? 'Up to four backups' : 'Add a backup model…'}</option>${groups}</select>
-      <select name="fallbackMode" aria-label="Switching to a backup"><option value="ask" ${bot.fallbackMode !== 'auto' ? 'selected' : ''}>Ask first</option><option value="auto" ${bot.fallbackMode === 'auto' ? 'selected' : ''}>Automatic</option></select></div></div>`;
+      <small class="bp-backup-note">自动切换仅在 Bot 开始回复前重试。用量耗尽时等待重置，服务商报错时等待十分钟再切回。</small>
+      <div class="bp-backup-add"><select data-backup-add aria-label="添加备用模型" ${full || !groups ? 'disabled' : ''}><option value="">${full ? 'Up to four backups' : 'Add a backup model…'}</option>${groups}</select>
+      <select name="fallbackMode" aria-label="切换到备用模型"><option value="ask" ${bot.fallbackMode !== 'auto' ? 'selected' : ''}>先询问</option><option value="auto" ${bot.fallbackMode === 'auto' ? 'selected' : ''}>自动</option></select></div></div>`;
   }
 
   /** Settings → Profile, saved as you go: identity, the brain behind the bot, and its rules. */
   function renderProfile(bot: Bot): string {
     const { provider, harness, model } = harnessControls(bot.provider, bot.model, false);
     const mode = permissionChoices(bot.provider, bot.mode).some(item => item.id === bot.mode) ? bot.mode : 'ask';
-    const checkIns = `<select name="heartbeatMinutes" aria-label="Check-ins">${CHECK_INS.map(item => `<option value="${item.minutes}" ${item.minutes === bot.heartbeatMinutes ? 'selected' : ''}>${item.label}</option>`).join('')}</select>`;
+    const checkIns = `<select name="heartbeatMinutes" aria-label="定期检查">${CHECK_INS.map(item => `<option value="${item.minutes}" ${item.minutes === bot.heartbeatMinutes ? 'selected' : ''}>${item.label}</option>`).join('')}</select>`;
     const toggle = (name: string, on: boolean, label: string) => `<input type="checkbox" class="bots-switch" name="${name}" ${on ? 'checked' : ''} aria-label="${label}">`;
-    const pop = avatarOpen ? `<div class="bp-avatar-pop" role="dialog" aria-label="Icon">
-        <button type="button" class="secondary-button" data-bots-action="avatar-upload">${icon('upload')}Upload image</button>
-        <h5>Choose panda</h5>${avatarPicker(bot.avatar, bot.color ?? '')}<h5>Color</h5>${colorPicker(bot.color ?? '')}
-        <button type="button" class="bp-avatar-reset" data-bots-action="avatar-reset">${icon('reset')}Reset</button></div>`
+    const pop = avatarOpen ? `<div class="bp-avatar-pop" role="dialog" aria-label="图标">
+        <button type="button" class="secondary-button" data-bots-action="avatar-upload">${icon('upload')}上传图片</button>
+        <h5>选择熊猫图标</h5>${avatarPicker(bot.avatar, bot.color ?? '')}<h5>颜色</h5>${colorPicker(bot.color ?? '')}
+        <button type="button" class="bp-avatar-reset" data-bots-action="avatar-reset">${icon('reset')}重置</button></div>`
       : `<input type="hidden" name="avatar" value="${escape(bot.avatar)}"><input type="hidden" name="color" value="${escape(bot.color ?? '')}">`;
-    return `<form class="bots-form bots-profile" novalidate aria-label="Profile">
-      <div class="bp-identity"><span class="bp-avatar-wrap"><button type="button" class="bp-avatar-button" data-bots-action="avatar" aria-haspopup="dialog" aria-expanded="${avatarOpen}" aria-label="Change icon">${avatar(bot, 'bp-avatar')}<span class="bp-avatar-badge">${icon('edit')}</span></button>${pop}</span>
-        <div class="bp-identity-fields"><input name="name" maxlength="60" required value="${escape(bot.name)}" placeholder="Name" aria-label="Name" autocomplete="off"><input name="role" maxlength="200" value="${escape(bot.role)}" placeholder="Title, like Research assistant" aria-label="Title" autocomplete="off"><p class="bc-error" id="bp-name-error" hidden></p></div></div>
-      ${card('Instructions', `<label class="bs-row stacked bots-instructions"><span class="bs-row-text"><small>How it should work, what to always or never do</small></span><textarea name="instructions" rows="4" maxlength="16000" aria-label="Instructions">${escape(bot.instructions)}</textarea></label>`)}
+    return `<form class="bots-form bots-profile" novalidate aria-label="资料">
+      <div class="bp-identity"><span class="bp-avatar-wrap"><button type="button" class="bp-avatar-button" data-bots-action="avatar" aria-haspopup="dialog" aria-expanded="${avatarOpen}" aria-label="更改图标">${avatar(bot, 'bp-avatar')}<span class="bp-avatar-badge">${icon('edit')}</span></button>${pop}</span>
+        <div class="bp-identity-fields"><input name="name" maxlength="60" required value="${escape(bot.name)}" placeholder="名称" aria-label="名称" autocomplete="off"><input name="role" maxlength="200" value="${escape(bot.role)}" placeholder="标题，例如研究助理" aria-label="标题" autocomplete="off"><p class="bc-error" id="bp-name-error" hidden></p></div></div>
+      ${card('Instructions', `<label class="bs-row stacked bots-instructions"><span class="bs-row-text"><small>说明如何工作、必须做什么、禁止做什么</small></span><textarea name="instructions" rows="4" maxlength="16000" aria-label="指令">${escape(bot.instructions)}</textarea></label>`)}
       ${card('Personality', `
-        <div class="bs-row stacked bots-soul"><span class="bs-row-text"><strong>Soul</strong><small>Markdown, up to 64 KB</small></span>
-          <textarea name="soul" rows="4" aria-label="Soul" placeholder="# Leo&#10;Dry wit, fiercely loyal, blunt under pressure.">${escape(bot.soul ?? '')}</textarea>
-          <span class="bots-soul-actions"><button type="button" class="secondary-button" data-bots-action="soul-import">Import soul.md…</button><button type="button" class="secondary-button" data-bots-action="soul-remove" ${bot.soul ? '' : 'hidden'}>Remove</button><input type="file" data-soul-file accept=".md,.markdown,.txt,text/markdown,text/plain" hidden></span>
+        <div class="bs-row stacked bots-soul"><span class="bs-row-text"><strong>角色设定</strong><small>Markdown，最多 64 KB</small></span>
+          <textarea name="soul" rows="4" aria-label="角色设定" placeholder="# Leo&#10;Dry wit, fiercely loyal, blunt under pressure.">${escape(bot.soul ?? '')}</textarea>
+          <span class="bots-soul-actions"><button type="button" class="secondary-button" data-bots-action="soul-import">导入 soul.md…</button><button type="button" class="secondary-button" data-bots-action="soul-remove" ${bot.soul ? '' : 'hidden'}>移除</button><input type="file" data-soul-file accept=".md,.markdown,.txt,text/markdown,text/plain" hidden></span>
           <p class="bots-error bots-soul-error" role="alert" hidden></p>
         </div>`, infoMark('Optional. Tone, values and conversational style, kept apart from the instructions. Importing copies the file once; later changes to the file do not change the bot. Personality never grants tools or permissions.', 'About personality'))}
       ${card('Brain', `
@@ -385,15 +385,15 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
         ${backupsRow(bot)}`)}
       ${card('Rules', `
         <input type="hidden" name="mode" value="${escape(mode)}">
-        <div class="bp-rules-row"><div class="bs-row-text"><strong>How it can work</strong><small>Choose when PandaCode asks before a change.</small></div><div class="bp-rule-options" role="radiogroup" aria-label="Rules">${permissionOptions(bot.provider, mode)}</div></div>
+        <div class="bp-rules-row"><div class="bs-row-text"><strong>操作权限</strong><small>选择 PandaCode 在什么情况下先询问。</small></div><div class="bp-rule-options" role="radiogroup" aria-label="Rules">${permissionOptions(bot.provider, mode)}</div></div>
         ${row('Notifications', 'Message you when it finishes work you were not watching', toggle('notify', bot.notify !== false, 'Notifications'))}
-        <details class="bs-advanced" ${advancedOpen ? 'open' : ''}><summary>Advanced</summary>
-          ${row('While working', 'What a new message does while the bot is busy', `<select name="whileWorking" aria-label="While working"><option value="queue" ${bot.whileWorking !== 'steer' ? 'selected' : ''}>Queue it</option><option value="steer" ${bot.whileWorking === 'steer' ? 'selected' : ''}>Steer the current work</option></select>`)}
+        <details class="bs-advanced" ${advancedOpen ? 'open' : ''}><summary>高级</summary>
+          ${row('While working', 'What a new message does while the bot is busy', `<select name="whileWorking" aria-label="运行期间"><option value="queue" ${bot.whileWorking !== 'steer' ? 'selected' : ''}>加入队列</option><option value="steer" ${bot.whileWorking === 'steer' ? 'selected' : ''}>向本轮补充指令</option></select>`)}
           ${row('Show the plan before long tasks', '', toggle('showPlan', bot.showPlan === true, 'Show the plan before long tasks'))}
         </details>`)}
       ${card('Check-ins', `
         ${row('Check in', '', checkIns)}
-        ${row('Standing goals', 'One per line. Check-ins work toward these.', `<textarea name="goals" rows="2" maxlength="16000" aria-label="Standing goals">${escape(bot.goals)}</textarea>`, true)}`, infoMark('On each check-in the bot reviews its goals and memory using read-only steps, and messages you only when something needs attention.', 'About check-ins'))}
+        ${row('Standing goals', 'One per line. Check-ins work toward these.', `<textarea name="goals" rows="2" maxlength="16000" aria-label="长期目标">${escape(bot.goals)}</textarea>`, true)}`, infoMark('On each check-in the bot reviews its goals and memory using read-only steps, and messages you only when something needs attention.', 'About check-ins'))}
     </form>`;
   }
 
@@ -423,7 +423,7 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
     const nameField = form.querySelector<HTMLInputElement>('input[name=name]')!;
     const nameNote = form.querySelector<HTMLElement>('#bp-name-error')!;
     nameNote.hidden = Boolean(input.name);
-    nameNote.textContent = input.name ? '' : 'Give the bot a name.';
+    nameNote.textContent = input.name ? '' : '给 Bot 起个名字。';
     if (input.name) { nameField.removeAttribute('aria-invalid'); nameField.removeAttribute('aria-describedby'); }
     else { nameField.setAttribute('aria-invalid', 'true'); nameField.setAttribute('aria-describedby', 'bp-name-error'); return; }
     pendingSave = { botId: detail.bot.id, input };
@@ -485,17 +485,17 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
     return `<header class="bp-bar ${live ? 'is-working' : ''} ${bot.paused ? 'is-paused' : ''}"><span class="bots-ring bp-ring">${avatar(bot)}</span>
       <div class="bp-id"><div class="bp-name-row"><h3 class="bp-name">${escape(bot.name)}</h3><span class="bp-state" data-state="${state.toLowerCase()}">${state}</span></div><p class="bp-meta">${meta}</p></div>
       <div class="bp-actions">
-        <button type="button" class="secondary-button bp-open" data-bots-action="open-chat">${icon('chat')}<span>Open chat</span></button>
+        <button type="button" class="secondary-button bp-open" data-bots-action="open-chat">${icon('chat')}<span>打开聊天</span></button>
         <button type="button" class="icon-button" data-bots-action="pause" aria-label="${bot.paused ? 'Resume' : 'Pause'}" title="${bot.paused ? 'Resume: schedules, check-ins and channels continue' : 'Pause: stop work and hold schedules and messages'}" aria-pressed="${bot.paused}">${icon(bot.paused ? 'play' : 'pause')}</button>
-        <span class="bp-more"><button type="button" class="icon-button" data-bots-action="more" aria-label="More" title="More" aria-haspopup="menu" aria-expanded="${moreOpen}">${icon('more')}</button>
-        ${moreOpen ? `<span class="bp-menu" role="menu"><button type="button" role="menuitem" data-bots-action="reset" aria-label="Reset bot">${icon('reset')}Reset…<small>Forget conversations, memories and schedules</small></button><button type="button" role="menuitem" class="danger" data-bots-action="delete" aria-label="Delete bot">${icon('trash')}Delete…<small>Remove the bot and its channels</small></button></span>` : ''}</span>
+        <span class="bp-more"><button type="button" class="icon-button" data-bots-action="more" aria-label="更多" title="更多" aria-haspopup="menu" aria-expanded="${moreOpen}">${icon('more')}</button>
+        ${moreOpen ? `<span class="bp-menu" role="menu"><button type="button" role="menuitem" data-bots-action="reset" aria-label="重置 Bot">${icon('reset')}重置…<small>清除对话、记忆和计划</small></button><button type="button" role="menuitem" class="danger" data-bots-action="delete" aria-label="删除 Bot">${icon('trash')}删除…<small>移除 Bot 及其频道</small></button></span>` : ''}</span>
       </div></header>
-      ${bot.paused ? '<p class="bots-banner">Paused. Schedules and check-ins wait until you resume; new messages get a paused reply.</p>' : ''}`;
+      ${bot.paused ? '<p class="bots-banner">已暂停。计划和定期检查会等待恢复。收到新消息时会提示已暂停。</p>' : ''}`;
   }
 
   function badge(id: Nav): string {
     const pending = id === 'channels' ? detail?.pairings.filter(item => item.status === 'pending').length ?? 0 : 0;
-    if (pending) return `<span class="bots-badge" aria-label="${pending} waiting">${pending}</span>`;
+    if (pending) return `<span class="bots-badge" aria-label="${pending} 项待处理">${pending}</span>`;
     const counts: Partial<Record<Nav, number>> = detail ? { memory: detail.memories.length, schedules: detail.schedules.filter(item => item.enabled).length, channels: detail.channels.filter(item => item.enabled).length } : {};
     return counts[id] ? `<span class="bots-count">${counts[id]}</span>` : '';
   }
@@ -505,13 +505,13 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
     host.classList.toggle('bots-creating', editing === 'new' && !single);
     // The window's title names the create form, so the form needs no heading of its own.
     const dialog = single ? null : host.closest('dialog'), title = dialog?.querySelector('.dialog-title h2');
-    if (dialog && title) { title.textContent = editing === 'new' ? 'New bot' : 'Bots'; dialog.setAttribute('aria-label', title.textContent); }
+    if (dialog && title) { title.textContent = editing === 'new' ? '新建 Bot' : 'Bot'; dialog.setAttribute('aria-label', title.textContent); }
     renderList();
-    const confirm = confirming ? `<div class="bots-confirm" role="alertdialog" aria-label="${escape(confirming.title)}"><b>${escape(confirming.title)}</b><p>${escape(confirming.text)}</p><div class="dialog-footer"><button type="button" class="secondary-button" data-bots-action="confirm-cancel">Cancel</button><button type="button" class="primary-button danger" data-bots-action="confirm-run">${escape(confirming.button)}</button></div></div>` : '';
+    const confirm = confirming ? `<div class="bots-confirm" role="alertdialog" aria-label="${escape(confirming.title)}"><b>${escape(confirming.title)}</b><p>${escape(confirming.text)}</p><div class="dialog-footer"><button type="button" class="secondary-button" data-bots-action="confirm-cancel">取消</button><button type="button" class="primary-button danger" data-bots-action="confirm-run">${escape(confirming.button)}</button></div></div>` : '';
     const retry = single && selected && !detail
-      ? '<button type="button" class="ds-btn" data-bots-action="detail-retry">Retry</button>' : '';
-    const alert = error ? `<div class="message-error error-row bots-error-row"><div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary bots-error-text" role="alert">${escape(error)}</span>${retry}<button type="button" class="error-row-button error-row-dismiss" data-bots-action="dismiss-error" aria-label="Dismiss error">${icon('close')}</button></div></div>` : '';
-    if (loading) { pane.innerHTML = '<p class="dialog-loading" role="status">Loading bots…</p>'; return; }
+      ? '<button type="button" class="ds-btn" data-bots-action="detail-retry">重试</button>' : '';
+    const alert = error ? `<div class="message-error error-row bots-error-row"><div class="error-row-head"><span class="error-row-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span class="error-row-summary bots-error-text" role="alert">${escape(error)}</span>${retry}<button type="button" class="error-row-button error-row-dismiss" data-bots-action="dismiss-error" aria-label="关闭错误提示">${icon('close')}</button></div></div>` : '';
+    if (loading) { pane.innerHTML = '<p class="dialog-loading" role="status">正在加载 Bot…</p>'; return; }
     // Keep a half-typed setting (a new memory, a schedule prompt) and its caret through background refreshes.
     const typing = pane.contains(document.activeElement) ? document.activeElement as HTMLInputElement | HTMLTextAreaElement : null;
     const kept = typing?.matches('textarea,input:not([type=checkbox],[type=hidden])') ? { name: typing!.name || typing!.getAttribute('aria-label') || '', value: typing!.value, start: typing!.selectionStart, end: typing!.selectionEnd } : null;
@@ -521,7 +521,7 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
     const focusAt = typing ? [...pane.querySelectorAll(FOCUSABLE)].indexOf(typing) : -1;
     const focusTag = typing?.tagName;
     // A selected bot whose detail is loading or failed shows only that state, never the create form.
-    if (!detail && selected && editing !== 'new' && !single) { pane.innerHTML = alert || '<p class="dialog-loading" role="status">Loading bot…</p>'; return; }
+    if (!detail && selected && editing !== 'new' && !single) { pane.innerHTML = alert || '<p class="dialog-loading" role="status">正在加载 Bot…</p>'; return; }
     if (single && !detail) {
       const note = selected ? 'Bot settings could not load. Close and reopen this dialog to retry.' : BOT_MISSING;
       pane.innerHTML = alert || `<p class="bots-empty-note">${note}</p>`;
@@ -532,7 +532,7 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
       const list = pane.querySelector<HTMLElement>('.bc-rail');
       if (list) { list.scrollLeft = rail; railFades(list); }
     } else {
-      const nav = `<div class="bs-nav" role="tablist" aria-orientation="vertical" aria-label="Bot settings">${SECTIONS.map(item => `<button type="button" role="tab" id="bs-tab-${item.id}" data-section="${item.id}" aria-controls="bs-panel" aria-selected="${item.id === section}" tabindex="${item.id === section ? 0 : -1}">${icon(item.icon)}<span>${item.label}</span>${badge(item.id)}</button>`).join('')}</div>`;
+      const nav = `<div class="bs-nav" role="tablist" aria-orientation="vertical" aria-label="Bot 设置">${SECTIONS.map(item => `<button type="button" role="tab" id="bs-tab-${item.id}" data-section="${item.id}" aria-controls="bs-panel" aria-selected="${item.id === section}" tabindex="${item.id === section ? 0 : -1}">${icon(item.icon)}<span>${item.label}</span>${badge(item.id)}</button>`).join('')}</div>`;
       const current = SECTIONS.find(item => item.id === section)!;
       const body = section === 'profile' ? renderProfile(detail.bot)
         : section === 'activity' ? `${heading('Conversations')}${renderPanel('conversations', detail, context)}${heading('Rules', infoMark('Answer the bot\'s requests for you. Deny wins over allow, and * matches anything, as in npm test*. Risky actions such as sudo, force pushes, deleting files or anything about passwords always ask, whatever the rules say.', 'About rules'))}${renderPanel('rules', detail, context)}${heading('Activity log')}${renderPanel('activity', detail, context)}`

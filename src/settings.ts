@@ -93,7 +93,7 @@ const PLANS = new Set<ProviderId>(['glm', 'mimo', 'alibaba']);
 /** A row: title, its control, then the info mark named after it (after the control in Tab order); the help's
  * text stays in the DOM for screen readers. */
 const settingRow = (title: string, control: string, detail = '') =>
-  `<div class="setting-row"><div><strong>${title}</strong>${detail ? `<span class="sr-only">${detail}</span>` : ''}</div>${control}${detail ? infoMark(detail, `About ${title}`) : ''}</div>`;
+  `<div class="setting-row"><div><strong>${title}</strong>${detail ? `<span class="sr-only">${detail}</span>` : ''}</div>${control}${detail ? infoMark(detail, `${title}的说明`) : ''}</div>`;
 const switchRow = (id: string, title: string, detail: string, checked: boolean) =>
   settingRow(title, `<input type="checkbox" class="settings-switch" id="${id}" aria-label="${title}" ${checked ? 'checked' : ''}>`, detail);
 /** A closed fold; what it holds mounts the first time it opens. */
@@ -114,7 +114,7 @@ function mountAgentsDockSettings(host: HTMLElement): () => void {
     const active = document.activeElement;
     const focused = refocus || (active instanceof HTMLElement && host.contains(active) ? active.id : '');
     refocus = '';
-    const markup = `<div class="settings-group">${switchRow('agents-dock-enabled', 'Running agents widget', 'Show every running agent from a button at the top right of the window. Turning this off also closes the pinned window.', preferences.enabled)}${preferences.enabled ? switchRow('agents-dock-keep-on-screen', 'Keep pinned widget on screen', 'Keep the floating widget inside the current display when it expands.', preferences.keepOnScreen) : ''}${error ? `<small class="settings-embed-error" role="alert">${escape(error)}</small>` : ''}</div>`;
+    const markup = `<div class="settings-group">${switchRow('agents-dock-enabled', '运行中 Agent 小组件', '从窗口右上角查看运行中的 Agent。关闭此项也会关闭已置顶的小组件。', preferences.enabled)}${preferences.enabled ? switchRow('agents-dock-keep-on-screen', '将置顶小组件留在屏幕内', '展开浮动小组件时保持在当前屏幕内。', preferences.keepOnScreen) : ''}${error ? `<small class="settings-embed-error" role="alert">${escape(error)}</small>` : ''}</div>`;
     if (markup === drawn) return;
     drawn = markup;
     host.innerHTML = markup;
@@ -161,55 +161,55 @@ function sectionHtml(id: SettingsPage, options: SettingsOptions): string {
   switch (id) {
     case 'recommended': return '<div id="recommended-settings"></div>';
     case 'voice': return '<div id="voice-settings"></div>';
-    case 'general': return `<div class="settings-group">${uiSizeControls()}${switchRow('compact-mode', 'Compact conversation', '', options.compact)}${switchRow('expand-tool-activity', 'Expand tool activity', '', options.activityExpanded)}</div>
-      <h3 class="settings-heading">Quick launcher</h3><div id="launcher-settings"></div><h3 class="settings-heading">Running agents widget</h3><div id="agents-dock-settings"></div><h3 class="settings-heading">Crash recovery</h3>${crashRestartSettingsHtml()}${options.projects ? '<h3 class="settings-heading">Projects</h3><div id="projects-settings" class="settings-group"></div>' : ''}`;
+    case 'general': return `<div class="settings-group">${uiSizeControls()}${switchRow('compact-mode', '紧凑对话', '', options.compact)}${switchRow('expand-tool-activity', '展开工具活动', '', options.activityExpanded)}</div>
+      <h3 class="settings-heading">快速启动器</h3><div id="launcher-settings"></div><h3 class="settings-heading">运行中 Agent 小组件</h3><div id="agents-dock-settings"></div><h3 class="settings-heading">崩溃恢复</h3>${crashRestartSettingsHtml()}${options.projects ? '<h3 class="settings-heading">项目</h3><div id="projects-settings" class="settings-group"></div>' : ''}`;
     case 'notifications': return notificationsSettingsHtml();
     case 'appearance': return `<div class="settings-group">
-        ${settingRow('Theme', `<button type="button" class="secondary-button" data-action="toggle-theme">${icon(options.theme === 'dark' ? 'sun' : 'moon')}Use ${options.theme === 'dark' ? 'light' : 'dark'}</button>`, 'Imported VS Code themes keep their own.')}
-        ${switchRow('solid-surfaces', 'Solid surfaces', 'Hide the live sky and wallpapers and use opaque menus and panels.', solidSurfacesEnabled())}
-        ${switchRow('daily-wallpapers', 'Wallpapers', 'Off, the thread shows a live sky that follows the time of day.', options.wallpapers)}
-        ${switchRow('still-sky', 'Still sky', 'Keep the live sky as a still frame without animating clouds or pointer motion.', stillSkyEnabled())}
-        ${settingRow('Reading width', readingWidthControl(), 'Comfortable keeps thread lines near 100 characters. Wide fits more code and tables, at longer lines.')}
+        ${settingRow('主题', `<button type="button" class="secondary-button" data-action="toggle-theme">${icon(options.theme === 'dark' ? 'sun' : 'moon')}切到${options.theme === 'dark' ? '浅色' : '深色'}</button>`, '导入的 VS Code 主题使用自己的配色。')}
+        ${switchRow('solid-surfaces', '不透明界面', '隐藏动态天空和壁纸，使用不透明的菜单和面板。', solidSurfacesEnabled())}
+        ${switchRow('daily-wallpapers', '壁纸', '关闭后，对话背景显示随时间变化的天空。', options.wallpapers)}
+        ${switchRow('still-sky', '静态天空', '将天空固定为静态画面，停用云朵和指针动画。', stillSkyEnabled())}
+        ${settingRow('阅读宽度', readingWidthControl(), '舒适宽度使对话每行约为 100 个字符。宽版适合显示更多代码和表格。')}
       </div>
-      <h3 class="settings-heading">Colors</h3><div class="settings-embed settings-colors" data-embed="colors"></div>
-      <div class="settings-wallpapers" ${options.wallpapers ? '' : 'hidden'}><h3 class="settings-heading">Wallpapers</h3><div class="settings-embed" data-embed="wallpapers"></div></div>`;
+      <h3 class="settings-heading">颜色</h3><div class="settings-embed settings-colors" data-embed="colors"></div>
+      <div class="settings-wallpapers" ${options.wallpapers ? '' : 'hidden'}><h3 class="settings-heading">壁纸</h3><div class="settings-embed" data-embed="wallpapers"></div></div>`;
     case 'agents': return `<div class="settings-group">
-        <div class="setting-row settings-default-row"><div><strong>Default agent</strong></div><button type="button" id="default-provider" class="settings-select" data-action="default-provider" aria-label="Default agent for new tasks" aria-haspopup="dialog" aria-expanded="false">${providerLogo(options.defaultProvider)}<span>${escape(defaultName)}</span>${icon('down')}</button></div>
-        <div class="setting-row settings-default-row"><div><strong>Default model</strong></div><button type="button" id="default-model" class="settings-select" data-action="default-model" aria-label="Default model for new tasks" aria-haspopup="dialog" aria-expanded="false"><span>${escape(options.defaultModel)}</span>${icon('down')}</button></div>
-        <div class="setting-row"><div><strong>Agent updates</strong></div><button type="button" class="secondary-button" data-action="agent-updates" aria-haspopup="dialog">Check updates</button></div>
-        ${switchRow('turn-checks', 'Project checks after turns', 'When a turn ends, runs the project’s own test or check command with your environment (your shell, PATH and credentials); a failure queues one fix.', options.turnChecks)}
+        <div class="setting-row settings-default-row"><div><strong>默认 Agent</strong></div><button type="button" id="default-provider" class="settings-select" data-action="default-provider" aria-label="新建任务的默认 Agent" aria-haspopup="dialog" aria-expanded="false">${providerLogo(options.defaultProvider)}<span>${escape(defaultName)}</span>${icon('down')}</button></div>
+        <div class="setting-row settings-default-row"><div><strong>默认模型</strong></div><button type="button" id="default-model" class="settings-select" data-action="default-model" aria-label="新建任务的默认模型" aria-haspopup="dialog" aria-expanded="false"><span>${escape(options.defaultModel)}</span>${icon('down')}</button></div>
+        <div class="setting-row"><div><strong>Agent 更新</strong></div><button type="button" class="secondary-button" data-action="agent-updates" aria-haspopup="dialog">检查更新</button></div>
+        ${switchRow('turn-checks', '每轮结束后检查项目', '每轮结束后，在你的命令行环境中运行项目自己的测试或检查。失败时排队尝试修复一次。', options.turnChecks)}
       </div>
-      <div class="settings-heading settings-agents-heading"><h3>Installed agents</h3><button type="button" class="settings-refresh" aria-label="Refresh agents" title="Refresh agents">${icon('refresh')}</button></div>
+      <div class="settings-heading settings-agents-heading"><h3>已安装 Agent</h3><button type="button" class="settings-refresh" aria-label="刷新 Agent" title="刷新 Agent">${icon('refresh')}</button></div>
       <div class="settings-provider-status" role="status" hidden></div>
       <div class="provider-diagnostics settings-group"></div>
-      ${options.preview ? '<p class="settings-preview-note">Browser preview · sample agent availability.</p>' : ''}
-      ${fold('Advanced', '<h3 class="settings-heading">Privacy</h3><div class="settings-embed" data-embed="harnessPrivacy"></div><h3 class="settings-heading">OpenCode models</h3><div class="settings-embed" data-embed="openCodeModels"></div>')}`;
+      ${options.preview ? '<p class="settings-preview-note">浏览器预览 · Agent 可用性为示例数据。</p>' : ''}
+      ${fold('高级', '<h3 class="settings-heading">隐私</h3><div class="settings-embed" data-embed="harnessPrivacy"></div><h3 class="settings-heading">OpenCode 模型</h3><div class="settings-embed" data-embed="openCodeModels"></div>')}`;
     case 'providers': return '<div class="settings-embed" data-embed="providerConnections"></div>';
     case 'teams': return '<div id="agent-teams-settings"></div>';
     case 'routing': return '<div id="model-routing-settings"></div>';
     case 'tools': return `<div class="settings-group">
-        <div class="setting-row"><div><strong>Tools & integrations</strong></div><button type="button" class="secondary-button" data-action="agent-integrations">Manage</button></div>
-        ${settingRow('Jev', '<button type="button" class="secondary-button" data-action="jev-settings">Set up Jev</button>', 'Optional add-on for browser tests and decision assistance. Your agents work without it.')}
+        <div class="setting-row"><div><strong>工具与集成</strong></div><button type="button" class="secondary-button" data-action="agent-integrations">管理</button></div>
+        ${settingRow('Jev', '<button type="button" class="secondary-button" data-action="jev-settings">设置 Jev</button>', '用于浏览器测试和决策协助的可选扩展。')}
       </div>
-      ${fold('Capabilities and cache', '<div id="capabilities-settings"></div>')}`;
+      ${fold('功能与缓存', '<div id="capabilities-settings"></div>')}`;
     case 'schedules': return '<div id="schedules-settings"></div>';
     case 'skills': return '<div id="skill-manager"></div>';
     case 'rules': return '<div id="skills-library"></div>';
     case 'cloud': return '<div id="cloud-settings"></div>';
-    case 'remote': return '<div id="remote-settings"></div><h3 class="settings-heading">Web access</h3><div id="web-server-settings"></div><p class="web-server-notice" role="status" aria-live="polite"></p><p class="web-server-notice web-server-notice-error" role="alert"></p>';
+    case 'remote': return '<div id="remote-settings"></div><h3 class="settings-heading">Web 访问</h3><div id="web-server-settings"></div><p class="web-server-notice" role="status" aria-live="polite"></p><p class="web-server-notice web-server-notice-error" role="alert"></p>';
     case 'github': return '<div id="github-settings"></div>';
     case 'about': return `${aboutSettingsHtml()}${resourceUsageHtml()}
-      <div class="settings-group settings-support"><div class="setting-row"><div><strong>Help & support</strong></div><button type="button" class="secondary-button" data-action="support">Open issues${icon('forward')}</button></div><details class="support-details"><summary>App details for support${icon('chevron')}</summary><p>Only the app version, platform, and architecture. Nothing is sent automatically.</p><textarea aria-label="App details for support" rows="3" readonly spellcheck="false"></textarea><div class="support-details-actions"><button type="button" class="secondary-button support-copy" disabled>${icon('copy')}Copy app details</button><button type="button" class="secondary-button support-retry" hidden>Try again</button></div><p role="status" aria-live="polite"></p></details></div>`;
+      <div class="settings-group settings-support"><div class="setting-row"><div><strong>帮助与支持</strong></div><button type="button" class="secondary-button" data-action="support">打开问题列表${icon('forward')}</button></div><details class="support-details"><summary>支持所需的应用信息${icon('chevron')}</summary><p>这里仅显示应用版本、平台和架构，不会自动发送。</p><textarea aria-label="支持所需的应用信息" rows="3" readonly spellcheck="false"></textarea><div class="support-details-actions"><button type="button" class="secondary-button support-copy" disabled>${icon('copy')}复制应用信息</button><button type="button" class="secondary-button support-retry" hidden>重试</button></div><p role="status" aria-live="polite"></p></details></div>`;
   }
 }
 
 /** Settings as a full page: groups on the left, the chosen group's settings on the right. */
 export function mountSettings(host: HTMLElement, options: SettingsOptions): SettingsView {
   host.classList.add('settings-page-root');
-  host.innerHTML = `<nav class="settings-nav" aria-label="Settings sections">
-      <div class="settings-nav-head" data-tauri-drag-region><button type="button" class="settings-back" data-settings-close aria-label="Back to the workspace" title="Back (Esc)">${icon('back')}<span>Back</span></button></div>
-      <h1 class="settings-nav-title" data-tauri-drag-region>Settings</h1>
-      <div class="settings-nav-list" role="tablist" aria-orientation="vertical" aria-label="Settings">${SECTIONS.map(section => `<button type="button" role="tab" id="settings-tab-${section.id}" data-section="${section.id}" title="${section.label}" aria-controls="settings-panel-${section.id}" aria-selected="false" tabindex="-1">${icon(section.icon)}<span>${section.label}</span></button>`).join('')}</div>
+  host.innerHTML = `<nav class="settings-nav" aria-label="设置分类">
+      <div class="settings-nav-head" data-tauri-drag-region><button type="button" class="settings-back" data-settings-close aria-label="返回工作区" title="返回 (Esc)">${icon('back')}<span>返回</span></button></div>
+      <h1 class="settings-nav-title" data-tauri-drag-region>设置</h1>
+      <div class="settings-nav-list" role="tablist" aria-orientation="vertical" aria-label="设置">${SECTIONS.map(section => `<button type="button" role="tab" id="settings-tab-${section.id}" data-section="${section.id}" title="${section.label}" aria-controls="settings-panel-${section.id}" aria-selected="false" tabindex="-1">${icon(section.icon)}<span>${section.label}</span></button>`).join('')}</div>
     </nav>
     <div class="settings-content">${SECTIONS.filter(section => section.pages.length > 1).map(section => `<div class="settings-subnav" data-section-pages="${section.id}" data-tauri-drag-region hidden><div class="ds-seg" role="tablist" aria-label="${section.label}">${section.pages.map(page => `<button type="button" role="tab" id="settings-subtab-${page.id}" data-section="${page.id}" aria-controls="settings-panel-${page.id}" aria-selected="false" tabindex="-1">${page.label}</button>`).join('')}</div></div>`).join('')}${SECTIONS.flatMap(section => section.pages.map(page => {
       const paged = section.pages.length > 1;
@@ -240,19 +240,19 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
       if (!row) {
         row = document.createElement('details');
         row.className = 'provider-diagnostic'; row.dataset.provider = provider.id;
-        row.innerHTML = `<summary aria-label="${escape(provider.name)} details"><span class="provider-avatar ${provider.id}">${providerLogo(provider.id)}</span><strong></strong><span class="provider-availability"><span class="status-dot"></span><span class="settings-installed"></span></span>${icon('chevron')}</summary><div class="settings-provider-details"><span>Version</span><span class="settings-provider-version"></span><span>Location</span><code></code></div>`;
+        row.innerHTML = `<summary aria-label="${escape(provider.name)} 详情"><span class="provider-avatar ${provider.id}">${providerLogo(provider.id)}</span><strong></strong><span class="provider-availability"><span class="status-dot"></span><span class="settings-installed"></span></span>${icon('chevron')}</summary><div class="settings-provider-details"><span>版本</span><span class="settings-provider-version"></span><span>位置</span><code></code></div>`;
       }
       if (provider.id === 'antigravity' && !row.querySelector('.provider-readiness')) {
         const check = document.createElement('div');
         row.append(check); readinessCleanup.push(mountProviderReadiness(check));
       }
       row.querySelector('strong')!.textContent = provider.name;
-      row.querySelector('summary')!.setAttribute('aria-label', `${provider.name} details, ${provider.installed ? 'Installed' : 'Not installed'}`);
+      row.querySelector('summary')!.setAttribute('aria-label', `${provider.name} 详情，${provider.installed ? 'Installed' : 'Not installed'}`);
       row.querySelector('.provider-availability')!.classList.toggle('available', provider.installed);
       // `providers.rs` reports "ACP" only for the standalone server binary; an `agy` CLI that
       // answers no version reports "", so it reads as any other installed agent.
       const antigravityAcpOnly = provider.id === 'antigravity' && provider.version.trim() === 'ACP';
-      row.querySelector('.settings-installed')!.textContent = provider.installed ? (antigravityAcpOnly ? 'ACP installed' : 'Installed') : 'Not installed';
+      row.querySelector('.settings-installed')!.textContent = provider.installed ? (antigravityAcpOnly ? '已安装 ACP' : '已安装') : '未安装';
       // The last launch's installed harness, before the real list answers: pending, never "Install the agent".
       const listing = provider.installed && !provider.path && Boolean(options.listPending?.());
       const version = row.querySelector('.settings-provider-version')!;
@@ -268,7 +268,7 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
   async function refresh(): Promise<void> {
     if (!live() || pending) return;
     pending = true; refreshButton.disabled = true;
-    status.hidden = false; status.textContent = 'Checking agents…';
+    status.hidden = false; status.textContent = '正在检查 Agent…';
     try {
       const providers = await options.discover();
       if (!live()) return;
@@ -278,7 +278,7 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
       status.textContent = ''; status.hidden = true;
     } catch {
       if (!live()) return;
-      status.textContent = 'Couldn’t check agents. Try refreshing again.';
+      status.textContent = '无法检查 Agent，请刷新重试。';
     } finally { pending = false; if (live()) refreshButton.disabled = false; }
   }
 
@@ -288,9 +288,9 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
     const draw = () => {
       const rows = projects.list();
       slot.innerHTML = rows.length ? rows.map(project => confirming === project.id
-        ? `<div class="setting-row project-row" data-project="${escape(project.id)}"><div><strong>Remove ${escape(project.name)}?</strong><small>Its tasks are removed from PandaCode. The folder stays on disk.</small>${error ? `<small class="settings-embed-error" role="alert">${escape(error)}</small>` : ''}</div><div class="project-row-actions"><button type="button" class="secondary-button" data-project-cancel>Cancel</button><button type="button" class="secondary-button" data-project-confirm>Remove project</button></div></div>`
-        : `<div class="setting-row project-row" data-project="${escape(project.id)}"><div><strong>${escape(project.name)}</strong><small class="project-path">${escape(project.path)}</small></div><button type="button" class="secondary-button" data-project-remove aria-label="Remove ${escape(project.name)}">Remove</button></div>`).join('')
-        : '<div class="setting-row"><div><small>No projects yet.</small></div></div>';
+        ? `<div class="setting-row project-row" data-project="${escape(project.id)}"><div><strong>移除 ${escape(project.name)}？</strong><small>这会从 PandaCode 中移除相关任务。磁盘上的文件夹会保留。</small>${error ? `<small class="settings-embed-error" role="alert">${escape(error)}</small>` : ''}</div><div class="project-row-actions"><button type="button" class="secondary-button" data-project-cancel>取消</button><button type="button" class="secondary-button" data-project-confirm>移除项目</button></div></div>`
+        : `<div class="setting-row project-row" data-project="${escape(project.id)}"><div><strong>${escape(project.name)}</strong><small class="project-path">${escape(project.path)}</small></div><button type="button" class="secondary-button" data-project-remove aria-label="移除 ${escape(project.name)}">移除</button></div>`).join('')
+        : '<div class="setting-row"><div><small>暂无项目。</small></div></div>';
     };
     const onClick = async (event: MouseEvent) => {
       const target = event.target instanceof Element ? event.target : null;
@@ -341,7 +341,7 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
     if (!options.teams || !mounted.has('routing')) return;
     const slot = panels.get('routing')!.querySelector<HTMLElement>('#model-routing-settings')!;
     if (options.listPending?.()) {
-      if (!routing) slot.innerHTML = '<p class="dialog-loading">Loading…</p>';
+      if (!routing) slot.innerHTML = '<p class="dialog-loading">加载中…</p>';
       return;
     }
     if (routing) routing.refresh(providersNow);
@@ -353,7 +353,7 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
     const slot = panels.get('teams')!.querySelector<HTMLElement>('#agent-teams-settings')!;
     const key = providerRosterKey(providersNow);
     if (key === 'pending') {
-      if (!teamsCleanup) slot.innerHTML = '<p class="dialog-loading">Loading…</p>';
+      if (!teamsCleanup) slot.innerHTML = '<p class="dialog-loading">加载中…</p>';
       return;
     }
     if (teamsCleanup && teamsKey === key) return;
@@ -374,7 +374,7 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
       cleanups.push(() => recommended?.dispose());
     }
     // In a browser tab the microphone would be this device's, not the PandaCode machine's: say so instead of failing voice_* calls.
-    if (id === 'voice' && webMode) panel.querySelector<HTMLElement>('#voice-settings')!.innerHTML = '<div class="settings-group"><div class="setting-row"><div><strong>Voice input</strong><small>Voice dictation uses the microphone on the PandaCode machine and is only available in the desktop app.</small></div></div></div>';
+    if (id === 'voice' && webMode) panel.querySelector<HTMLElement>('#voice-settings')!.innerHTML = '<div class="settings-group"><div class="setting-row"><div><strong>语音输入</strong><small>语音听写使用运行 PandaCode 的电脑麦克风，仅在桌面应用中可用。</small></div></div></div>';
     else if (id === 'voice') cleanups.push(mountVoiceSettings(panel.querySelector<HTMLElement>('#voice-settings')!));
     if (id === 'appearance') {
       const stillSky = panel.querySelector<HTMLInputElement>('#still-sky')!;
@@ -392,7 +392,7 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
     }
     if (id === 'general') {
       // The global shortcut belongs to the desktop app; a browser tab would only show preview data.
-      if (webMode) panel.querySelector<HTMLElement>('#launcher-settings')!.innerHTML = '<div class="settings-group"><div class="setting-row"><div><strong>Quick launcher</strong><small>The global quick launcher shortcut is only available in the desktop app.</small></div></div></div>';
+      if (webMode) panel.querySelector<HTMLElement>('#launcher-settings')!.innerHTML = '<div class="settings-group"><div class="setting-row"><div><strong>快速启动器</strong><small>全局快速启动快捷键仅在桌面应用中可用。</small></div></div></div>';
       else cleanups.push(mountOverlaySettings(panel.querySelector<HTMLElement>('#launcher-settings')!));
       cleanups.push(mountAgentsDockSettings(panel.querySelector<HTMLElement>('#agents-dock-settings')!));
       cleanups.push(mountCrashRestartSettings(panel.querySelector<HTMLElement>('#crash-restart-settings')!, options.clearDrafts, options.keepDrafts));
@@ -441,9 +441,9 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
     for (const slot of panel.querySelectorAll<HTMLElement>('[data-embed]')) {
       const mount = () => {
         const embed = options.embed[slot.dataset.embed as keyof SettingsOptions['embed']];
-        slot.innerHTML = '<p class="dialog-loading">Loading…</p>';
+        slot.innerHTML = '<p class="dialog-loading">加载中…</p>';
         embed(slot).then(cleanup => { if (disposed) cleanup(); else cleanups.push(cleanup); })
-          .catch(() => { if (!disposed) slot.innerHTML = '<p class="settings-embed-error" role="alert">This section couldn’t load. Close Settings and try again.</p>'; });
+          .catch(() => { if (!disposed) slot.innerHTML = '<p class="settings-embed-error" role="alert">无法加载此设置页。请关闭设置后重试。</p>'; });
       };
       const closed = slot.closest<HTMLDetailsElement>('details.settings-fold');
       if (closed) closed.addEventListener('toggle', mount, { once: true }); else mount();
@@ -506,7 +506,7 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
       const kind = updates.state.kind;
       const tone = kind === 'available' || kind === 'ready' ? 'info' : kind === 'error' ? 'danger' : '';
       if (tone) host.dataset.updateTone = tone; else delete host.dataset.updateTone;
-      about.title = tone === 'info' ? 'About · update available' : 'About';
+      about.title = tone === 'info' ? '关于 · 有可用更新' : '关于';
     };
     cleanups.push(updates.subscribe(paint)); paint();
   }

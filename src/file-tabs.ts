@@ -108,19 +108,19 @@ export function createFileTabs(deps: Deps) {
     if (!entry?.tabs.length) { strip.innerHTML = ''; view.innerHTML = ''; return; }
     const tabButton = (path: string, label: string, glyph: string) => {
       const selected = entry.active === path;
-      return `<div class="file-tab${selected ? ' selected' : ''}" role="presentation" data-tab="${escape(path)}"><button role="tab" aria-selected="${selected}" aria-controls="file-view" tabindex="${selected ? 0 : -1}" data-file-tab="select" title="${escape(path)}">${glyph}<span>${escape(label)}</span></button><button class="icon-button" tabindex="-1" data-file-tab="close" aria-label="Close ${escape(name(path))}" title="Close (Delete)">${icon('close')}</button></div>`;
+      return `<div class="file-tab${selected ? ' selected' : ''}" role="presentation" data-tab="${escape(path)}"><button role="tab" aria-selected="${selected}" aria-controls="file-view" tabindex="${selected ? 0 : -1}" data-file-tab="select" title="${escape(path)}">${glyph}<span>${escape(label)}</span></button><button class="icon-button" tabindex="-1" data-file-tab="close" aria-label="关闭${escape(name(path))}" title="关闭 (Delete)">${icon('close')}</button></div>`;
     };
     strip.innerHTML = entry.tabs.map(tab => tabButton(tab.path, name(tab.path) + (dirty(tab) ? ' ●' : ''), fileIcon(name(tab.path), false))).join('');
     if (!active || !entry.visible) { view.innerHTML = ''; return; }
-    const attach = deps.canAttach(active.context) ? `<button data-file-tab="attach">${icon('attach')} Attach</button>` : '';
-    const preview = isPreviewableFile(active.path) ? `<button class="icon-button" data-file-tab="preview" aria-label="Preview in browser" title="Preview in browser">${icon('globe')}</button>` : '';
-    const editor = typeof active.content === 'string' ? `<button data-file-tab="save"${active.saving || !dirty(active) ? ' disabled' : ''}>${active.saving ? 'Saving…' : 'Save'}</button><button data-file-tab="discard"${active.saving || !dirty(active) ? ' disabled' : ''}>Discard</button><button data-file-tab="${active.editing ? 'reader' : 'edit'}">${active.editing ? 'Preview' : 'Edit'}</button>` : '';
-    view.innerHTML = `<div class="file-view-header"><span class="file-view-path" title="${escape(active.path)}">${escape(active.path)}</span><div class="file-preview-actions">${editor}${preview}${typeof active.content === 'object' ? '' : `<button class="icon-button" data-file-tab="copy" aria-label="Copy file" title="Copy file">${icon('copy')}</button>`}${attach}</div></div>${active.editing && typeof active.content === 'string' ? '<div class="file-selection-actions"><span data-selection-lines>Select code to ask or fix</span><button data-file-tab="ask" disabled>Ask model</button><button data-file-tab="fix" disabled>Fix selection</button></div><form class="file-selection-form" aria-label="Ask about selected code" hidden><input aria-label="Question about selected code" placeholder="Ask about this code…" maxlength="2000"><button type="submit">Send question</button><button type="button" data-file-tab="cancel-question">Cancel</button><small role="alert" hidden></small></form>' : ''}<div class="file-view-body"></div>`;
+    const attach = deps.canAttach(active.context) ? `<button data-file-tab="attach">${icon('attach')} 添加附件</button>` : '';
+    const preview = isPreviewableFile(active.path) ? `<button class="icon-button" data-file-tab="preview" aria-label="在浏览器中预览" title="在浏览器中预览">${icon('globe')}</button>` : '';
+    const editor = typeof active.content === 'string' ? `<button data-file-tab="save"${active.saving || !dirty(active) ? ' disabled' : ''}>${active.saving ? 'Saving…' : 'Save'}</button><button data-file-tab="discard"${active.saving || !dirty(active) ? ' disabled' : ''}>放弃更改</button><button data-file-tab="${active.editing ? 'reader' : 'edit'}">${active.editing ? 'Preview' : 'Edit'}</button>` : '';
+    view.innerHTML = `<div class="file-view-header"><span class="file-view-path" title="${escape(active.path)}">${escape(active.path)}</span><div class="file-preview-actions">${editor}${preview}${typeof active.content === 'object' ? '' : `<button class="icon-button" data-file-tab="copy" aria-label="复制文件" title="复制文件">${icon('copy')}</button>`}${attach}</div></div>${active.editing && typeof active.content === 'string' ? '<div class="file-selection-actions"><span data-selection-lines>选择要提问或修复的代码</span><button data-file-tab="ask" disabled>向模型提问</button><button data-file-tab="fix" disabled>修复所选代码</button></div><form class="file-selection-form" aria-label="询问所选代码" hidden><input aria-label="关于所选代码的问题" placeholder="针对此代码提问…" maxlength="2000"><button type="submit">发送问题</button><button type="button" data-file-tab="cancel-question">取消</button><small role="alert" hidden></small></form>' : ''}<div class="file-view-body"></div>`;
     const body = view.querySelector<HTMLElement>('.file-view-body')!;
-    if (active.error) { body.innerHTML = `<div class="inspector-empty" role="alert">${escape(active.error)}${webMode ? '' : '<button data-file-tab="external">Open in Default App</button>'}</div>`; return; }
+    if (active.error) { body.innerHTML = `<div class="inspector-empty" role="alert">${escape(active.error)}${webMode ? '' : '<button data-file-tab="external">用默认应用打开</button>'}</div>`; return; }
     if (active.editing && typeof active.content === 'string') {
       body.classList.add('file-editor');
-      body.innerHTML = '<div class="inspector-empty" role="status">Opening editor…</div>';
+      body.innerHTML = '<div class="inspector-empty" role="status">正在打开编辑器…</div>';
       let disposed = false, dispose = () => {};
       disposeOffice = () => { disposed = true; dispose(); };
       active.editorKey ??= crypto.randomUUID();
@@ -132,10 +132,10 @@ export function createFileTabs(deps: Deps) {
         if (disposed || !body.isConnected) { editor.dispose(); return; }
         dispose = editor.dispose;
         if (document.activeElement === pane) editor.focus();
-      }).catch(error => { if (!disposed && body.isConnected) { body.textContent = 'Unable to open the editor. Use Preview to read this file.'; deps.report(error); } });
+      }).catch(error => { if (!disposed && body.isConnected) { body.textContent = '无法打开编辑器。可使用预览读取此文件。'; deps.report(error); } });
       return;
     }
-    if (active.content === undefined) { body.innerHTML = '<div class="inspector-empty" role="status">Loading file…</div>'; return; }
+    if (active.content === undefined) { body.innerHTML = '<div class="inspector-empty" role="status">正在加载文件…</div>'; return; }
     if (typeof active.content === 'string') {
       disposeOffice = renderDocument(body, active.path, active.draft ?? active.content, path => deps.call<string>('workspace_image', { ...active.context, path }));
       body.scrollTop = scroll;
@@ -149,7 +149,7 @@ export function createFileTabs(deps: Deps) {
       if (disposed || !body.isConnected) { dispose(); return; }
       disposeOffice = dispose; body.scrollTop = scroll;
     }).catch(error => {
-      if (!disposed && body.isConnected) body.innerHTML = `<div class="inspector-empty" role="alert">This file could not be opened: ${escape(errorText(error))}</div>`;
+      if (!disposed && body.isConnected) body.innerHTML = `<div class="inspector-empty" role="alert">无法打开此文件：${escape(errorText(error))}</div>`;
     });
   }
 
@@ -190,7 +190,7 @@ export function createFileTabs(deps: Deps) {
   function close(path: string, entry = thread()): void {
     if (!entry) return;
     const index = entry.tabs.findIndex(tab => tab.path === path); if (index < 0) return;
-    if (dirty(entry.tabs[index]) || entry.tabs[index].saving) { deps.notify('Save or discard edits before closing this file.'); return; }
+    if (dirty(entry.tabs[index]) || entry.tabs[index].saving) { deps.notify('请先保存或放弃更改，再关闭此文件。'); return; }
     entry.tabs = entry.tabs.filter(tab => tab.path !== path);
     if (entry.active === path) entry.active = (entry.tabs[index] ?? entry.tabs[index - 1])?.path ?? '';
     if (entry !== thread()) return;
@@ -200,7 +200,7 @@ export function createFileTabs(deps: Deps) {
   function syncControls(): void {
     const tab = current(); if (!tab) return;
     const save = view.querySelector<HTMLButtonElement>('[data-file-tab="save"]');
-    if (save) { save.disabled = Boolean(tab.saving) || !dirty(tab); save.textContent = tab.saving ? 'Saving…' : 'Save'; }
+    if (save) { save.disabled = Boolean(tab.saving) || !dirty(tab); save.textContent = tab.saving ? '正在保存…' : '保存'; }
     const discard = view.querySelector<HTMLButtonElement>('[data-file-tab="discard"]');
     if (discard) discard.disabled = Boolean(tab.saving) || !dirty(tab);
     syncSelection();
@@ -214,9 +214,9 @@ export function createFileTabs(deps: Deps) {
     const ask = view.querySelector<HTMLButtonElement>('[data-file-tab="ask"]'), fix = view.querySelector<HTMLButtonElement>('[data-file-tab="fix"]');
     const tab = current();
     if (ask) ask.disabled = selectionBusy || !selectedCode;
-    if (fix) { fix.disabled = selectionBusy || !selectedCode; fix.textContent = tab && dirty(tab) ? 'Save & fix' : 'Fix selection'; }
+    if (fix) { fix.disabled = selectionBusy || !selectedCode; fix.textContent = tab && dirty(tab) ? '保存并修复' : '修复所选代码'; }
     const label = view.querySelector<HTMLElement>('[data-selection-lines]');
-    if (label) label.textContent = selectedCode ? `Lines ${selectedCode.startLine}–${selectedCode.endLine}` : 'Select code to ask or fix';
+    if (label) label.textContent = selectedCode ? `第 ${selectedCode.startLine}–${selectedCode.endLine} 行` : '选择要提问或修复的代码';
   }
 
   async function requestSelection(action: 'ask' | 'fix', selection: SelectedCode | undefined): Promise<void> {
@@ -227,7 +227,7 @@ export function createFileTabs(deps: Deps) {
     try {
       if (selection.buffer !== (tab.draft ?? tab.content)) throw new Error('The code changed after selection. Highlight it again.');
       if (action === 'fix' && dirty(tab)) {
-        if (!await save(tab)) throw new Error('The file could not be saved. No fix request was sent.');
+        if (!await save(tab)) throw new Error('无法保存文件，未发送修复请求。');
         if (dirty(tab) || tab.content !== selection.buffer) throw new Error('The file changed while saving. Highlight it again.');
       }
       await deps.selection({ ...selection, action, question: input.value.trim(), context: { ...tab.context }, path: tab.path, unsaved: dirty(tab) });
@@ -257,7 +257,7 @@ export function createFileTabs(deps: Deps) {
     try {
       await deps.call('write_workspace_file', { ...tab.context, path: tab.path, content, expected: tab.content });
       tab.content = content; if (tab.draft === content) tab.draft = undefined; tab.stamp = undefined;
-      deps.notify('File saved');
+      deps.notify('文件已保存');
       return true;
     } catch (error) { deps.report(error); return false; }
     finally {
@@ -305,7 +305,7 @@ export function createFileTabs(deps: Deps) {
     // Attaching is the first step of writing about the file, so focus goes to the prompt beside it.
     if (action === 'attach') { deps.attach(tab.path); deps.focusConversation(); }
     if (action === 'preview') void deps.preview(tab.path, tab.context).catch(deps.report);
-    if (action === 'copy' && typeof tab.content === 'string') void navigator.clipboard.writeText(tab.draft ?? tab.content).then(() => deps.notify('File copied'), deps.report);
+    if (action === 'copy' && typeof tab.content === 'string') void navigator.clipboard.writeText(tab.draft ?? tab.content).then(() => deps.notify('文件已复制'), deps.report);
   });
 
   return {
@@ -328,7 +328,7 @@ export function createFileTabs(deps: Deps) {
       const existing = entry.tabs.find(tab => tab.path === path);
       if (!existing) entry.tabs = [...entry.tabs, fresh];
       else if (Boolean(existing.source) !== source) {
-        if (dirty(existing) || existing.saving) { deps.notify('Save or discard edits before changing the file view.'); activate(path); return; }
+        if (dirty(existing) || existing.saving) { deps.notify('请先保存或放弃更改，再切换文件视图。'); activate(path); return; }
         entry.tabs = entry.tabs.map(tab => tab === existing ? fresh : tab);
       }
       activate(path);

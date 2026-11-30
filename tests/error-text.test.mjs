@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { errorText, ERROR_TEXT_LIMIT } from '../src/error-text.ts';
 
 test('Error gives its message', () => assert.equal(errorText(new Error('boom')), 'boom'));
-test('Error with an empty message falls back', () => assert.equal(errorText(new Error('')), 'Something went wrong.'));
+test('Error with an empty message falls back', () => assert.equal(errorText(new Error('')), '出错了。'));
 test('strings are trimmed; blank strings fall back', () => {
   assert.equal(errorText('  nope \n'), 'nope');
   assert.equal(errorText('   ', 'custom'), 'custom');
@@ -14,9 +14,9 @@ test('objects use message, then error', () => {
   assert.equal(errorText({ message: '', error: 'second' }), 'second');
 });
 test('plain objects, null and undefined fall back, never [object Object]', () => {
-  assert.equal(errorText({ code: 1 }), 'Something went wrong.');
+  assert.equal(errorText({ code: 1 }), '出错了。');
   assert.equal(errorText({ message: 5 }, 'x'), 'x');
-  assert.equal(errorText(null), 'Something went wrong.');
+  assert.equal(errorText(null), '出错了。');
   assert.equal(errorText(undefined, 'custom'), 'custom');
 });
 test('numbers and booleans stringify', () => {

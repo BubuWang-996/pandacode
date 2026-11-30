@@ -29,11 +29,11 @@ const rowName = (tier: Tier | null) => tier ? `tier ${tier}` : 'Unranked';
 export function modelTiersHtml(): string {
   return `<div class="settings-group model-tiers" role="group" aria-label="Rank models" aria-busy="true" tabindex="-1">
     <div class="setting-row"><div><strong>Rank models ${infoMark(HELP, 'About ranking models')}</strong></div>
-      <div class="tier-reset-area"><button type="button" class="secondary-button tier-add" aria-haspopup="menu" hidden>Add model…</button><button type="button" class="secondary-button tier-reset" disabled>Reset</button>
-        <span class="tier-reset-confirm" hidden><span>Clear all tiers?</span><button type="button" class="secondary-button tier-reset-yes">Clear tiers</button><button type="button" class="secondary-button tier-reset-no">Cancel</button></span></div></div>
+      <div class="tier-reset-area"><button type="button" class="secondary-button tier-add" aria-haspopup="menu" hidden>Add model…</button><button type="button" class="secondary-button tier-reset" disabled>重置</button>
+        <span class="tier-reset-confirm" hidden><span>Clear all tiers?</span><button type="button" class="secondary-button tier-reset-yes">Clear tiers</button><button type="button" class="secondary-button tier-reset-no">取消</button></span></div></div>
     <div class="tier-list">${ROWS.map(tier => tier
       ? `<div class="tier-row" data-tier="${tier}"><div class="tier-label" aria-hidden="true">${tier}</div><div class="tier-body" role="group" aria-label="Tier ${tier}"></div></div>`
-      : `<div class="tier-row tier-unranked" data-tier=""><div class="tier-tray-title" aria-hidden="true">Unranked</div><div class="tier-body" role="group" aria-label="Unranked"><p class="tier-empty">Loading…</p></div></div>`).join('')}</div>
+      : `<div class="tier-row tier-unranked" data-tier=""><div class="tier-tray-title" aria-hidden="true">Unranked</div><div class="tier-body" role="group" aria-label="Unranked"><p class="tier-empty">加载中…</p></div></div>`).join('')}</div>
     <p class="sr-only tier-live" aria-live="polite"></p>
   </div>`;
 }
@@ -83,7 +83,7 @@ export function mountModelTiers(group: HTMLElement, options: ModelTiersOptions):
     list.querySelectorAll<HTMLElement>('.tier-row').forEach(row => {
       const tier = (row.dataset.tier || null) as Tier | null;
       const chips = models.filter(m => placeOf(m.key) === tier).map(chip).join('');
-      const error = tier || !loadError ? '' : `<p class="tier-empty tier-error" role="alert">Models could not load: ${escape(loadError)} <button type="button" class="secondary-button tier-retry">Retry</button></p>`;
+      const error = tier || !loadError ? '' : `<p class="tier-empty tier-error" role="alert">Models could not load: ${escape(loadError)} <button type="button" class="secondary-button tier-retry">重试</button></p>`;
       const note = !tier && pauseNote ? `<p class="tier-empty" role="status">${escape(pauseNote)}</p>` : '';
       const empty = tier || loadError || pauseNote ? '' : `<p class="tier-empty">${loaded ? 'Every model is ranked.' : 'Loading…'}</p>`;
       row.querySelector('.tier-body')!.innerHTML = error + note + (chips || empty);

@@ -18,17 +18,17 @@ const link = (label: string, url: string) =>
 /** The About group: app version, license, updates from GitHub Releases, and links. */
 export function aboutSettingsHtml(): string {
   return `<div class="settings-group settings-about" aria-labelledby="settings-about-heading">
-    <div class="setting-row"><div><strong id="settings-about-heading">About PandaCode</strong><small class="settings-about-version">Version …</small></div></div>
-    <div class="setting-row"><div><strong>License</strong><small>Open source (MIT-based). No account, no telemetry.</small></div><div class="settings-row-actions">${link('PandaCode License', PROJECT_LINKS.license)}<button type="button" class="secondary-button" data-about-notices>Third-party notices${icon('forward')}</button></div></div>
-    <div class="setting-row settings-updates"><div><strong>Updates</strong><small class="settings-update-status" aria-live="polite">Checks GitHub Releases automatically.</small></div><div class="settings-row-actions"><button type="button" class="secondary-button settings-update-action" hidden></button>${link('Releases', PROJECT_LINKS.releases)}</div></div>
-    <div class="setting-row settings-updates-auto"><div><strong>Update mode</strong><small>Automatic restarts when no agent is working; Notify me asks first.</small></div><select class="settings-select" data-update-mode aria-label="Update mode"><option value="automatic">Automatic</option><option value="notify">Notify me</option><option value="off">Off</option></select></div>
-    <div class="setting-row"><div><strong>Source code</strong><small>Report bugs and follow development.</small></div><div class="settings-row-actions">${link('GitHub repository', PROJECT_LINKS.repository)}${link('Issues', PROJECT_LINKS.issues)}</div></div>
+    <div class="setting-row"><div><strong id="settings-about-heading">关于 PandaCode</strong><small class="settings-about-version">版本 …</small></div></div>
+    <div class="setting-row"><div><strong>许可证</strong><small>基于 MIT 的开源项目，无需账号，不收集遥测数据。</small></div><div class="settings-row-actions">${link('PandaCode 许可证', PROJECT_LINKS.license)}<button type="button" class="secondary-button" data-about-notices>第三方声明${icon('forward')}</button></div></div>
+    <div class="setting-row settings-updates"><div><strong>更新</strong><small class="settings-update-status" aria-live="polite">自动检查 GitHub Releases。</small></div><div class="settings-row-actions"><button type="button" class="secondary-button settings-update-action" hidden></button>${link('发布记录', PROJECT_LINKS.releases)}</div></div>
+    <div class="setting-row settings-updates-auto"><div><strong>更新模式</strong><small>自动更新会在 Agent 空闲时重启。「通知我」会先征求确认。</small></div><select class="settings-select" data-update-mode aria-label="更新模式"><option value="automatic">自动</option><option value="notify">通知我</option><option value="off">关闭</option></select></div>
+    <div class="setting-row"><div><strong>源代码</strong><small>报告问题并了解开发进展。</small></div><div class="settings-row-actions">${link('GitHub 仓库', PROJECT_LINKS.repository)}${link('问题反馈', PROJECT_LINKS.issues)}</div></div>
   </div>`;
 }
 
 /** Reads the bundle version from Tauri; the browser preview has no app bundle. */
 async function appVersion(): Promise<string> {
-  if (preview) return 'Preview';
+  if (preview) return '预览';
   // A browser tab has no bundle of its own: ask the PandaCode it is connected to.
   if (webMode) return call<string>('app_version');
   return (await import('@tauri-apps/api/app')).getVersion();
@@ -42,8 +42,8 @@ export function mountAboutSettings(host: HTMLElement): () => void {
   notices?.addEventListener('click', openNotices);
   if (version) {
     appVersion()
-      .then(value => { if (!disposed) version.textContent = `Version ${value}`; })
-      .catch(() => { if (!disposed) version.textContent = 'Version unavailable'; });
+      .then(value => { if (!disposed) version.textContent = `版本 ${value}`; })
+      .catch(() => { if (!disposed) version.textContent = '无法获取版本'; });
   }
   return () => { disposed = true; cleanupUpdates(); notices?.removeEventListener('click', openNotices); };
 }
@@ -75,7 +75,7 @@ function mountUpdates(host: HTMLElement): () => void {
     const restartable = updates.installable && (state.kind === 'ready' || state.kind === 'available');
     action.hidden = state.kind === 'downloading' || state.kind === 'installing';
     action.disabled = state.kind === 'checking';
-    action.textContent = restartable ? (state.kind === 'ready' ? 'Restart now' : 'Install') : 'Check now';
+    action.textContent = restartable ? (state.kind === 'ready' ? '立即重启' : '安装') : '立即检查';
   };
   const click = () => { void (updates.installable && (updates.state.kind === 'ready' || updates.state.kind === 'available') ? updates.restart() : updates.check()); };
   const change = () => updates.setMode(modeSelect.value as UpdateMode);

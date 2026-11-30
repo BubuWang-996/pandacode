@@ -722,7 +722,7 @@ async function openPrompt(options: PromptOptions): Promise<string | null> {
     cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'ds-btn web-modal-secondary';
-    cancel.textContent = 'Cancel';
+    cancel.textContent = '取消';
     actions.append(cancel);
   }
   actions.append(submit);

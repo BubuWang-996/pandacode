@@ -169,7 +169,7 @@ export function createThreadFind(host: Host) {
     if (!count || !input) return;
     // Matches not drawn yet are all above the drawn ones.
     const older = olderMatches(), total = ranges.length + older;
-    count.textContent = !input.value ? '' : total ? `${ranges.length ? older + current + 1 : older} of ${total}` : 'No results';
+    count.textContent = !input.value ? '' : total ? `${ranges.length ? older + current + 1 : older} of ${total}` : '无结果';
     bar?.querySelectorAll<HTMLButtonElement>('[data-find-step]').forEach(button => { button.disabled = total < 2; });
     // The query whose count is final (every match above the window counted), for anything waiting on it.
     if (!bar) return;

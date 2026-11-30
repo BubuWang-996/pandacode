@@ -19,15 +19,15 @@ export function createAgentInput(sessionId: string, requestId: string, data: unk
   const element = node('form', 'agent-input');
   element.dataset.requestId = requestId;
   element.setAttribute('aria-label', request.kind === 'questions' ? 'Agent questions' : 'Integration request');
-  const heading = node('h3', '', request.kind === 'questions' ? 'A quick question' : 'Input needed');
+  const heading = node('h3', '', request.kind === 'questions' ? '有一个问题' : '等待输入');
   element.append(heading);
   const fields = node('fieldset', 'agent-input-fields');
   element.append(fields);
   const error = node('p', 'agent-input-error'); error.setAttribute('role', 'alert'); error.hidden = true;
   const actions = node('div', 'agent-input-actions');
-  const cancel = node('button', 'secondary-button', 'Cancel'); cancel.type = 'button';
-  const submit = node('button', 'primary-button', request.kind === 'url' ? 'Continue' : 'Submit answers'); submit.type = 'submit';
-  const decline = node('button', 'secondary-button', 'Decline'); decline.type = 'button';
+  const cancel = node('button', 'secondary-button', '取消'); cancel.type = 'button';
+  const submit = node('button', 'primary-button', request.kind === 'url' ? '继续' : '提交回答'); submit.type = 'submit';
+  const decline = node('button', 'secondary-button', '拒绝'); decline.type = 'button';
   actions.append(cancel); if (request.kind !== 'questions') actions.append(decline); actions.append(submit);
   element.append(error, actions);
   let disposed = false, pending = false;
@@ -55,9 +55,9 @@ export function createAgentInput(sessionId: string, requestId: string, data: unk
     } else if (request.kind === 'url') {
       const url = new URL(text(request.url));
       if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error('This request does not contain a supported web address.');
-      fields.append(node('p', 'agent-input-message', text(request.message) || 'Complete the requested step in your browser, then continue.'));
+      fields.append(node('p', 'agent-input-message', text(request.message) || '请在浏览器中完成该步骤，再继续。'));
       fields.append(node('p', 'agent-input-url', url.origin));
-      const open = node('button', 'secondary-button', 'Open in browser'); open.type = 'button';
+      const open = node('button', 'secondary-button', '在浏览器中打开'); open.type = 'button';
       open.title = url.href;
       open.addEventListener('click', async () => {
         open.disabled = true;
@@ -88,7 +88,7 @@ export function createAgentInput(sessionId: string, requestId: string, data: unk
       pending = false;
       if (!disposed) {
         fields.disabled = false; actions.querySelectorAll('button').forEach(button => { button.disabled = false; });
-        submit.textContent = request.kind === 'url' ? 'Continue' : 'Submit answers';
+        submit.textContent = request.kind === 'url' ? '继续' : '提交回答';
       }
     }
   }
@@ -136,7 +136,7 @@ function renderQuestion(host: HTMLElement, question: AgentQuestion, context: Ric
   let custom: HTMLInputElement | undefined, other: HTMLInputElement | undefined;
   if (!choices.length || question.isOther !== false) {
     const label = node('label', 'agent-input-custom');
-    label.append(node('span', '', choices.length ? 'Other answer' : question.isSecret ? 'Private answer' : 'Your answer'));
+    label.append(node('span', '', choices.length ? '其他回答' : question.isSecret ? '私密回答' : '你的回答'));
     custom = node('input'); custom.type = question.isSecret ? 'password' : 'text'; custom.autocomplete = 'off'; custom.spellcheck = !question.isSecret; custom.maxLength = 8192;
     custom.setAttribute('aria-label', question.header || question.question);
     if (choices.length) {

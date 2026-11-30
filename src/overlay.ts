@@ -24,7 +24,7 @@ function refreshTheme(): void {
 refreshTheme();
 window.addEventListener('storage', event => { if (event.key === 'pandacode.theme' || event.key === 'pandacode.palette') refreshTheme(); });
 const host = document.querySelector<HTMLDivElement>('#app')!;
-host.innerHTML = `<main class="launcher" aria-label="PandaCode quick launcher"><header class="launcher-heading"><span>${icon('bamboo')}PandaCode</span><button type="button" class="launcher-close" aria-label="Close launcher"><kbd>esc</kbd></button></header><div class="launcher-home"><form class="launcher-compose"><label class="sr-only" for="launcher-prompt">New task</label><textarea id="launcher-prompt" rows="2" maxlength="32768" placeholder="What should we work on?" autofocus></textarea><div class="launcher-compose-footer"><label class="launcher-project">${icon('folder')}<select aria-label="Task project"></select></label><button type="button" class="launcher-agent" aria-label="Choose harness and model" aria-haspopup="dialog" aria-expanded="false"></button><button class="launcher-start" type="submit" aria-label="Start task">${icon('arrow')}</button></div></form><p class="launcher-feedback" role="status" hidden></p><section class="launcher-task-area"><div class="launcher-list-heading"><h2>Active agents <span class="launcher-count"></span></h2><label class="launcher-search">${icon('search')}<input type="search" aria-label="Search tasks" placeholder="Find a task" autocomplete="off"></label></div><div class="launcher-tasks" aria-label="Active agents"><p class="launcher-empty">Loading tasks…</p></div></section><footer class="launcher-footer"><span><kbd>↵</kbd> start task</span><span><kbd>⇧ ↵</kbd> new line</span><span class="launcher-live">Live status</span></footer></div><section class="launcher-thread" hidden></section></main>`;
+host.innerHTML = `<main class="launcher" aria-label="PandaCode 快速启动器"><header class="launcher-heading"><span>${icon('bamboo')}PandaCode</span><button type="button" class="launcher-close" aria-label="关闭启动器"><kbd>esc</kbd></button></header><div class="launcher-home"><form class="launcher-compose"><label class="sr-only" for="launcher-prompt">新建任务</label><textarea id="launcher-prompt" rows="2" maxlength="32768" placeholder="要做些什么？" autofocus></textarea><div class="launcher-compose-footer"><label class="launcher-project">${icon('folder')}<select aria-label="任务所属项目"></select></label><button type="button" class="launcher-agent" aria-label="选择 CLI 和模型" aria-haspopup="dialog" aria-expanded="false"></button><button class="launcher-start" type="submit" aria-label="启动任务">${icon('arrow')}</button></div></form><p class="launcher-feedback" role="status" hidden></p><section class="launcher-task-area"><div class="launcher-list-heading"><h2>活动 Agent <span class="launcher-count"></span></h2><label class="launcher-search">${icon('search')}<input type="search" aria-label="搜索任务" placeholder="查找任务" autocomplete="off"></label></div><div class="launcher-tasks" aria-label="活动 Agent"><p class="launcher-empty">正在加载任务…</p></div></section><footer class="launcher-footer"><span><kbd>↵</kbd> 启动任务</span><span><kbd>⇧ ↵</kbd> 换行</span><span class="launcher-live">实时状态</span></footer></div><section class="launcher-thread" hidden></section></main>`;
 const prompt = host.querySelector<HTMLTextAreaElement>('textarea')!;
 const project = host.querySelector<HTMLSelectElement>('select')!;
 const list = host.querySelector<HTMLDivElement>('.launcher-tasks')!;
@@ -116,7 +116,7 @@ function filterDeletedTasks(value: OverlaySnapshot): void {
   value.tasks = value.tasks.filter(task => !deletedSessions.has(task.sessionId));
   value.activeCount = value.tasks.filter(task => ['running', 'waiting', 'coordinating'].includes(task.status)).length;
 }
-const label = (status: string): string => ({running:'Working',coordinating:'Coordinating',waiting:'Needs attention',interrupted:'Paused',error:'Failed',idle:'Ready',stopped:'Stopped',completed:'Completed'}[status] || status);
+const label = (status: string): string => ({running:'Working',coordinating:'Coordinating',waiting:'待处理',interrupted:'已暂停',error:'失败',idle:'Ready',stopped:'Stopped',completed:'Completed'}[status] || status);
 function showFeedback(text: string, error = false): void { feedback.hidden = !text; feedback.textContent = text; feedback.classList.toggle('is-error', error); }
 function render(): void {
   if (!snapshot) return;
@@ -136,7 +136,7 @@ function render(): void {
   const agentMarkup = `${providerLogo(snapshot.context.provider as ProviderId)}<span class="launcher-model-name">${escape(modelName === 'Default' ? `${name} · Default` : modelName)}</span>${teamLabel ? `<span class="launcher-team-models">${teamLabel}</span>` : ''}${icon('down')}`;
   agentButton.title = `${name} · ${modelName}${teamLabel ? ` ${teamLabel}` : ''}`;
   if (agentMarkup !== lastAgentMarkup) { host.querySelector('.launcher-agent')!.innerHTML = agentMarkup; lastAgentMarkup = agentMarkup; }
-  host.querySelector('.launcher-count')!.textContent = snapshot.activeCount ? `${snapshot.activeCount} active` : '';
+  host.querySelector('.launcher-count')!.textContent = snapshot.activeCount ? `${snapshot.activeCount} 项活动` : '';
   const tasks = snapshot.tasks.filter(task => ['running','waiting','coordinating'].includes(task.status) && `${task.title} ${task.parentTitle ?? ''} ${task.projectName} ${task.provider}`.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()));
   const ids = new Set(tasks.map(t => t.id));
   for (const [id,row] of rows) if (!ids.has(id)) { row.remove(); rows.delete(id); }
@@ -174,10 +174,10 @@ async function hide(): Promise<void> { setVisible(false); await overlayCall('ove
 async function submit(event?: Event): Promise<void> {
   event?.preventDefault(); if (busy || modelSaving || !prompt.value.trim() || !project.value) return;
   closeModelPicker();
-  busy = true; render(); showFeedback('Starting task…');
+  busy = true; render(); showFeedback('正在启动任务…');
   try {
     await overlayCall('overlay_launch',{prompt:prompt.value.trim(),projectId:project.value});
-    prompt.value = ''; fileMentions.refresh(); showFeedback('Task started. You can keep working.');
+    prompt.value = ''; fileMentions.refresh(); showFeedback('任务已启动，可以继续工作。');
     clearTimeout(timer); void refresh();
   } catch (error) { showFeedback(errorText(error),true); }
   finally { busy = false; render(); prompt.focus({preventScroll:true}); }

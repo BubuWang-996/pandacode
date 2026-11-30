@@ -23,11 +23,11 @@ const PINNED = {
   'src/turn-card.ts': ['replyHtml', 'timeHtml'],
   'src/transcript-host.ts': ['lastHandoff', 'turnMessages', 'markupShared'],
 };
-const RECORDED = '15eac7ddd3011483';
+const RECORDED = '45d5d85d85c3746d';
 
 /** A top-level function's text in `file`, from its declaration to the next top-level statement. */
 function functionText(file, name) {
-  const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   const start = source.search(new RegExp(`^(?:export )?(?:async )?(?:function ${name}\\(|const ${name} = )`, 'm'));
   assert.ok(start >= 0, `${file} no longer declares ${name} at the top level: update PINNED`);
   const rest = source.slice(start + 1), end = rest.search(/^(?:export |function |async function |const |let |type |\/\*\*|\/\/|[a-zA-Z$_.]+\()/m);

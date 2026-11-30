@@ -288,7 +288,7 @@ export function mountDiffViewer(host: HTMLElement, input: DiffViewerInput): Diff
   root.dataset.diffState = 'loading';
   const toolbar = element('div', 'diff-viewer-toolbar');
   const title = element('span', 'diff-viewer-title', input.path ?? 'Changes');
-  title.title = input.path ?? 'Changes';
+  title.title = input.path ?? '更改';
   const controls = element('div', 'diff-viewer-controls');
   const layouts = element('div', 'diff-viewer-layout');
   layouts.setAttribute('role', 'group');

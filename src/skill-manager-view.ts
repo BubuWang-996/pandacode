@@ -29,18 +29,18 @@ export function scopeHtml(options: readonly ScopeOption[], selected: string): st
   const labelId = `skill-scope-label-${++scopeLabels}`;
   if (options.length <= 3) {
     const buttons = options.map(o => `<button type="button" role="radio" data-scope="${escape(o.id)}" aria-checked="${o.id === selected}" tabindex="${o.id === selected ? 0 : -1}">${escape(o.name)}</button>`).join('');
-    return `<div class="skill-manager-scope-field"><span class="skill-manager-scope-label" id="${labelId}">Show skills for</span><div class="skill-manager-scope" role="radiogroup" aria-labelledby="${labelId}">${buttons}</div></div>`;
+    return `<div class="skill-manager-scope-field"><span class="skill-manager-scope-label" id="${labelId}">查看以下范围的技能</span><div class="skill-manager-scope" role="radiogroup" aria-labelledby="${labelId}">${buttons}</div></div>`;
   }
   const items = options.map(o => `<option value="${escape(o.id)}"${o.id === selected ? ' selected' : ''}>${escape(o.name)}</option>`).join('');
-  return `<label class="skill-manager-scope-field"><span class="skill-manager-scope-label">Show skills for</span><select class="settings-select skill-manager-scope-select">${items}</select></label>`;
+  return `<label class="skill-manager-scope-field"><span class="skill-manager-scope-label">查看以下范围的技能</span><select class="settings-select skill-manager-scope-select">${items}</select></label>`;
 }
 
 export function toolbarHtml(scope: string): string {
   // Search and Add travel together: when the bar is too narrow they wrap as one line under the scope.
   // The info mark beside the scope says where switches act (in PandaCode, for the scope picked) and what they reach.
   return `<div class="skill-manager-bar"><span class="skill-manager-scope-slot">${scope}</span><span class="skill-manager-info" data-sm-enforcement hidden></span>
-    <div class="skill-manager-find"><label class="skill-manager-search">${icon('search')}<input type="search" aria-label="Search skills" placeholder="Search skills" autocomplete="off" spellcheck="false" maxlength="200"></label>
-    <button type="button" class="ds-btn-primary" data-sm-add>${icon('plus')}Add skill</button></div></div>`;
+    <div class="skill-manager-find"><label class="skill-manager-search">${icon('search')}<input type="search" aria-label="搜索技能" placeholder="搜索技能" autocomplete="off" spellcheck="false" maxlength="200"></label>
+    <button type="button" class="ds-btn-primary" data-sm-add>${icon('plus')}添加技能</button></div></div>`;
 }
 
 /** A harness chip: its logo, plus its name when the whole list shows names (skill-manager.ts decides per view, never
@@ -79,9 +79,9 @@ function chipsHtml(skill: ManagedSkill, state: RowState): string {
  * why is in the tooltip and the details), or no longer installed. Every tag in the meta line ('Off in all projects',
  * 'Off in orbit', these) shares one look: .skill-row-tag. */
 function stateTag(skill: ManagedSkill): string {
-  if (skill.quarantined) return `<span class="skill-row-tag skill-row-state" data-state="quarantined" data-tip="Moved aside after the safety check flagged it. Open for details.">${icon('shield')}<span>Quarantined</span></span>`;
-  if (skill.quarantinedCopy) return `<span class="skill-row-tag skill-row-state" data-state="quarantined" data-tip="The safety check flagged another copy of this skill and PandaCode moved that copy aside. Open for details.">${icon('shield')}<span>Copy quarantined</span></span>`;
-  if (skill.missing) return `<span class="skill-row-tag skill-row-state" data-state="missing" data-tip="${MISSING_TIP}"><span>Not installed</span></span>`;
+  if (skill.quarantined) return `<span class="skill-row-tag skill-row-state" data-state="quarantined" data-tip="Moved aside after the safety check flagged it. Open for details.">${icon('shield')}<span>已隔离</span></span>`;
+  if (skill.quarantinedCopy) return `<span class="skill-row-tag skill-row-state" data-state="quarantined" data-tip="The safety check flagged another copy of this skill and PandaCode moved that copy aside. Open for details.">${icon('shield')}<span>副本已隔离</span></span>`;
+  if (skill.missing) return `<span class="skill-row-tag skill-row-state" data-state="missing" data-tip="${MISSING_TIP}"><span>未安装</span></span>`;
   return '';
 }
 const MISSING_TIP = 'Switched off, but no longer installed. Clear removes the leftover setting.';
@@ -99,13 +99,13 @@ function metaHtml(skill: ManagedSkill, state: RowState): string {
   // with a short link right after it that opens All projects on this skill. The meta line sits outside the
   // disclosure button, so the link is a real button and no row gives up width for it.
   const locked = !skill.quarantined && isLocked(skill, state.projectId);
-  const manage = locked ? `<button type="button" class="skill-row-change" data-sm-unlock aria-label="${MANAGE_LINK}">Manage</button>` : '';
+  const manage = locked ? `<button type="button" class="skill-row-change" data-sm-unlock aria-label="${MANAGE_LINK}">管理</button>` : '';
   // Quarantined, or a quarantined copy beside a clean install: Restore is one short link after the tag, like Manage.
   const restore = hasQuarantine(skill) ? restoreButton(skill, state) : '';
   // A no-longer-installed row keeps 'Off in orbit' in All projects, so it shows who holds the setting Clear removes.
   const offTag = skill.quarantined || (skill.missing && state.projectId) ? ''
-    : locked ? `<span class="skill-row-tag skill-chip-off" data-locked id="${domId(skill.name)}-lock">${icon('lock')}<span>Off in all projects</span></span>`
-    : !state.projectId && offNames.length ? `<span class="skill-row-tag skill-chip-off" data-tip="${escape(offNames.join(', '))}"><span>Off in ${offNames.length === 1 ? escape(offNames[0]) : `${offNames.length} projects`}</span></span>` : '';
+    : locked ? `<span class="skill-row-tag skill-chip-off" data-locked id="${domId(skill.name)}-lock">${icon('lock')}<span>在所有项目中关闭</span></span>`
+    : !state.projectId && offNames.length ? `<span class="skill-row-tag skill-chip-off" data-tip="${escape(offNames.join(', '))}"><span>在 ${offNames.length === 1 ? escape(offNames[0]) : `${offNames.length} projects`} 中关闭</span></span>` : '';
   const tag = stateTag(skill), clear = clearButton(skill, state);
   return tag || offTag || manage ? `<span class="ds-row-meta skill-row-meta">${tag}${restore}${clear}${offTag}${manage}</span>` : '';
 }
@@ -145,7 +145,7 @@ function switchHtml(skill: ManagedSkill, state: RowState): string {
 const mayStillLoad = (skill: ManagedSkill, state: RowState): string => skill.missing ? '' : askedWhenOffText(skill, state.harnesses, state.projectId);
 function mayStillLoadHtml(skill: ManagedSkill, state: RowState): string {
   const why = mayStillLoad(skill, state);
-  return why ? `<span class="skill-row-asked" id="${domId(skill.name)}-asked" tabindex="0" role="img" aria-label="${escape(`May still load. ${why}`)}" data-tip="${escape(why)}">May still load</span>` : '';
+  return why ? `<span class="skill-row-asked" id="${domId(skill.name)}-asked" tabindex="0" role="img" aria-label="${escape(`May still load. ${why}`)}" data-tip="${escape(why)}">仍可能加载</span>` : '';
 }
 
 /** A path that wraps after its slashes rather than mid-name. */
@@ -159,7 +159,7 @@ function agentHtml(agent: SkillAgent, state: RowState, skill: ManagedSkill): str
   const harness = state.harnesses.find(h => h.id === agent.harness);
   const missing = !!harness && !harness.installed, inert = !!skill.quarantined || !!agent.quarantined;
   const enforcement = inert ? '' : enforcementLabel(state.harnesses, agent.harness, skill);
-  const marker = agent.quarantined ? ' <span class="skill-detail-missing">Quarantined</span>' : missing ? ' <span class="skill-detail-missing">App missing</span>' : '';
+  const marker = agent.quarantined ? ' <span class="skill-detail-missing">已隔离</span>' : missing ? ' <span class="skill-detail-missing">缺少应用</span>' : '';
   // Native's caveat about this harness's consoles (Claude-family: typed /commands still run there), on a line of
   // its own under the location so the label column stays narrow.
   const note = !inert && harness?.installed && harness.consoleNote ? `<small class="skill-detail-note">${escape(harness.consoleNote)}</small>` : '';
@@ -182,8 +182,8 @@ export const flagHtml = (flag: SkillFindingDetail, tag: 'li' | 'span' = 'li'): s
 function flagsHtml(skill: ManagedSkill, state: RowState): string {
   const flags = hasQuarantine(skill) ? flagsOf(skill, state) : [];
   if (!flags.length) return '';
-  const more = flags.length > MAX_FLAGS ? `<li class="skill-flag-more">+${flags.length - MAX_FLAGS} more</li>` : '';
-  return `<ul class="skill-flags" aria-label="Why it was flagged">${flags.slice(0, MAX_FLAGS).map(flag => flagHtml(flag)).join('')}${more}</ul>`;
+  const more = flags.length > MAX_FLAGS ? `<li class="skill-flag-more">另有 ${flags.length - MAX_FLAGS} 项</li>` : '';
+  return `<ul class="skill-flags" aria-label="标记原因">${flags.slice(0, MAX_FLAGS).map(flag => flagHtml(flag)).join('')}${more}</ul>`;
 }
 
 /** A row's details: what the skill does, then (quarantined) the plain reason and the flagged files, then where it is
@@ -191,10 +191,10 @@ function flagsHtml(skill: ManagedSkill, state: RowState): string {
 function detailsHtml(skill: ManagedSkill, state: RowState): string {
   const source = skill.source ? `<code>${pathHtml(skill.source)}</code>` : 'Installed locally';
   const note = detailsNote(skill, state);
-  const agents = skill.agents.length ? `<div class="skill-detail-table"><ul class="skill-detail-agents" aria-label="Installed for">${skill.agents.map(agent => agentHtml(agent, state, skill)).join('')}</ul></div>` : '';
+  const agents = skill.agents.length ? `<div class="skill-detail-table"><ul class="skill-detail-agents" aria-label="使用此技能的 Agent">${skill.agents.map(agent => agentHtml(agent, state, skill)).join('')}</ul></div>` : '';
   return `<div class="skill-row-details" id="${domId(skill.name)}-details">
     ${skill.description ? `<p class="skill-detail-description">${escape(skill.description)}</p>` : ''}${note ? `<p class="skill-detail-reason">${escape(note)}</p>` : ''}${flagsHtml(skill, state)}
-    ${agents}<p class="skill-detail-source"><span>Source</span>${source}${uninstallLinkHtml(skill, state)}</p></div>`;
+    ${agents}<p class="skill-detail-source"><span>来源</span>${source}${uninstallLinkHtml(skill, state)}</p></div>`;
 }
 
 /** Uninstall is quiet: one link at the right end of the open details' Source line, for a skill with a copy to remove in this view. */
@@ -210,8 +210,8 @@ function uninstallConfirmHtml(skill: ManagedSkill, state: RowState): string {
   if (state.uninstall?.name !== skill.name || state.uninstall.phase !== 'confirm') return '';
   const where = scopeLabel(state.projectName);
   const copies = state.projectId ? 'this project’s copies' : 'the copies in your home folder';
-  return `<div class="skill-row-confirm" role="group" aria-label="${escape(`Uninstall ${skill.name} from ${where}`)}"><div class="skill-row-confirm-text"><p>Uninstall ${escape(skill.name)} from ${escape(where)}? PandaCode moves ${copies} aside; you can undo it.</p></div>
-    <span class="skill-row-confirm-actions"><button type="button" class="ds-btn" data-sm-uninstall-cancel>Cancel</button><button type="button" class="ds-btn ds-danger" data-sm-uninstall-confirm>Uninstall</button></span></div>`;
+  return `<div class="skill-row-confirm" role="group" aria-label="${escape(`卸载 ${skill.name} 在 ${where} 中的副本`)}"><div class="skill-row-confirm-text"><p>卸载 ${escape(skill.name)} 在 ${escape(where)} 中的副本？PandaCode 会暂时移出 ${copies}，你可以撤销。</p></div>
+    <span class="skill-row-confirm-actions"><button type="button" class="ds-btn" data-sm-uninstall-cancel>取消</button><button type="button" class="ds-btn ds-danger" data-sm-uninstall-confirm>卸载</button></span></div>`;
 }
 
 /** Restore asks first: it puts flagged files back where agents load them. Unless the open details already say why,
@@ -224,8 +224,8 @@ function restoreConfirmHtml(skill: ManagedSkill, state: RowState): string {
   const why = first ? `<span class="skill-row-confirm-why">${flagHtml(first, 'span')}${flags.length > 1 ? `<span class="skill-flag-more">${escape(`+${flags.length - 1} more`)}</span>` : ''}</span>` : '';
   const flagged = open || first ? '' : ' The safety check flagged it.';
   const what = skill.quarantined ? skill.name : `the quarantined copy of ${skill.name}`;
-  return `<div class="skill-row-confirm" role="group" aria-label="${escape(`Restore ${what}`)}"><div class="skill-row-confirm-text"><p>Restore ${escape(what)}?${flagged} Agents can load it again in new tasks.</p>${why}</div>
-    <span class="skill-row-confirm-actions"><button type="button" class="ds-btn" data-sm-restore-cancel>Cancel</button><button type="button" class="ds-btn ds-danger" data-sm-restore-confirm>Restore anyway</button></span></div>`;
+  return `<div class="skill-row-confirm" role="group" aria-label="${escape(`Restore ${what}`)}"><div class="skill-row-confirm-text"><p>恢复 ${escape(what)}？${flagged} Agent 可在新任务中再次加载。</p>${why}</div>
+    <span class="skill-row-confirm-actions"><button type="button" class="ds-btn" data-sm-restore-cancel>取消</button><button type="button" class="ds-btn ds-danger" data-sm-restore-confirm>仍然恢复</button></span></div>`;
 }
 
 /** The row carries a tag beside its chips (a project chip, or 'May still load'): its chips stay logos only, so the
@@ -243,7 +243,7 @@ export function rowHtml(skill: ManagedSkill, state: RowState): string {
     ${open ? detailsHtml(skill, state) : ''}${restoreConfirmHtml(skill, state)}${uninstallConfirmHtml(skill, state)}${error ? `<p class="skill-row-error ds-danger" role="alert">${escape(error)}</p>` : ''}</li>`;
 }
 
-export const listHtml = (rows: string): string => `<ul class="skill-manager-list" aria-label="Skills">${rows}</ul>`;
+export const listHtml = (rows: string): string => `<ul class="skill-manager-list" aria-label="技能">${rows}</ul>`;
 
 export function skeletonHtml(count = 4): string {
   const row = '<li class="skill-row skill-row-skeleton"><div class="ds-row"><span class="ds-row-main"><span class="skeleton-bar"></span><span class="skeleton-bar skeleton-bar-short"></span></span><span class="skeleton-switch"></span></div></li>';
@@ -251,16 +251,16 @@ export function skeletonHtml(count = 4): string {
 }
 
 export function emptyHtml(): string {
-  return `<div class="skill-manager-empty"><strong>No skills installed yet</strong><span>Skills teach agents how to do specific tasks.</span>
-    <button type="button" class="ds-btn" data-sm-add>${icon('plus')}Add skill</button></div>`;
+  return `<div class="skill-manager-empty"><strong>尚未安装技能</strong><span>技能告诉 Agent 如何完成特定任务。</span>
+    <button type="button" class="ds-btn" data-sm-add>${icon('plus')}添加技能</button></div>`;
 }
 
 export function noResultsHtml(query: string): string {
-  return `<div class="skill-manager-empty"><strong>No skills match “${escape(query.trim())}”</strong>
-    <button type="button" class="ds-btn" data-sm-clear>Clear search</button></div>`;
+  return `<div class="skill-manager-empty"><strong>没有匹配「${escape(query.trim())}」的技能</strong>
+    <button type="button" class="ds-btn" data-sm-clear>清除搜索</button></div>`;
 }
 
 export function loadErrorHtml(message: string): string {
-  return `<div class="skill-manager-empty"><strong>Couldn’t load skills</strong><span class="ds-danger" role="alert">${escape(message)}</span>
-    <button type="button" class="ds-btn" data-sm-retry>${icon('refresh')}Try again</button></div>`;
+  return `<div class="skill-manager-empty"><strong>无法加载技能</strong><span class="ds-danger" role="alert">${escape(message)}</span>
+    <button type="button" class="ds-btn" data-sm-retry>${icon('refresh')}重试</button></div>`;
 }

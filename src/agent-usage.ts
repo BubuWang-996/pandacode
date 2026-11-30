@@ -79,13 +79,13 @@ function renderSignedOut(scope: HTMLElement): void {
   const body = scope.querySelector<HTMLElement>('.usage-card-body')!;
   delete body.dataset.loading;
   body.removeAttribute('role');
-  body.innerHTML = `<div class="usage-notice usage-signed-out"><p>${escape(SIGNED_OUT)}</p><button type="button" class="secondary-button" data-action="settings-page" data-id="providers">Open Settings</button></div>`;
+  body.innerHTML = `<div class="usage-notice usage-signed-out"><p>${escape(SIGNED_OUT)}</p><button type="button" class="secondary-button" data-action="settings-page" data-id="providers">打开设置</button></div>`;
 }
 function renderSameLogin(scope: HTMLElement, name: string): void {
   const body = scope.querySelector<HTMLElement>('.usage-card-body')!;
   delete body.dataset.loading;
   body.removeAttribute('role');
-  body.innerHTML = `<p class="usage-same-login">Same login as ${escape(name)}. Its usage is shown there.</p>`;
+  body.innerHTML = `<p class="usage-same-login">使用与 ${escape(name)} 相同的登录。可去对应页面查看用量。</p>`;
 }
 function accountHeading(id: string, name: string): string {
   return `<div class="usage-account-heading" data-account="${escape(id)}"><div class="usage-account-title"><h4${id ? '' : ' class="usage-connection-default"'} data-setup-name="${escape(name)}">${escape(name)}</h4><p class="usage-account-who"></p></div><div class="usage-account-meta"><span class="usage-pool-chip"></span><span class="usage-account-summary"></span></div></div>`;
@@ -118,13 +118,13 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
 
   host.classList.add('agent-usage');
   const tabs = [{ id: 'overview' as Tab, label: 'Overview', logo: icon('activity') }, ...installed.map(provider => ({ id: provider.id as Tab, label: shortNames[provider.id] ?? provider.name, logo: providerLogo(provider.id) }))];
-  host.innerHTML = `<div class="usage-toolbar"><div class="usage-tabs" role="tablist" aria-label="Usage views">${tabs.map(entry => `<button type="button" role="tab" id="usage-tab-${entry.id}" aria-controls="usage-panel-${entry.id}" aria-selected="${entry.id === 'overview'}" tabindex="${entry.id === 'overview' ? 0 : -1}" data-tab="${entry.id}" aria-label="${escape(entry.label)}" title="${escape(entry.label)}">${entry.logo}<span>${escape(entry.label)}</span></button>`).join('')}</div>
-      <button type="button" class="icon-button usage-refresh" aria-label="Refresh usage" title="Refresh">${icon('refresh')}</button></div>
+  host.innerHTML = `<div class="usage-toolbar"><div class="usage-tabs" role="tablist" aria-label="用量视图">${tabs.map(entry => `<button type="button" role="tab" id="usage-tab-${entry.id}" aria-controls="usage-panel-${entry.id}" aria-selected="${entry.id === 'overview'}" tabindex="${entry.id === 'overview' ? 0 : -1}" data-tab="${entry.id}" aria-label="${escape(entry.label)}" title="${escape(entry.label)}">${entry.logo}<span>${escape(entry.label)}</span></button>`).join('')}</div>
+      <button type="button" class="icon-button usage-refresh" aria-label="刷新用量" title="刷新">${icon('refresh')}</button></div>
     <div class="usage-panel usage-overview" role="tabpanel" id="usage-panel-overview" aria-labelledby="usage-tab-overview">
       <div class="usage-heroes"><div class="usage-hero usage-cost-hero"></div><div class="usage-hero usage-limit-hero"></div></div>
-      <div class="usage-range-row"><span class="usage-caption">Agents ${infoMark(help, 'About agent usage')}</span><div class="usage-segmented usage-range" role="group" aria-label="Period">${RANGES.map(([id, label]) => `<button type="button" data-range="${id}" aria-pressed="${id === range}">${label}</button>`).join('')}</div></div>
+      <div class="usage-range-row"><span class="usage-caption">Agent ${infoMark(help, 'About agent usage')}</span><div class="usage-segmented usage-range" role="group" aria-label="时间范围">${RANGES.map(([id, label]) => `<button type="button" data-range="${id}" aria-pressed="${id === range}">${label}</button>`).join('')}</div></div>
       <div class="usage-agents"></div><div class="usage-cost-details"></div>
-    </div><p class="usage-footer" role="status"></p>${preview ? '<p class="usage-preview">Browser preview · sample limits and costs</p>' : ''}`;
+    </div><p class="usage-footer" role="status"></p>${preview ? '<p class="usage-preview">浏览器预览 · 限额和费用为示例数据</p>' : ''}`;
   const toolbarTabs = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   const overview = host.querySelector<HTMLElement>('.usage-overview')!;
   const costHero = host.querySelector<HTMLElement>('.usage-cost-hero')!;
@@ -137,7 +137,7 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
   for (const provider of installed) {
     const card = document.createElement('section'); card.className = 'usage-panel usage-card'; card.hidden = true;
     card.id = `usage-panel-${provider.id}`; card.setAttribute('role', 'tabpanel'); card.setAttribute('aria-label', provider.name);
-    card.innerHTML = `<header class="usage-card-heading">${providerLogo(provider.id)}<h3>${escape(provider.name)}</h3>${POOLED.includes(provider.id) ? '' : '<span class="usage-plan"></span>'}<span class="usage-card-checked"></span></header>${POOLED.includes(provider.id) ? accountHeading('', 'Default setup') : ''}<div class="usage-card-body" role="status" data-loading="true">Checking limits…</div><div class="usage-card-cost"></div><div class="usage-card-calendar"></div>`;
+    card.innerHTML = `<header class="usage-card-heading">${providerLogo(provider.id)}<h3>${escape(provider.name)}</h3>${POOLED.includes(provider.id) ? '' : '<span class="usage-plan"></span>'}<span class="usage-card-checked"></span></header>${POOLED.includes(provider.id) ? accountHeading('', 'Default setup') : ''}<div class="usage-card-body" role="status" data-loading="true">正在检查用量上限…</div><div class="usage-card-cost"></div><div class="usage-card-calendar"></div>`;
     host.insertBefore(card, footer); cards.set(provider.id, card);
   }
   // Named connections (issue #137): each is read through its own config folder and environment.
@@ -150,7 +150,7 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
       if (!card.querySelector('.usage-account-heading[data-account=""]')) card.querySelector('.usage-card-body')!.insertAdjacentHTML('beforebegin', accountHeading('', 'Default setup'));
       card.querySelector<HTMLElement>('.usage-connection-default')!.hidden = false;
       const section = document.createElement('section'); section.className = 'usage-connection'; section.dataset.connection = connection.id; section.setAttribute('aria-label', connection.name);
-      section.innerHTML = `${accountHeading(connection.id, connection.name)}<div class="usage-card-body" role="status" data-loading="true">Checking limits…</div>`;
+      section.innerHTML = `${accountHeading(connection.id, connection.name)}<div class="usage-card-body" role="status" data-loading="true">正在检查用量上限…</div>`;
       card.querySelector('.usage-card-cost')!.before(section);
       renderAccount(connection.provider, '');
     }
@@ -193,7 +193,7 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
     if (!heading) return;
     const { usage, member } = accounts.get(`${provider}/${id}`) ?? {};
     heading.querySelector('.usage-account-who')!.toggleAttribute('data-identity-unknown', !accountEmail(member, usage));
-    heading.querySelector('.usage-account-who')!.textContent = accountEmail(member, usage) || (accountSignedOut(member, usage) ? 'Not signed in' : 'Email not available');
+    heading.querySelector('.usage-account-who')!.textContent = accountEmail(member, usage) || (accountSignedOut(member, usage) ? '未登录' : '无法获取邮箱');
     const title = heading.querySelector<HTMLElement>('h4')!;
     title.textContent = [title.dataset.setupName, accountPlan(member, usage)].filter(Boolean).join(' · ');
     heading.querySelector('.usage-account-summary')!.textContent = '';
@@ -211,7 +211,7 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
     accounts.set(`${provider}/${id}`, { ...accounts.get(`${provider}/${id}`), usage });
     renderAccount(provider, id);
   }
-  if (!installed.length) agentList.innerHTML = `<div class="usage-empty">${icon('activity')}<p>No installed agents found.</p><button class="secondary-button" data-action="settings">Open Settings</button></div>`;
+  if (!installed.length) agentList.innerHTML = `<div class="usage-empty">${icon('activity')}<p>未找到已安装的 Agent。</p><button class="secondary-button" data-action="settings">打开设置</button></div>`;
 
   function costState(): CostState {
     if (ledgerError) return { kind: 'error', message: ledgerError };
@@ -243,7 +243,7 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
     for (const [id, card] of cards) {
       const slot = card.querySelector<HTMLElement>('.usage-card-calendar')!;
       const calendar = calendarFor(id, ledger, prompts);
-      if (!calendar) { slot.innerHTML = ledger || prompts ? '<p class="usage-calendar-empty">No activity recorded for this agent yet.</p>' : ''; continue; }
+      if (!calendar) { slot.innerHTML = ledger || prompts ? '<p class="usage-calendar-empty">此 Agent 暂无活动记录。</p>' : ''; continue; }
       const heatmap = usageHeatmap(calendar.daily, { unit: calendar.unit, label: `${nameOf(id)} daily ${calendar.unit}` });
       if (calendar.unit === 'prompts') heatmap.querySelector('.heatmap-heading h3')?.insertAdjacentHTML('beforeend', ` ${infoMark('This agent does not keep token logs PandaCode can read, so the calendar counts prompts you sent from PandaCode.', 'About this calendar')}`);
       slot.replaceChildren(heatmap);
@@ -341,7 +341,7 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
     const card = button.closest<HTMLElement>('.usage-card');
     const provider = installed.find(item => cards.get(item.id) === card);
     if (!provider || button.disabled) return;
-    button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = 'Refreshing…';
+    button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = '正在刷新…';
     const scope = button.closest<HTMLElement>('.usage-connection');
     const body = (scope ?? card!).querySelector<HTMLElement>('.usage-card-body')!;
     body.dataset.loading = 'true';
@@ -350,7 +350,7 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
     const connection = named.find(item => item.id === scope.dataset.connection);
     if (connection) { await loadConnection(provider, connection, named, true); return; }
     // The connection is gone: nothing to read, so the card is as it was.
-    button.disabled = false; button.removeAttribute('aria-busy'); button.textContent = 'Refresh';
+    button.disabled = false; button.removeAttribute('aria-busy'); button.textContent = '刷新';
     delete body.dataset.loading;
   }
   async function loadLedger(force: boolean): Promise<void> {
@@ -374,14 +374,14 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
     if (pending || disposed || !installed.length) return;
     const restoreRefreshFocus = document.activeElement === refresh;
     pending = true; refresh.disabled = true; refresh.setAttribute('aria-busy', 'true');
-    footer.textContent = 'Checking account limits…';
+    footer.textContent = '正在检查账号上限…';
     const estimate = loadLedger(force);
     if (force) await refreshMembers();
     await loadLimits(force);
     if (disposed) return;
     pending = false; refresh.disabled = false; refresh.removeAttribute('aria-busy');
     if (restoreRefreshFocus && document.activeElement === document.body) refresh.focus({ preventScroll: true });
-    footer.textContent = 'Updated on demand';
+    footer.textContent = '按需更新';
     await estimate;
   }
 
@@ -474,7 +474,7 @@ function renderCard(card: HTMLElement, provider: Provider, result: AgentUsage, m
   const retry = retryText(result);
   card.classList.toggle('usage-stale', result.stale);
   body.innerHTML = `${windows.length ? `<div class="usage-windows">${windows.map(window => renderWindow(provider, window, member)).join('')}</div>` : ''}
-    ${status || result.message || !windows.length ? `<div class="usage-notice">${status ? `<span class="usage-state">${escape(status)}</span>` : ''}${result.message ? `<p>${escape(result.message)}</p>` : !windows.length ? '<p>This account did not report any usage windows.</p>' : ''}${retry ? `<p class="usage-retry">${escape(retry)}</p>` : ''}${status ? fixButton(result.action, result.retryAt, Date.now(), dir) : ''}</div>` : ''}
+    ${status || result.message || !windows.length ? `<div class="usage-notice">${status ? `<span class="usage-state">${escape(status)}</span>` : ''}${result.message ? `<p>${escape(result.message)}</p>` : !windows.length ? '<p>此账号没有返回分时段用量。</p>' : ''}${retry ? `<p class="usage-retry">${escape(retry)}</p>` : ''}${status ? fixButton(result.action, result.retryAt, Date.now(), dir) : ''}</div>` : ''}
     <div class="usage-card-footer">${dashboardLink(result.dashboardUrl)}</div>`;
   updateWhenDue(body, result);
 }
@@ -505,7 +505,7 @@ function renderWindow(provider: Provider, window: UsageWindow, member?: PoolMemb
   // Without a timestamp, reset text Claude Code printed is shown itself (not repeated in the tooltip).
   const printed = printedReset(window);
   const detail = printed ? '' : [window.detail, validReset ? `Resets ${validReset.toLocaleString()}` : ''].filter(Boolean).join('. ');
-  return `<div class="usage-window" data-tone="${tone}"><div class="usage-window-heading"><span>${escape(window.label)}</span><strong>${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)}% used</strong></div><div class="usage-track" role="progressbar" aria-label="${escape(`${provider.name} · ${window.label}`)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}" aria-valuetext="${value}% used"><span style="width:${value}%"></span></div><div class="usage-reset"><span${detail ? ` title="${escape(detail)}"` : ''}>${validReset ? resetLabel(validReset) : escape(printed || 'Reset time not reported')}</span>${detail ? `<span class="sr-only">. ${escape(detail)}</span>` : ''}</div></div>`;
+  return `<div class="usage-window" data-tone="${tone}"><div class="usage-window-heading"><span>${escape(window.label)}</span><strong>已用 ${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)}%</strong></div><div class="usage-track" role="progressbar" aria-label="${escape(`${provider.name} · ${window.label}`)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}" aria-valuetext="已用 ${value}%"><span style="width:${value}%"></span></div><div class="usage-reset"><span${detail ? ` title="${escape(detail)}"` : ''}>${validReset ? resetLabel(validReset) : escape(printed || 'Reset time not reported')}</span>${detail ? `<span class="sr-only">. ${escape(detail)}</span>` : ''}</div></div>`;
 }
 
 /** 'Resets 1:31 PM' or 'Resets Sat 11:24 AM', as Settings and the pool chip say it. */
@@ -519,6 +519,6 @@ function dashboardLink(value?: string | null): string {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password) return '';
-    return `<button type="button" class="usage-dashboard" data-action="open-url" data-url="${escape(url.href)}">View account ${icon('forward')}</button>`;
+    return `<button type="button" class="usage-dashboard" data-action="open-url" data-url="${escape(url.href)}">查看账号 ${icon('forward')}</button>`;
   } catch { return ''; }
 }

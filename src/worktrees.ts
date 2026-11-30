@@ -77,7 +77,7 @@ export function createWorktrees(host: WorktreeHost) {
     const chip = session.remoteDevice
       ? `<span class="branch-chip branch-chip-fixed" data-tip="${escape(`Branch ${session.worktreeBranch || 'unknown'} · actions run on ${session.remoteDevice.name}, not here`)}">${icon(session.worktreePath ? 'worktree' : 'branch')}<span class="branch-chip-name">${escape(session.worktreeBranch || 'Remote checkout')}</span></span>`
       : git?.isRepo || session.worktreePath
-      ? `<button type="button" id="branch-chip" class="branch-chip ${missing ? 'branch-chip-missing' : ''}" data-action="branch-menu" aria-label="${escape(missing ? 'Worktree missing' : `Branch ${branch || 'detached HEAD'}`)}" aria-description="Branch and worktree actions" aria-haspopup="dialog" aria-expanded="false" data-tip="${escape(missing ? `Worktree missing · was at ${path}` : `Branch ${branch || 'detached HEAD'} · ${session.worktreePath ? 'worktree' : 'checkout'} at ${path}`)}">${icon(missing ? 'alert' : 'branch')}<span class="branch-chip-name">${escape(missing ? 'Worktree missing' : branch || 'Detached HEAD')}</span>${icon('down')}</button>`
+      ? `<button type="button" id="branch-chip" class="branch-chip ${missing ? 'branch-chip-missing' : ''}" data-action="branch-menu" aria-label="${escape(missing ? 'Worktree missing' : `Branch ${branch || 'detached HEAD'}`)}" aria-description="分支和 Worktree 操作" aria-haspopup="dialog" aria-expanded="false" data-tip="${escape(missing ? `Worktree missing · was at ${path}` : `Branch ${branch || 'detached HEAD'} · ${session.worktreePath ? 'worktree' : 'checkout'} at ${path}`)}">${icon(missing ? 'alert' : 'branch')}<span class="branch-chip-name">${escape(missing ? 'Worktree missing' : branch || 'Detached HEAD')}</span>${icon('down')}</button>`
       : '';
     const links = [session.issue, session.pullRequest].filter(Boolean).map(link => linkChip(link!, session.id)).join('');
     return `<div class="composer-context ${fresh ? '' : 'composer-context-compact'}">${host.computer(session, fresh)}<span class="composer-local" data-checkout="${session.worktreePath ? 'worktree' : 'local'}" role="img" tabindex="0" aria-label="${escape(`${checkoutLabel(session)}: ${path}`)}" data-tip="${escape(`${checkoutLabel(session)}: ${path}`)}">${icon(session.worktreePath ? 'worktree' : 'folder')}<span class="sr-only">${checkoutLabel(session)}</span></span>${chip}${links}</div>`;
@@ -90,28 +90,28 @@ export function createWorktrees(host: WorktreeHost) {
     const branch = missing ? session.worktreeBranch || 'unknown branch' : git?.branch || session.worktreeBranch || 'Detached HEAD';
     const items: ChoiceItem[] = [{ id: 'checkout', label: branch, description: `${checkoutLabel(session)} · ${path}`, ...session.worktreePath ? { leading: toned(icon('worktree'), 'worktree') } : { icon: 'branch' }, selected: true }];
     if (missing) {
-      items.push({ id: 'worktree-recreate', label: 'Recreate worktree', description: 'Check the branch out again at the same path.', icon: 'refresh' });
-      items.push({ id: 'settle-task', label: 'Settle task', description: 'Keep the history; forget the checkout.', icon: 'check' });
+      items.push({ id: 'worktree-recreate', label: '重建 Worktree', description: '在原路径重新检出该分支。', icon: 'refresh' });
+      items.push({ id: 'settle-task', label: '完成任务', description: '保留任务历史，解除与工作目录的关联。', icon: 'check' });
     } else if (session.worktreePath) {
       const target = (await host.call<BranchList>('git_branches', { projectId: session.projectId, sessionId: session.id }).catch(() => null))?.defaultBranch || 'main';
-      items.push({ id: 'worktree-merge', label: `Merge into ${target}`, description: host.running() ? 'Wait for the agent to finish.' : 'Locally, in the project checkout. Commit first.', icon: 'merge', disabled: host.running() });
+      items.push({ id: 'worktree-merge', label: `合并到 ${target}`, description: host.running() ? '请等待 Agent 运行结束。' : '在本地项目工作目录中合并，请先提交更改。', icon: 'merge', disabled: host.running() });
       items.push(...host.extraItems(session));
-      items.push({ id: 'worktree-remove', label: 'Remove worktree…', description: 'Settles the task; refuses when work would be lost.', icon: 'close', disabled: host.running() });
-      items.push({ id: 'copy-path', label: 'Copy worktree path', icon: 'copy' });
+      items.push({ id: 'worktree-remove', label: '移除 Worktree…', description: '将任务标为完成。有丢失更改的风险时会拒绝。', icon: 'close', disabled: host.running() });
+      items.push({ id: 'copy-path', label: '复制 Worktree 路径', icon: 'copy' });
     } else {
       // The project's own checkout can move between branches; worktree tasks keep theirs.
       const list = await host.call<BranchList>('git_branches', { projectId: session.projectId, sessionId: session.id }).catch(() => null);
       if (list) {
         const busy = host.running(), others = list.branches.filter(name => name !== list.current);
-        if (list.defaultBranch && list.defaultBranch !== list.current) items.push({ id: 'switch-default', label: `Switch to ${list.defaultBranch}`, description: busy ? 'Wait for the agent to finish.' : 'Uncommitted changes come along when they don’t conflict.', icon: 'branch', disabled: busy });
-        if (others.length) items.push({ id: 'switch-other', label: 'Other branch…', description: busy ? 'Wait for the agent to finish.' : `${others.length} local ${others.length === 1 ? 'branch' : 'branches'}`, icon: 'branch', disabled: busy });
+        if (list.defaultBranch && list.defaultBranch !== list.current) items.push({ id: 'switch-default', label: `切换到 ${list.defaultBranch}`, description: busy ? '请等待 Agent 运行结束。' : '无冲突时会一并带上未提交的更改。', icon: 'branch', disabled: busy });
+        if (others.length) items.push({ id: 'switch-other', label: '其他分支…', description: busy ? '请等待 Agent 运行结束。' : `${others.length} local ${others.length === 1 ? 'branch' : 'branches'}`, icon: 'branch', disabled: busy });
       }
-      if (host.attachable()) items.push({ id: 'worktree-attach', label: 'Work in a new worktree…', description: 'Keeps this draft and task; isolates its changes.', icon: 'worktree' });
-      else items.push({ id: 'worktree-new', label: 'New task in a worktree…', description: 'Same harness and model, in an isolated checkout.', icon: 'worktree' });
+      if (host.attachable()) items.push({ id: 'worktree-attach', label: '在新 Worktree 中工作…', description: '保留当前草稿和任务，隔离其更改。', icon: 'worktree' });
+      else items.push({ id: 'worktree-new', label: '在 Worktree 中新建任务…', description: '在独立工作目录使用相同的 CLI 和模型。', icon: 'worktree' });
       items.push(...host.extraItems(session));
-      items.push({ id: 'copy-path', label: 'Copy project path', icon: 'copy' });
+      items.push({ id: 'copy-path', label: '复制项目路径', icon: 'copy' });
     }
-    await host.showChoices(anchor, { title: 'Branch and worktree', width: 320, actions: true, items, onSelect: async id => {
+    await host.showChoices(anchor, { title: '分支和 Worktree', width: 320, actions: true, items, onSelect: async id => {
       const current = host.session(); if (!current || current.id !== session.id) return;
       switch (id) {
         case 'worktree-attach': openDialog('attach'); break;
@@ -123,7 +123,7 @@ export function createWorktrees(host: WorktreeHost) {
         // The picker replaces this menu, so it opens once this one has closed.
         case 'switch-other': window.setTimeout(() => void pickBranch(current, anchor), 0); break;
         case 'settle-task': await host.settle(current); break;
-        case 'copy-path': await navigator.clipboard.writeText(path); host.notify(current.worktreePath ? 'Worktree path copied' : 'Project path copied'); break;
+        case 'copy-path': await navigator.clipboard.writeText(path); host.notify(current.worktreePath ? '已复制 Worktree 路径' : '已复制项目路径'); break;
         default: await host.onExtra(id, current, anchor);
       }
     } });
@@ -133,9 +133,9 @@ export function createWorktrees(host: WorktreeHost) {
   async function switchTo(session: Session, branch: string): Promise<void> {
     try {
       const target = branch || (await host.call<BranchList>('git_branches', { projectId: session.projectId, sessionId: session.id })).defaultBranch;
-      if (!target) { host.notify('This repository has no main branch.'); return; }
+      if (!target) { host.notify('此仓库没有 main 分支。'); return; }
       const list = await host.call<BranchList>('git_switch_branch', { projectId: session.projectId, sessionId: session.id, branch: target });
-      host.notify(`Switched to ${list.current}`);
+      host.notify(`已切换到 ${list.current}`);
       // Refresh once the menu has closed: an open menu keeps the context bar from redrawing its chip.
       window.setTimeout(() => void host.branchChanged(), 0);
     } catch (cause) {
@@ -146,27 +146,27 @@ export function createWorktrees(host: WorktreeHost) {
   async function pickBranch(session: Session, anchor: HTMLElement): Promise<void> {
     const list = await host.call<BranchList>('git_branches', { projectId: session.projectId, sessionId: session.id }).catch(() => null);
     const others = list?.branches.filter(name => name !== list.current) ?? [];
-    if (!others.length) { host.notify('There are no other local branches.'); return; }
+    if (!others.length) { host.notify('没有其他本地分支。'); return; }
     // The context bar may have redrawn its chip meanwhile; anchor to the one on screen.
     const target = anchor.isConnected ? anchor : document.querySelector<HTMLElement>('#branch-chip');
     if (!target) return;
-    await host.showChoices(target, { title: 'Switch branch', width: 320, ...(others.length > 8 ? { searchPlaceholder: 'Search branches…' } : {}), items: others.map(name => ({ id: name, label: name, icon: 'branch', ...(name === list?.defaultBranch ? { description: 'main branch' } : {}) })), onSelect: async name => {
+    await host.showChoices(target, { title: '切换分支', width: 320, ...(others.length > 8 ? { searchPlaceholder: 'Search branches…' } : {}), items: others.map(name => ({ id: name, label: name, icon: 'branch', ...(name === list?.defaultBranch ? { description: 'main branch' } : {}) })), onSelect: async name => {
       const current = host.session(); if (current?.id === session.id) await switchTo(current, name);
     } });
   }
 
   function openDialog(mode: 'attach' | 'new', initialBranch = ''): void {
-    const session = host.session(); if (!session) { host.notify('Start a task before creating a worktree.'); return; }
+    const session = host.session(); if (!session) { host.notify('请先启动任务，再创建 Worktree。'); return; }
     const project = host.project(), git = host.git();
     const suggested = initialBranch || suggestBranch(session, host.draft());
     const description = mode === 'attach'
       ? `This task keeps its draft, harness, and model, and its changes stay in an isolated checkout beside ${escape(project?.name)}.`
       : `Start a new task in an isolated checkout of ${escape(project?.name)}. It inherits this task's harness and model.`;
-    const dialog = host.modal(mode === 'attach' ? 'Work in a new worktree' : 'New task in a worktree', `<form id="worktree-form" data-mode="${mode}" data-session-id="${escape(session.id)}"><p class="dialog-description">${description}</p><label class="field-label" for="branch-name">Branch name</label><input id="branch-name" name="branch" value="${escape(suggested)}" placeholder="my-feature" required pattern="[A-Za-z0-9_\\/\\-]+" maxlength="120" autocomplete="off" spellcheck="false"><p class="field-help worktree-preview" id="branch-preview" data-live></p><label class="field-label" for="branch-base">Start from</label><select id="branch-base" name="base" aria-describedby="branch-base-help"><option value="">${escape(git?.branch ? `Current branch (${git.branch})` : 'Current HEAD')}</option></select><p class="field-help" id="branch-base-help">Local branches load from the ${session.worktreePath ? 'worktree' : 'project'} checkout.</p><label class="worktree-existing" hidden><input type="checkbox" name="existing"><span>Use the existing branch instead of creating one</span></label><p class="worktree-error field-help" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button">${mode === 'attach' ? 'Use a worktree' : 'Create worktree task'}</button></div></form>`, 'compact-dialog worktree-dialog');
+    const dialog = host.modal(mode === 'attach' ? 'Work in a new worktree' : 'New task in a worktree', `<form id="worktree-form" data-mode="${mode}" data-session-id="${escape(session.id)}"><p class="dialog-description">${description}</p><label class="field-label" for="branch-name">分支名称</label><input id="branch-name" name="branch" value="${escape(suggested)}" placeholder="my-feature" required pattern="[A-Za-z0-9_\\/\\-]+" maxlength="120" autocomplete="off" spellcheck="false"><p class="field-help worktree-preview" id="branch-preview" data-live></p><label class="field-label" for="branch-base">起始分支</label><select id="branch-base" name="base" aria-describedby="branch-base-help"><option value="">${escape(git?.branch ? `Current branch (${git.branch})` : 'Current HEAD')}</option></select><p class="field-help" id="branch-base-help">从 ${session.worktreePath ? 'worktree' : 'project'} 工作目录加载本地分支。</p><label class="worktree-existing" hidden><input type="checkbox" name="existing"><span>使用已有分支</span></label><p class="worktree-error field-help" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button">${mode === 'attach' ? 'Use a worktree' : 'Create worktree task'}</button></div></form>`, 'compact-dialog worktree-dialog');
     const input = dialog.querySelector<HTMLInputElement>('#branch-name')!, preview = dialog.querySelector<HTMLElement>('#branch-preview')!;
     const update = () => {
       const final = finalBranchName(input.value);
-      preview.innerHTML = final ? `Creates <code>${escape(final)}</code> in <code>${escape((project?.path ?? '').replace(/\/[^/]*$/, ''))}/${escape(project?.name)}-worktrees/${escape(final.replaceAll('/', '-'))}</code>` : 'Names may use letters, numbers, hyphens, underscores, and slashes.';
+      preview.innerHTML = final ? `Creates <code>${escape(final)}</code> 位于 <code>${escape((project?.path ?? '').replace(/\/[^/]*$/, ''))}/${escape(project?.name)}-worktrees/${escape(final.replaceAll('/', '-'))}</code>` : 'Names may use letters, numbers, hyphens, underscores, and slashes.';
       preview.classList.toggle('worktree-preview-invalid', Boolean(input.value) && !BRANCH_PATTERN.test(input.value.trim()));
     };
     input.addEventListener('input', update); update();
@@ -190,13 +190,13 @@ export function createWorktrees(host: WorktreeHost) {
     if (!session || session.id !== form.dataset.sessionId) { host.closeModal(); return true; }
     const branch = String(data.get('branch') ?? '').trim(), base = String(data.get('base') ?? '').trim(), existing = data.get('existing') === 'on';
     const error = form.querySelector<HTMLElement>('.worktree-error')!, existingRow = form.querySelector<HTMLElement>('.worktree-existing')!;
-    if (!BRANCH_PATTERN.test(branch)) { error.textContent = 'Use letters, numbers, hyphens, underscores, and slashes.'; error.hidden = false; return true; }
+    if (!BRANCH_PATTERN.test(branch)) { error.textContent = '只能使用字母、数字、连字符、下划线和斜杠。'; error.hidden = false; return true; }
     try {
       const saved = await host.call<Session>(mode === 'attach' ? 'attach_worktree' : 'create_worktree', { sessionId: session.id, branch, ...(base ? { base } : {}), existing });
       // A dialog dismissed meanwhile must not steal navigation or close whatever replaced it.
       const live = form.isConnected && Boolean(form.closest('dialog[open]'));
       if (mode === 'attach') await host.afterAttach(saved, live); else await host.afterCreate(saved, live, host.session()?.id === session.id);
-      host.notify(mode === 'attach' ? `Working in ${saved.worktreeBranch ?? finalBranchName(branch)}` : 'Worktree task created');
+      host.notify(mode === 'attach' ? `正在 ${saved.worktreeBranch ?? finalBranchName(branch)} 中工作` : '已创建 Worktree 任务');
     } catch (cause) {
       if (!form.isConnected) return true;
       const message = cause instanceof Error ? cause.message : String(cause);
@@ -219,11 +219,11 @@ export function createWorktrees(host: WorktreeHost) {
       if (!status.exists) summary = `The worktree folder is already gone. ${verb === 'Remove worktree' ? 'Its registration is pruned and the task is settled.' : ''}`;
       else if (!status.clean) summary = `Its worktree has ${status.changes} uncommitted change${status.changes === 1 ? '' : 's'}, so the checkout stays at <code>${escape(session.worktreePath)}</code>.${intent === 'remove' ? ' Commit or discard them first.' : ''}`;
       else {
-        summary = `Its worktree is clean${status.merged ? ' and its branch is merged' : unpublished ? `, but <strong>${escape(branch)}</strong> has commits that are not pushed or merged` : ''}.`;
-        control = `<label class="worktree-cleanup-option"><input type="checkbox" name="remove" ${intent === 'remove' || !unpublished ? 'checked' : ''}><span>Remove the worktree folder${status.merged ? ` and delete <code>${escape(branch)}</code>` : `; <code>${escape(branch)}</code> is kept until it is merged`}</span></label>`;
+        summary = `Its worktree is clean${status.merged ? ' and its branch is merged' : unpublished ? `, but <strong>${escape(branch)}</strong> 含有尚未推送或合并的提交` : ''}.`;
+        control = `<label class="worktree-cleanup-option"><input type="checkbox" name="remove" ${intent === 'remove' || !unpublished ? 'checked' : ''}><span>移除 Worktree 文件夹${status.merged ? ` and delete <code>${escape(branch)}</code>` : `; <code>${escape(branch)}</code> 会保留到合并为止`}</span></label>`;
       }
       const canProceed = intent !== 'remove' || (status.exists ? status.clean : true);
-      const dialog = host.modal(verb, `<form id="worktree-cleanup-form" data-session-id="${escape(session.id)}"><p class="dialog-description">${summary}</p>${control}<div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">Cancel</button><button class="primary-button" ${canProceed ? '' : 'disabled'}>${intent === 'remove' ? 'Remove and settle' : verb}</button></div></form>`, 'compact-dialog worktree-dialog');
+      const dialog = host.modal(verb, `<form id="worktree-cleanup-form" data-session-id="${escape(session.id)}"><p class="dialog-description">${summary}</p>${control}<div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button" ${canProceed ? '' : 'disabled'}>${intent === 'remove' ? 'Remove and settle' : verb}</button></div></form>`, 'compact-dialog worktree-dialog');
       cleanup?.resolve({ proceed: false, remove: false });
       cleanup = { resolve, dialog };
       dialog.addEventListener('close', () => { if (cleanup?.dialog === dialog) { cleanup = undefined; resolve({ proceed: false, remove: false }); } }, { once: true });
@@ -232,7 +232,7 @@ export function createWorktrees(host: WorktreeHost) {
 
   async function remove(session: Session): Promise<WorktreeRemoval> {
     const removal = await host.call<WorktreeRemoval>('remove_worktree', { sessionId: session.id, deleteBranch: true });
-    host.notify(removal.note || (removal.branchDeleted ? `Removed the worktree and deleted ${removal.branch}` : removal.removed ? `Removed the worktree; ${removal.branch} is kept` : 'Worktree registration pruned'));
+    host.notify(removal.note || (removal.branchDeleted ? `已移除 Worktree 并删除 ${removal.branch}` : removal.removed ? `已移除 Worktree，并保留 ${removal.branch}` : '已清理 Worktree 登记'));
     return removal;
   }
 
@@ -262,7 +262,7 @@ export function createWorktrees(host: WorktreeHost) {
   async function recreate(session: Session): Promise<void> {
     const restored = await host.call<Session>('recreate_worktree', { sessionId: session.id });
     await host.afterAttach(restored, false);
-    host.notify(`Worktree restored on ${restored.worktreeBranch ?? 'its branch'}`);
+    host.notify(`已在 ${restored.worktreeBranch ?? 'its branch'} 恢复 Worktree`);
   }
 
   return { contextBar, showMenu, openDialog, submit, cleanupOffer, remove, removeInteractive, recreate };

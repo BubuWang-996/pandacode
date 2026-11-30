@@ -13,115 +13,115 @@ export const toned = (svg: string, tone: string): string => tone ? svg.replace('
 export function approvalModes(provider: ProviderId, current?: Mode): ApprovalMode[] {
   // omp is a Pi fork driven through the same bridge, so it shares Pi's policy.
   const pi = provider === 'pi' || provider === 'omp' ? (provider === 'omp' ? 'omp' : 'Pi') : '';
-  const standard: ApprovalMode = { id: 'ask', label: 'Standard', icon: 'shield', description: provider === 'codex'
-    ? 'Work in this project. Ask you when an action needs extra permission.'
+  const standard: ApprovalMode = { id: 'ask', label: '标准', icon: 'shield', description: provider === 'codex'
+    ? '在此项目内工作。需要额外权限时询问你。'
     : provider === 'github-copilot'
-    ? 'Use Copilot Agent mode with Allow All off. PandaCode asks before permission requests.'
+    ? '使用 Copilot Agent 模式并关闭 Allow All。PandaCode 会在需要授权时询问。'
     : provider === 'grok'
-    ? 'Grok asks before edits and commands, whatever its own config says.'
+    ? 'Grok 在编辑或运行命令前会询问。'
     : provider === 'devin'
-    ? 'Devin’s Code mode: edits inside this project apply; commands it does not judge safe ask you.'
+    ? 'Devin Code 模式：允许编辑本项目。运行被判定有风险的命令前会询问。'
     : provider === 'cursor'
-    ? 'Cursor’s Agent mode: edits apply; commands outside your Cursor allowlist ask you.'
+    ? 'Cursor Agent 模式：允许编辑。运行 Cursor 允许列表以外的命令前会询问。'
     : pi
-    ? `${pi} runs without its own approvals; PandaCode asks before edits, commands and other non-read tools.`
+    ? `${pi} 不自行请求批准。编辑、运行命令和使用其他非只读工具前由 PandaCode 询问。`
     : provider === 'deepseek'
-    ? 'DeepSeek edits and runs commands inside this project freely; it asks you before going outside it.'
+    ? 'DeepSeek 可在本项目内编辑和运行命令。访问项目以外的位置前会询问。'
     : provider === 'cline'
-    ? 'Cline acts; reads and searches run, PandaCode asks before edits, commands and other tools.'
+    ? 'Cline 可以读取和搜索。编辑、运行命令或使用其他工具前由 PandaCode 询问。'
     : provider === 'kilo'
-    ? 'Kilo runs read-only tools; PandaCode asks before edits, commands and other tools.'
+    ? 'Kilo 可以使用只读工具。编辑、运行命令或使用其他工具前由 PandaCode 询问。'
     : provider === 'muse'
-    ? 'Muse asks before actions its rules do not allow. Its own reviewer may approve low-risk ones.'
+    ? 'Muse 在规则未允许的操作前会询问。它的审查器可能自动批准低风险操作。'
     : provider === 'zcode'
-    ? 'ZCode’s build mode: it works in this project and asks you when an action needs permission.'
+    ? 'ZCode 构建模式：在此项目中工作。需要权限时会询问。'
     : provider === 'hermes'
-    ? 'Hermes works in this project. Asks you before terminal commands or dangerous actions.'
+    ? 'Hermes 在此项目中工作。运行终端命令或执行高风险操作前会询问。'
     : provider === 'antigravity'
-    ? 'Antigravity’s Default mode: works in this project and asks you before edits, commands and other actions that need permission.'
-    : 'Use the harness’s normal rules. Ask you when approval is needed.' };
-  const full: ApprovalMode = { id: 'full', label: 'Full access', icon: 'unlock', description: provider === 'antigravity'
-    ? 'Antigravity’s Auto mode (when offered) with every permission request approved: runs tools without asking. Server restrictions still apply.'
+    ? 'Antigravity 默认模式：在此项目中工作。编辑、运行命令或执行其他需授权的操作时会询问。'
+    : '使用 CLI 的正常规则。需要批准时询问你。' };
+  const full: ApprovalMode = { id: 'full', label: '完全访问', icon: 'unlock', description: provider === 'antigravity'
+    ? '使用 Antigravity 的 Auto 模式（如可用），自动批准权限请求。服务端限制仍适用。'
     : provider === 'codex'
-    ? 'Skip approval prompts and sandbox limits. Allow file and network access.'
+    ? '跳过审批提示和沙盒限制，允许访问文件和网络。'
     : provider === 'grok'
-    ? 'Always approve: Grok runs every tool without asking (its --always-approve).'
+    ? '始终批准：Grok 使用 --always-approve 运行工具。'
     : pi
     ? `${pi} runs every tool without asking.`
     : provider === 'deepseek'
-    ? 'No sandbox: DeepSeek runs every tool without asking.'
+    ? '无沙盒：DeepSeek 运行工具前不询问。'
     : provider === 'cline'
-    ? 'Cline acts with its auto-approve on: every tool runs without asking.'
+    ? 'Cline 开启自动批准，运行工具前不询问。'
     : provider === 'muse'
-    ? 'No approvals and no sandbox: Muse runs every tool without asking.'
+    ? '无审批或沙盒：Muse 运行工具前不询问。'
     : provider === 'devin'
-    ? 'Devin’s Bypass Permissions mode: every tool runs without asking, unless your organization requires approval.'
+    ? 'Devin 跳过权限模式：自动批准工具调用，组织要求批准时除外。'
     : provider === 'hermes'
-    ? 'Skip approval prompts: Hermes runs every tool without asking (equivalent to its --yolo).'
+    ? '跳过审批：Hermes 运行工具前不询问，等同于 --yolo。'
     : provider === 'cursor'
-    ? 'Cursor’s Agent mode with every permission request approved: commands outside your allowlist run without asking.'
+    ? 'Cursor Agent 模式下自动批准权限请求，允许列表之外的命令也直接运行。'
     : provider === 'github-copilot'
-    ? 'Use Copilot Agent mode with Allow All on. Copilot automatically approves tool, path, and URL requests.'
+    ? '使用 Copilot Agent 模式并开启 Allow All。Copilot 会自动批准工具、路径和网址请求。'
     : provider === 'zcode'
-    ? 'Always approve: ZCode runs every tool without asking (its yolo mode).'
-    : 'Run tools without approval prompts, including outside this project.' };
+    ? '始终批准：ZCode 使用 yolo 模式直接运行工具。'
+    : '运行工具时跳过批准，也可访问项目以外的位置。' };
   // Agent-reviewed approvals, as bots offer. Codex's own is its Approve for me (`auto`).
   const review: ApprovalMode[] = CLAUDE_FAMILY.includes(provider)
-    ? [{ id: 'review', label: 'Approve for me', icon: 'spark', description: 'Claude Code’s auto mode: its safety reviewer approves routine actions and blocks risky ones. Needs a recent Claude Code.' }]
+    ? [{ id: 'review', label: '代我批准', icon: 'spark', description: 'Claude Code 自动模式：审查器批准常规操作并拦截有风险的操作。需要较新的 Claude Code。' }]
     // A task switched here keeps its mode; show why it cannot run rather than another policy.
     : current !== 'review' ? []
-    : [{ id: 'review', label: 'Approve for me', icon: 'spark', disabled: true, description: 'This harness has no agent-reviewed approvals. Choose another mode, or use Claude Code (or Codex’s Approve for me).' }];
+    : [{ id: 'review', label: '代我批准', icon: 'spark', disabled: true, description: '此 CLI 不支持 Agent 代为批准。请选择其他模式，或使用 Claude Code / Codex 的代为批准功能。' }];
   if (provider === 'github-copilot') return [standard,
-    { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Use Copilot Plan mode. Read, search, fetch, and think requests are allowed; other permission requests are declined.' },
+    { id: 'plan', label: '计划模式', icon: 'plan', description: '使用 Copilot 计划模式。允许读取、搜索、获取和推理，拒绝其他权限申请。' },
     ...review, full];
   // Devin's Code mode already accepts edits, so it has no separate Accept edits choice.
   if (provider === 'devin') return [standard,
-    { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Devin’s Plan mode: it investigates and writes a plan; commands ask you, and edits wait until you approve the plan.' },
+    { id: 'plan', label: '计划模式', icon: 'plan', description: 'Devin 计划模式：调查并起草计划。运行命令时会询问，批准计划后才编辑。' },
     ...review, full];
   // Cursor's Agent mode applies edits without asking, so Accept edits would change nothing.
   if (provider === 'cursor') return [standard,
-    { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Cursor’s Plan mode: it reads, searches and writes a plan; edits and commands that change state are declined.' },
+    { id: 'plan', label: '计划模式', icon: 'plan', description: 'Cursor 计划模式：读取、搜索并起草计划。拒绝编辑和更改状态的命令。' },
     ...review, full];
   return [standard, provider === 'muse'
-    ? { id: 'auto', label: 'Accept edits', icon: 'edit', description: 'Work freely inside the sandbox. Muse asks only to leave it.' }
+    ? { id: 'auto', label: '自动批准编辑', icon: 'edit', description: '在沙盒中自由工作，Muse 仅在离开沙盒时询问。' }
     : provider === 'deepseek'
-    ? { id: 'auto', label: 'Accept edits', icon: 'edit', description: 'Like Standard, and edits outside this project are approved too. Other actions still ask.' }
+    ? { id: 'auto', label: '自动批准编辑', icon: 'edit', description: '类似标准模式，项目外的编辑也会自动批准。其他操作仍会询问。' }
     : ['claude', 'glm', 'mimo', 'alibaba', 'opencode', 'grok', 'pi', 'omp', 'commandcode', 'cline', 'kilo', 'zcode', 'hermes'].includes(provider)
-    ? { id: 'auto', label: 'Accept edits', icon: 'edit', description: 'Allow file edits automatically. Other actions may still ask you.' }
+    ? { id: 'auto', label: '自动批准编辑', icon: 'edit', description: '自动批准文件编辑。其他操作仍可能询问。' }
     : provider === 'kimi'
-    ? { id: 'auto', label: 'Ask when needed', icon: 'spark', description: 'Allow routine tools automatically. Ask you about sensitive actions.' }
-    : provider === 'codex' ? { id: 'auto', label: 'Approve for me', icon: 'spark', description: 'Let Codex review approval requests. Keep the workspace sandbox.' }
+    ? { id: 'auto', label: '必要时询问', icon: 'spark', description: '自动允许常规工具，遇到敏感操作时询问。' }
+    : provider === 'codex' ? { id: 'auto', label: '代我批准', icon: 'spark', description: '让 Codex 审查权限请求，并保持工作区沙盒。' }
     : provider === 'antigravity'
-    ? { id: 'auto', label: 'Accept edits', icon: 'edit', description: 'Antigravity’s Accept edits mode: file edits apply automatically; commands and other actions still ask you.' }
-    : { id: 'auto', label: 'Accept edits', icon: 'edit', description: 'Automatically approve edit requests offered by the server.' },
+    ? { id: 'auto', label: '自动批准编辑', icon: 'edit', description: 'Antigravity 自动批准编辑模式：文件编辑会直接应用。运行命令和其他操作仍会询问。' }
+    : { id: 'auto', label: '自动批准编辑', icon: 'edit', description: '自动批准服务端提供的编辑请求。' },
   ...review,
   provider === 'codex'
-    ? { id: 'plan', label: 'Read only', icon: 'plan', description: 'Inspect the project. Block writes and permission escalation.' }
+    ? { id: 'plan', label: '只读', icon: 'plan', description: '只查看项目，禁止写入和提升权限。' }
     : provider === 'grok'
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Read-only: Grok investigates and proposes a plan; edits and commands are declined.' }
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: '只读：Grok 调查并提出计划，禁止编辑和运行命令。' }
     : pi
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: `Read-only: ${pi} may use read-only tools; everything else is declined.` }
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: `只读：${pi} 只能使用只读工具。` }
     : provider === 'deepseek'
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Read-only sandbox: DeepSeek cannot write files and proposes a plan; requests to escalate are declined.' }
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: '只读沙盒：DeepSeek 可提议计划，不能写入文件或申请提权。' }
     : provider === 'cline'
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Cline’s Plan mode: it explores, fetches and proposes a plan; file edits are declined, commands still ask.' }
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: 'Cline 计划模式：调查、获取信息并提出计划。拒绝文件编辑，运行命令时仍会询问。' }
     : provider === 'kilo'
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Read-only: Kilo investigates and plans; edits, commands and other state-changing tools are declined.' }
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: '只读：Kilo 调查并起草计划。拒绝编辑、运行命令和使用其他会改变状态的工具。' }
     : provider === 'muse'
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Read-only: Muse cannot write files or run shell commands, and proposes a plan.' }
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: '只读：Muse 可提出计划，无法写入文件或运行命令。' }
     : provider === 'commandcode'
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Read-only: Command Code researches and plans; edits and commands are declined.' }
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: '只读：Command Code 搜集信息并起草计划，禁止编辑和运行命令。' }
     : provider === 'zcode'
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'ZCode’s plan mode: it investigates and proposes a plan; implementation waits for your approval.' }
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: 'ZCode 计划模式：调查并提出计划，批准后才实施。' }
     : provider === 'hermes'
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Read-only: Hermes researches and proposes a plan; edits and commands are declined.' }
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: '只读：Hermes 调查并提出计划，禁止编辑和运行命令。' }
     : CLAUDE_FAMILY.includes(provider)
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Explore and plan: reads and web lookups run, even outside this project; edits wait for implementation and commands ask you.' }
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: '探索并规划：可读取和联网查询，包括项目外的信息。实施前暂不编辑，运行命令时询问你。' }
     : provider === 'opencode'
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Explore and plan: reads and web lookups run; reading outside this project asks you; edits and commands are declined.' }
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: '探索并规划：允许读取和联网查询。读取项目外内容前会询问，禁止编辑和运行命令。' }
     : provider === 'antigravity'
-    ? { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Antigravity’s Plan mode: investigates and proposes a plan; edits and state-changing commands wait for implementation.' }
-    : { id: 'plan', label: 'Plan mode', icon: 'plan', description: 'Explore and plan changes before implementation.' }, full];
+    ? { id: 'plan', label: '计划模式', icon: 'plan', description: 'Antigravity 计划模式：调查并提出计划。编辑和会改变状态的命令等到实施时执行。' }
+    : { id: 'plan', label: '计划模式', icon: 'plan', description: '实施前先调查并起草计划。' }, full];
 }
 
 export function approvalMode(provider: ProviderId, mode: Mode): ApprovalMode {

@@ -21,8 +21,8 @@ export function openProjectPicker(options: ProjectPickerOptions): () => void {
   const panel = document.createElement('section');
   panel.className = 'project-menu floating-menu';
   panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', 'Choose project');
-  panel.innerHTML = `<div class="project-menu-search">${icon('search')}<input type="search" aria-label="Search projects" placeholder="Search projects…" autocomplete="off" spellcheck="false" maxlength="200"></div><div class="project-menu-list" role="listbox" aria-label="Projects"></div><p class="project-menu-count" role="status" hidden></p><p class="project-menu-empty" role="status" hidden></p><p class="project-menu-error" role="alert" hidden></p><p class="project-menu-pending" role="status" hidden>Opening…</p><div class="project-menu-footer"><button type="button" class="project-menu-open">${icon('plus')}Open project…</button></div>`;
+  panel.setAttribute('aria-label', '选择项目');
+  panel.innerHTML = `<div class="project-menu-search">${icon('search')}<input type="search" aria-label="搜索项目" placeholder="搜索项目…" autocomplete="off" spellcheck="false" maxlength="200"></div><div class="project-menu-list" role="listbox" aria-label="项目"></div><p class="project-menu-count" role="status" hidden></p><p class="project-menu-empty" role="status" hidden></p><p class="project-menu-error" role="alert" hidden></p><p class="project-menu-pending" role="status" hidden>正在打开…</p><div class="project-menu-footer"><button type="button" class="project-menu-open">${icon('plus')}打开项目…</button></div>`;
   const search = panel.querySelector<HTMLInputElement>('input')!;
   const list = panel.querySelector<HTMLElement>('.project-menu-list')!;
   const count = panel.querySelector<HTMLElement>('.project-menu-count')!;
@@ -103,12 +103,12 @@ export function openProjectPicker(options: ProjectPickerOptions): () => void {
     const visible = matches.slice(0, 100);
     list.innerHTML = visible.map(project => {
       const removable = Boolean(onRemove) && (canRemove ? canRemove(project) : true);
-      return `<div class="project-menu-row" role="none"><button type="button" role="option" class="project-menu-option" data-project-id="${escape(project.id)}" aria-label="${escape(project.name + ' — ' + project.path)}" aria-selected="${project.id === currentProjectId}" tabindex="-1" ${pending ? 'disabled' : ''}>${icon('folder')}<span class="project-menu-label"><span class="project-menu-name">${escape(project.name)}</span><span class="project-menu-path" title="${escape(project.path)}">${escape(project.path)}</span></span>${project.id === currentProjectId ? icon('check') : ''}</button>${removable ? `<button type="button" class="project-menu-remove" data-remove-project-id="${escape(project.id)}" aria-label="${escape(`Remove ${project.name} from list`)}" title="Remove from list" ${pending ? 'disabled' : ''}>${icon('trash')}</button>` : ''}</div>`;
+      return `<div class="project-menu-row" role="none"><button type="button" role="option" class="project-menu-option" data-project-id="${escape(project.id)}" aria-label="${escape(project.name + ' — ' + project.path)}" aria-selected="${project.id === currentProjectId}" tabindex="-1" ${pending ? 'disabled' : ''}>${icon('folder')}<span class="project-menu-label"><span class="project-menu-name">${escape(project.name)}</span><span class="project-menu-path" title="${escape(project.path)}">${escape(project.path)}</span></span>${project.id === currentProjectId ? icon('check') : ''}</button>${removable ? `<button type="button" class="project-menu-remove" data-remove-project-id="${escape(project.id)}" aria-label="${escape(`Remove ${project.name} from list`)}" title="从列表移除" ${pending ? 'disabled' : ''}>${icon('trash')}</button>` : ''}</div>`;
     }).join('');
     empty.hidden = visible.length > 0;
-    empty.textContent = projects.length ? 'No matching projects.' : 'No projects yet.';
+    empty.textContent = projects.length ? '没有匹配的项目。' : '暂无项目。';
     count.hidden = matches.length <= visible.length;
-    count.textContent = count.hidden ? '' : `Showing ${visible.length} of ${matches.length} projects. Refine your search.`;
+    count.textContent = count.hidden ? '' : `显示 ${visible.length} / ${matches.length} 个项目。可缩小搜索范围。`;
     pendingStatus.hidden = !pending;
     openButton.disabled = pending;
     list.setAttribute('aria-busy', String(pending));

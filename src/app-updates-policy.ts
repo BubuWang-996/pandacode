@@ -49,10 +49,10 @@ export function updatePrompt(state: UpdateState, installable: boolean, dismissed
     case 'available':
       if (state.version === dismissed) return null;
       return installable
-        ? { label: 'Install and restart', title: `PandaCode ${state.version} is available. Installs when your agents are done.`, later: true }
-        : { label: `${state.version} available`, title: `PandaCode ${state.version} is available. Open GitHub Releases to update this copy.`, later: true };
-    case 'ready': return { label: 'Restart to update', title: `PandaCode ${state.version} is ready. Restart now, or it restarts on its own when your agents are done.`, later: false };
-    case 'installing': return { label: 'Restart to update', title: `Installing ${state.version}…`, later: false };
+        ? { label: '安装并重启', title: `PandaCode ${state.version} 已发布。Agent 运行结束后将安装。`, later: true }
+        : { label: `${state.version} 可用`, title: `PandaCode ${state.version} 已发布。可前往 GitHub Releases 更新。`, later: true };
+    case 'ready': return { label: '重启并更新', title: `PandaCode ${state.version} 已下载。可立即重启，也可等待 Agent 运行结束后自动重启。`, later: false };
+    case 'installing': return { label: '重启并更新', title: `正在安装 ${state.version}…`, later: false };
     default: return null;
   }
 }
@@ -63,10 +63,10 @@ export function bannerPrompt(state: UpdateState, installable: boolean, dismissed
   switch (state.kind) {
     case 'available':
       if (state.version === dismissed) return null;
-      return { title: 'Update available', detail: installable ? `PandaCode ${state.version}` : `PandaCode ${state.version} · see GitHub Releases`, dismissible: true };
-    case 'downloading': return { title: 'Downloading update', detail: `PandaCode ${state.version}${state.percent === null ? '' : ` · ${state.percent}%`}`, dismissible: false };
-    case 'ready': return { title: 'Restart to update', detail: `PandaCode ${state.version} is ready`, dismissible: false };
-    case 'installing': return { title: 'Updating PandaCode', detail: `Installing ${state.version}`, dismissible: false };
+      return { title: '有可用更新', detail: installable ? `PandaCode ${state.version}` : `PandaCode ${state.version} · 查看 GitHub Releases`, dismissible: true };
+    case 'downloading': return { title: '正在下载更新', detail: `PandaCode ${state.version}${state.percent === null ? '' : ` · ${state.percent}%`}`, dismissible: false };
+    case 'ready': return { title: '重启并更新', detail: `PandaCode ${state.version} 已就绪`, dismissible: false };
+    case 'installing': return { title: '正在更新 PandaCode', detail: `正在安装 ${state.version}`, dismissible: false };
     default: return null;
   }
 }
@@ -74,14 +74,14 @@ export function bannerPrompt(state: UpdateState, installable: boolean, dismissed
 /** One line for Settings → About. */
 export function describeUpdate(state: UpdateState, mode: UpdateMode, now = Date.now(), installable = true): string {
   switch (state.kind) {
-    case 'off': return 'Updates are installed by the desktop app.';
-    case 'checking': return 'Checking GitHub Releases…';
-    case 'current': { const minutes = Math.round((now - state.checkedAt) / 60_000); return `Up to date · checked ${minutes < 1 ? 'just now' : minutes < 60 ? `${minutes}m ago` : `${Math.round(minutes / 60)}h ago`}`; }
-    case 'available': return installable ? `PandaCode ${state.version} is available.` : `PandaCode ${state.version} is available. Updates for this copy are installed by its package or a new AppImage.`;
-    case 'downloading': return `Downloading ${state.version}${state.percent === null ? '…' : ` · ${state.percent}%`}`;
-    case 'ready': return `${state.version} is ready. ${mode === 'automatic' ? 'PandaCode restarts when your agents are done and you step away.' : 'Restart to finish.'}`;
-    case 'installing': return `Installing ${state.version}…`;
-    case 'error': return `Couldn’t check for updates: ${state.message}`;
-    default: return mode === 'off' ? 'Automatic updates are off.' : 'Checks GitHub Releases automatically.';
+    case 'off': return '请在桌面应用中安装更新。';
+    case 'checking': return '正在检查 GitHub Releases…';
+    case 'current': { const minutes = Math.round((now - state.checkedAt) / 60_000); return `已是最新版 · ${minutes < 1 ? '刚刚' : minutes < 60 ? `${minutes} 分钟前` : `${Math.round(minutes / 60)} 小时前`}检查`; }
+    case 'available': return installable ? `PandaCode ${state.version} 已发布。` : `PandaCode ${state.version} 已发布。请使用对应的安装包或新版 AppImage 更新。`;
+    case 'downloading': return `正在下载 ${state.version}${state.percent === null ? '…' : ` · ${state.percent}%`}`;
+    case 'ready': return `${state.version} 已就绪。${mode === 'automatic' ? 'Agent 结束运行且应用空闲后，PandaCode 会重启。' : '重启后完成更新。'}`;
+    case 'installing': return `正在安装 ${state.version}…`;
+    case 'error': return `无法检查更新：${state.message}`;
+    default: return mode === 'off' ? '自动更新已关闭。' : '自动检查 GitHub Releases。';
   }
 }

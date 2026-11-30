@@ -77,42 +77,42 @@ function filters(runs: HubRun[], pulls: HubPull[] | undefined, filter: RunFilter
   const numbers = [...new Set([...runs.map(run => runPull(run, pulls)).filter(Boolean), ...(filter.pull ? [filter.pull] : [])])].sort((a, b) => b - a);
   const option = (value: string | number, label: string, on: boolean) => `<option value="${escape(String(value))}" ${on ? 'selected' : ''}>${escape(label)}</option>`;
   return `<div class="gh-run-filters">
-    <select data-gh-run-filter="event" aria-label="Filter runs by event">${option('', 'All events', !filter.event)}${events.map(event => option(event, eventLabel(event), event === filter.event)).join('')}</select>
-    <select data-gh-run-filter="pull" aria-label="Filter runs by pull request">${option(0, 'All pull requests', !filter.pull)}${numbers.map(n => option(n, `#${n}${pulls?.find(pull => pull.number === n) ? ` ${pulls.find(pull => pull.number === n)!.title}` : ''}`, n === filter.pull)).join('')}</select>
-    <label class="gh-run-latest"><input type="checkbox" data-gh-run-filter="latest" ${filter.latest ? 'checked' : ''}>Latest per pull request</label>
-    ${filter.event || filter.pull || filter.latest ? '<button type="button" class="gh-act" data-gh-run-clear>Clear</button>' : ''}
-    <button type="button" class="gh-act gh-workflow-check" data-gh-workflow-check title="Ask an agent to check .github/workflows for YAML errors, unknown runner labels and missing actions">${icon('spark')}Check workflow files</button></div>`;
+    <select data-gh-run-filter="event" aria-label="按事件筛选运行记录">${option('', 'All events', !filter.event)}${events.map(event => option(event, eventLabel(event), event === filter.event)).join('')}</select>
+    <select data-gh-run-filter="pull" aria-label="按 PR 筛选运行记录">${option(0, 'All pull requests', !filter.pull)}${numbers.map(n => option(n, `#${n}${pulls?.find(pull => pull.number === n) ? ` ${pulls.find(pull => pull.number === n)!.title}` : ''}`, n === filter.pull)).join('')}</select>
+    <label class="gh-run-latest"><input type="checkbox" data-gh-run-filter="latest" ${filter.latest ? 'checked' : ''}>每个 PR 仅显示最新运行</label>
+    ${filter.event || filter.pull || filter.latest ? '<button type="button" class="gh-act" data-gh-run-clear>清空</button>' : ''}
+    <button type="button" class="gh-act gh-workflow-check" data-gh-workflow-check title="请 Agent 检查 .github/workflows 中的 YAML 错误、未知运行器标签和缺失的 Action">${icon('spark')}检查工作流文件</button></div>`;
 }
 
 function detailsBody(run: HubRun, load: DetailsLoad | undefined, now: number): string {
   const blocked = run.state === 'not_started'
-    ? `<p class="gh-note gh-run-blocked">${icon('alert')}GitHub couldn’t start this run. The workflow file is likely invalid (a YAML or schema error), uses an action or reusable workflow that doesn’t exist, or asks for a runner that isn’t available.</p>` : '';
-  if (!load) return `${blocked}<p class="gh-note" role="status">Loading jobs…</p>`;
-  if (load.error) return `${blocked}<p class="gh-note">Couldn’t load jobs: ${escape(load.error)}</p>`;
+    ? `<p class="gh-note gh-run-blocked">${icon('alert')}GitHub 无法启动此次运行。可能是 YAML 或配置格式错误、Action 或可复用工作流不存在，或运行器不可用。</p>` : '';
+  if (!load) return `${blocked}<p class="gh-note" role="status">正在加载作业…</p>`;
+  if (load.error) return `${blocked}<p class="gh-note">无法加载作业：${escape(load.error)}</p>`;
   const { jobs, artifacts, attempts = [] } = load.details!;
   const time = (item: { state: string; startedAt: string; completedAt: string }) => escape(item.state === 'queued' ? '' : span(item.startedAt, item.completedAt, item.state === 'in_progress', now));
   const step = (item: RunStep) => `<li class="gh-step">${statusBadge(item.state)}<span class="gh-row-title">${escape(item.name)}</span><span class="gh-duration">${time(item)}</span></li>`;
-  const summary = (item: RunJob) => load.summaries?.[item.id] ? `<div class="gh-job-summary markdown" role="group" aria-label="Summary of ${escape(item.name)}">${load.summaries[item.id]}</div>` : '';
-  const job = (item: RunJob) => `<li class="gh-job"><div class="gh-job-head">${statusBadge(item.state)}<span class="gh-row-title">${escape(item.name)}</span><span class="gh-duration">${time(item)}</span>${item.url ? `<button type="button" class="gh-act" data-gh-open="${escape(item.url)}" aria-label="Open job ${escape(item.name)} on GitHub">${icon('external')}</button>` : ''}</div>
-    ${item.steps?.length ? `<ol class="gh-steps" aria-label="Steps of ${escape(item.name)}">${item.steps.map(step).join('')}</ol>` : ''}${summary(item)}</li>`;
-  const attempt = (item: RunAttempt) => `<li class="gh-attempt-item"><div class="gh-job-head">${statusBadge(item.state)}<span class="gh-row-title">Attempt ${item.attempt}</span><span class="gh-duration">${escape(span(item.startedAt, item.updatedAt, item.state === 'in_progress', now))}</span>${item.url ? `<button type="button" class="gh-act" data-gh-open="${escape(item.url)}" aria-label="Open attempt ${item.attempt} on GitHub">${icon('external')}</button>` : ''}</div>
-    ${item.jobs.length ? `<ul>${item.jobs.map(job).join('')}</ul>` : '<p class="gh-note">No jobs ran.</p>'}</li>`;
+  const summary = (item: RunJob) => load.summaries?.[item.id] ? `<div class="gh-job-summary markdown" role="group" aria-label="${escape(item.name)} 摘要">${load.summaries[item.id]}</div>` : '';
+  const job = (item: RunJob) => `<li class="gh-job"><div class="gh-job-head">${statusBadge(item.state)}<span class="gh-row-title">${escape(item.name)}</span><span class="gh-duration">${time(item)}</span>${item.url ? `<button type="button" class="gh-act" data-gh-open="${escape(item.url)}" aria-label="在 GitHub 打开作业 ${escape(item.name)}">${icon('external')}</button>` : ''}</div>
+    ${item.steps?.length ? `<ol class="gh-steps" aria-label="${escape(item.name)} 的步骤">${item.steps.map(step).join('')}</ol>` : ''}${summary(item)}</li>`;
+  const attempt = (item: RunAttempt) => `<li class="gh-attempt-item"><div class="gh-job-head">${statusBadge(item.state)}<span class="gh-row-title">第 ${item.attempt} 次尝试</span><span class="gh-duration">${escape(span(item.startedAt, item.updatedAt, item.state === 'in_progress', now))}</span>${item.url ? `<button type="button" class="gh-act" data-gh-open="${escape(item.url)}" aria-label="在 GitHub 打开第 ${item.attempt} 次尝试">${icon('external')}</button>` : ''}</div>
+    ${item.jobs.length ? `<ul>${item.jobs.map(job).join('')}</ul>` : '<p class="gh-note">暂无作业运行。</p>'}</li>`;
   const artifact = (item: RunArtifact) => `<li class="gh-artifact">${icon('download')}<span class="gh-row-title">${escape(item.name)}</span><span class="gh-duration">${item.expired ? 'Expired' : escape(size(item.size))}</span></li>`;
-  return `${blocked}<div class="gh-run-section"><b>Jobs${run.attempt > 1 ? ` · attempt ${run.attempt}` : ''}</b>${jobs.length ? `<ul>${jobs.map(job).join('')}</ul>` : '<p class="gh-note">No jobs ran.</p>'}</div>
-    <div class="gh-run-section"><b>Artifacts</b>${artifacts.length ? `<ul>${artifacts.map(artifact).join('')}</ul>` : '<p class="gh-note">No artifacts uploaded.</p>'}</div>
-    ${attempts.length ? `<div class="gh-run-section gh-attempts"><b>Earlier attempts</b><ul>${attempts.map(attempt).join('')}</ul></div>` : ''}`;
+  return `${blocked}<div class="gh-run-section"><b>作业${run.attempt > 1 ? ` · attempt ${run.attempt}` : ''}</b>${jobs.length ? `<ul>${jobs.map(job).join('')}</ul>` : '<p class="gh-note">暂无作业运行。</p>'}</div>
+    <div class="gh-run-section"><b>构建产物</b>${artifacts.length ? `<ul>${artifacts.map(artifact).join('')}</ul>` : '<p class="gh-note">尚未上传构建产物。</p>'}</div>
+    ${attempts.length ? `<div class="gh-run-section gh-attempts"><b>较早的尝试</b><ul>${attempts.map(attempt).join('')}</ul></div>` : ''}`;
 }
 
 export function runsBody(runs: HubRun[], pulls: HubPull[] | undefined, filter: RunFilter, query: string, expanded: Set<number>, details: (run: HubRun) => DetailsLoad | undefined, now = Date.now()): string {
   const list = filterRuns(runs, pulls, filter, query);
   const row = (run: HubRun) => {
     const pull = runPull(run, pulls), open = expanded.has(run.id), time = runDuration(run, now);
-    const fix = run.state === 'failed' || run.state === 'not_started' ? `<button type="button" class="gh-act gh-primary" data-gh-run-fix>${icon('spark')}Fix</button>` : '';
+    const fix = run.state === 'failed' || run.state === 'not_started' ? `<button type="button" class="gh-act gh-primary" data-gh-run-fix>${icon('spark')}修复</button>` : '';
     return `<div class="gh-run-item"><div class="gh-row gh-run" data-gh-run="${run.id}" tabindex="-1">${statusBadge(run.state)}<span class="gh-workflow">${escape(run.workflow)}</span>
-        ${pull ? `<button type="button" class="gh-ref gh-run-pull" data-gh-run-pull="${pull}" title="${escape(run.branch)} · Show runs for #${pull}">${glyph('pull')}#${pull}</button>` : ''}<span class="gh-row-title" title="${escape(run.title)}">${escape(run.title)}</span>
-        <span class="gh-row-meta"><span class="gh-event" data-event="${escape(run.event)}">${escape(eventLabel(run.event))}</span>${pull ? '' : `<span class="gh-ref" title="${escape(run.branch)}">${glyph('pull')}${escape(run.branch)}</span>`}${run.attempt > 1 ? `<span class="gh-attempt" title="Attempt ${run.attempt}">×${run.attempt}</span>` : ''}${time ? `<span class="gh-duration" title="Duration">${escape(time)}</span>` : ''}</span>
+        ${pull ? `<button type="button" class="gh-ref gh-run-pull" data-gh-run-pull="${pull}" title="${escape(run.branch)} · 查看 #${pull} 的运行记录">${glyph('pull')}#${pull}</button>` : ''}<span class="gh-row-title" title="${escape(run.title)}">${escape(run.title)}</span>
+        <span class="gh-row-meta"><span class="gh-event" data-event="${escape(run.event)}">${escape(eventLabel(run.event))}</span>${pull ? '' : `<span class="gh-ref" title="${escape(run.branch)}">${glyph('pull')}${escape(run.branch)}</span>`}${run.attempt > 1 ? `<span class="gh-attempt" title="第 ${run.attempt} 次尝试">×${run.attempt}</span>` : ''}${time ? `<span class="gh-duration" title="用时">${escape(time)}</span>` : ''}</span>
         <time>${escape(age(run.createdAt))}</time>
-        <span class="gh-actions"><button type="button" class="gh-act" data-gh-run-toggle aria-expanded="${open}" aria-controls="gh-run-${run.id}">${icon('chevron')}Details</button><button type="button" class="gh-act" data-gh-open="${escape(run.url)}">${icon('external')}Open</button>${fix}</span></div>
+        <span class="gh-actions"><button type="button" class="gh-act" data-gh-run-toggle aria-expanded="${open}" aria-controls="gh-run-${run.id}">${icon('chevron')}详情</button><button type="button" class="gh-act" data-gh-open="${escape(run.url)}">${icon('external')}打开</button>${fix}</span></div>
       ${open ? `<div class="gh-run-details" id="gh-run-${run.id}">${detailsBody(run, details(run), now)}</div>` : ''}</div>`;
   };
   const empty = query || filter.event || filter.pull ? 'No matching runs.' : 'No workflow runs yet.';

@@ -118,7 +118,7 @@ export class BtwPanel {
     this.pickers?.dispose(); this.pickers = undefined; this.rowsKey = '';
     const root = this.root = document.createElement('div');
     root.className = 'btw-panel';
-    root.innerHTML = `<header class="btw-head"><div><strong></strong><small role="status"></small></div><div class="btw-actions"><button class="icon-button" data-btw="new" aria-label="New side thread" title="New side thread">${icon('plus')}</button><button class="icon-button" data-btw="open" aria-label="Open side thread as a full thread" title="Open as full thread">${icon('external')}</button><button class="icon-button" data-btw="close" aria-label="Close side thread panel" title="Close">${icon('close')}</button></div></header><div class="inspector-empty btw-empty">${icon('chat')}<h3>No side thread yet</h3><p>Ask something on the side while this task keeps working. Type <code>/btw</code> and a question in the prompt, or write it here.</p></div><div class="transcript btw-transcript" role="log" aria-label="Side thread conversation" aria-live="off" tabindex="0"><div class="btw-stream-region"></div></div><div class="btw-composer-area"><div class="btw-above"></div><form class="composer btw-composer"><textarea class="btw-input" rows="2" aria-label="Message the side thread"></textarea><div class="composer-toolbar btw-toolbar"></div></form></div>`;
+    root.innerHTML = `<header class="btw-head"><div><strong></strong><small role="status"></small></div><div class="btw-actions"><button class="icon-button" data-btw="new" aria-label="新建旁支对话" title="新建旁支对话">${icon('plus')}</button><button class="icon-button" data-btw="open" aria-label="单独打开旁支对话" title="单独打开">${icon('external')}</button><button class="icon-button" data-btw="close" aria-label="关闭旁支对话面板" title="关闭">${icon('close')}</button></div></header><div class="inspector-empty btw-empty">${icon('chat')}<h3>暂无旁支对话</h3><p>可在任务运行时另行提问。在输入框输入 <code>/btw</code> 和问题，或直接写在这里。</p></div><div class="transcript btw-transcript" role="log" aria-label="旁支对话" aria-live="off" tabindex="0"><div class="btw-stream-region"></div></div><div class="btw-composer-area"><div class="btw-above"></div><form class="composer btw-composer"><textarea class="btw-input" rows="2" aria-label="给旁支对话发消息"></textarea><div class="composer-toolbar btw-toolbar"></div></form></div>`;
     const input = root.querySelector<HTMLTextAreaElement>('.btw-input')!, log = root.querySelector<HTMLElement>('.btw-transcript')!;
     const resize = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 180) + 'px'; input.style.overflowY = input.scrollHeight > input.clientHeight + 1 ? 'auto' : 'hidden'; };
     input.addEventListener('input', () => { if (this.loadedFor) this.host.setDraft(this.loadedFor, input.value); resize(); });
@@ -203,7 +203,7 @@ export class BtwPanel {
     const state = waiting ? 'Needs your input' : running ? 'Working' : 'Ready', main = this.host.mainRunning();
     const status = state + (main ? ' · main running' : '');
     const small = root.querySelector<HTMLElement>('.btw-head small')!;
-    if (small.textContent !== status) { small.textContent = status; small.title = state + (main ? ' · the main thread is still running' : ''); }
+    if (small.textContent !== status) { small.textContent = status; small.title = state + (main ? ' · 主对话仍在运行' : ''); }
     if (!input.value && this.host.draft(id)) input.value = this.host.draft(id);
     if (this.pickers?.sideId !== id) {
       this.pickers?.dispose();
@@ -225,9 +225,9 @@ export class BtwPanel {
       // Each final answer can go into the main prompt.
       for (const actions of log.querySelectorAll<HTMLElement>('.message.agent-message[data-message-id] > .message-actions')) {
         const messageId = actions.parentElement!.dataset.messageId!;
-        actions.insertAdjacentHTML('beforeend', `<button type="button" class="btw-insert" data-btw-insert="${escape(messageId)}" aria-label="Insert this answer into the main prompt" title="Insert into main prompt">${icon('forward')}</button>`);
+        actions.insertAdjacentHTML('beforeend', `<button type="button" class="btw-insert" data-btw-insert="${escape(messageId)}" aria-label="将此回复插入主输入框" title="插入主输入框">${icon('forward')}</button>`);
       }
-      if (!visible.length && !this.host.streaming(side.id)) region.insertAdjacentHTML('beforebegin', '<p class="inspector-hint">No messages yet.</p>');
+      if (!visible.length && !this.host.streaming(side.id)) region.insertAdjacentHTML('beforebegin', '<p class="inspector-hint">暂无消息。</p>');
     }
     if (this.host.streaming(side.id)) this.host.paintStream(region, side.id, log);
     // The live turn stays until the saved copy that replaces it has loaded.
@@ -258,7 +258,7 @@ export class BtwPanel {
     const placeholder = running ? 'Queue a follow-up · ⌘↩ steers now' : 'Ask on the side…';
     if (input.placeholder !== placeholder) {
       input.placeholder = placeholder;
-      input.setAttribute('aria-description', running ? 'Enter to queue for when the side agent finishes. Command Enter to steer its running turn.' : 'Enter to send. Shift Enter for a new line. Type / for commands or @ to mention a project file.');
+      input.setAttribute('aria-description', running ? 'Enter 排队，等旁支 Agent 空闲后发送。Command + Enter 向本轮补充指令。' : 'Enter 发送，Shift + Enter 换行。输入 / 查看命令，输入 @ 引用项目文件。');
     }
   }
 }

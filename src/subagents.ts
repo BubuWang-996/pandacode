@@ -165,7 +165,7 @@ export class Subagents {
       if (value && known && known.revision <= revision && this.tasks.get(taskId) === task) this.upsert(task, value, revision, true);
     } catch (error) {
       const notice = this.panel?.querySelector<HTMLElement>('.subagent-action-notice');
-      if (notice && this.selected === agentId) { notice.textContent = `Couldn’t load this subagent’s full work: ${errorText(error)}`; notice.hidden = false; }
+      if (notice && this.selected === agentId) { notice.textContent = `无法加载此子 Agent 的完整记录：${errorText(error)}`; notice.hidden = false; }
     } finally {
       if (this.fetching === agentId) this.fetching = '';
       if (taskId === this.sessionId) this.schedule();

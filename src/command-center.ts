@@ -30,9 +30,9 @@ function button(label: string, className = 'secondary-button'): HTMLButtonElemen
 }
 const message = (error: unknown): string => errorText(error);
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
-const goalLabels: Record<GoalState['status'], string> = { active: 'Working toward goal', paused: 'Paused', blocked: 'Needs attention', usageLimited: 'Usage limit reached', budgetLimited: 'Token budget reached', complete: 'Goal completed' };
+const goalLabels: Record<GoalState['status'], string> = { active: '正在完成目标', paused: '已暂停', blocked: '待处理', usageLimited: '已达到用量上限', budgetLimited: '已达到 Token 预算', complete: '已完成目标' };
 function goalUsage(goal: GoalState): string {
-  const parts = [`${number.format(goal.tokensUsed)}${goal.tokenBudget === null ? '' : ` / ${number.format(goal.tokenBudget)}`} tokens`];
+  const parts = [`${number.format(goal.tokensUsed)}${goal.tokenBudget === null ? '' : ` / ${number.format(goal.tokenBudget)}`} Token`];
   const seconds = Math.max(0, Math.floor(goal.timeUsedSeconds));
   if (seconds) parts.push(seconds < 60 ? `${seconds}s` : seconds < 3600 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${Math.floor(seconds / 3600)}h ${Math.floor(seconds % 3600 / 60)}m`);
   return parts.join(' · ');
@@ -42,8 +42,8 @@ function goalUsage(goal: GoalState): string {
 export function createGoalBanner(options: { open(): void; pause(): Promise<void>; resume(): Promise<void> }): {
   element: HTMLElement; update(goal: GoalState | null): void; dispose(): void;
 } {
-  const element = node('section', 'goal-banner'); element.hidden = true; element.setAttribute('aria-label', 'Task goal');
-  const open = button('', 'goal-banner-open'); open.setAttribute('aria-label', 'Manage task goal');
+  const element = node('section', 'goal-banner'); element.hidden = true; element.setAttribute('aria-label', '任务目标');
+  const open = button('', 'goal-banner-open'); open.setAttribute('aria-label', '管理任务目标');
   const symbol = node('span', 'goal-banner-symbol'); symbol.innerHTML = icon('spark');
   const copy = node('span', 'goal-banner-copy'), title = node('strong'), status = node('small'); copy.append(title, status); open.append(symbol, copy);
   const control = button('Pause', 'goal-banner-control');
@@ -60,8 +60,8 @@ export function createGoalBanner(options: { open(): void; pause(): Promise<void>
     const summary = `${goalLabels[goal.status]} · ${goalUsage(goal)}`;
     if (status.textContent !== summary) status.textContent = summary;
     control.hidden = !['active', 'paused', 'blocked', 'usageLimited', 'budgetLimited'].includes(goal.status);
-    control.textContent = pending.has(goal.threadId) ? 'Updating…' : goal.status === 'active' ? 'Pause' : 'Resume';
-    control.setAttribute('aria-label', goal.status === 'active' ? 'Pause goal' : 'Resume goal'); control.disabled = pending.has(goal.threadId);
+    control.textContent = pending.has(goal.threadId) ? '正在更新…' : goal.status === 'active' ? '暂停' : '恢复';
+    control.setAttribute('aria-label', goal.status === 'active' ? '暂停目标' : '恢复目标'); control.disabled = pending.has(goal.threadId);
   }
   open.addEventListener('click', options.open);
   control.addEventListener('click', async () => {
@@ -79,12 +79,12 @@ export function createGoalBanner(options: { open(): void; pause(): Promise<void>
 function shell(dialog: HTMLDialogElement, title: string, description?: string) {
   const host = node('section', 'command-center');
   const header = node('header', 'command-center-heading'); const heading = node('h2', '', title);
-  const close = button('', 'command-center-close'); close.innerHTML = icon('close'); close.setAttribute('aria-label', 'Close');
+  const close = button('', 'command-center-close'); close.innerHTML = icon('close'); close.setAttribute('aria-label', '关闭');
   header.append(heading, close); host.append(header);
   if (description) host.append(node('p', 'command-description', description));
   const content = node('div', 'command-center-content');
   const error = node('p', 'command-error'); error.hidden = true; error.setAttribute('role', 'alert');
-  const footer = node('footer', 'command-center-footer'); const refresh = button('Refresh'), done = button('Done', 'primary-button');
+  const footer = node('footer', 'command-center-footer'); const refresh = button('刷新'), done = button('Done', 'primary-button');
   footer.append(refresh, done); host.append(content, error, footer);
   dialog.className = 'settings-dialog command-center-dialog'; dialog.replaceChildren(host); if (!dialog.open) dialog.showModal();
   let disposed = false;
@@ -102,15 +102,15 @@ function shell(dialog: HTMLDialogElement, title: string, description?: string) {
 export function showGoalDialog(dialog: HTMLDialogElement, options: GoalOptions): CommandView {
   const view = shell(dialog, 'Goal', 'Keep working across turns until the objective is reached, paused, or a limit is reached.');
   view.host.dataset.taskId = options.taskId;
-  const status = node('div', 'goal-overview'); status.setAttribute('role', 'status'); status.textContent = 'Loading goal…';
+  const status = node('div', 'goal-overview'); status.setAttribute('role', 'status'); status.textContent = '正在加载目标…';
   const form = node('form', 'goal-form');
   const fields = node('fieldset', 'command-fields');
   const objectiveLabel = node('label', 'command-field'); objectiveLabel.append(node('span', '', 'Objective'));
-  const objective = node('textarea'); objective.rows = 3; objective.required = true; objective.maxLength = 16384; objective.placeholder = 'What should the agent accomplish?'; objective.setAttribute('aria-label', 'Goal objective'); objective.value = options.initialObjective ?? ''; objectiveLabel.append(objective);
+  const objective = node('textarea'); objective.rows = 3; objective.required = true; objective.maxLength = 16384; objective.placeholder = 'Agent 需要完成什么？'; objective.setAttribute('aria-label', '任务目标'); objective.value = options.initialObjective ?? ''; objectiveLabel.append(objective);
   const budgetLabel = node('label', 'command-field'); budgetLabel.append(node('span', '', 'Token budget'), node('small', '', 'Optional. Leave blank for no token limit.'));
-  const budget = node('input'); budget.type = 'number'; budget.min = '1'; budget.step = '1'; budget.max = String(Number.MAX_SAFE_INTEGER); budget.inputMode = 'numeric'; budget.placeholder = 'No limit'; budget.setAttribute('aria-label', 'Goal token budget'); budgetLabel.append(budget);
+  const budget = node('input'); budget.type = 'number'; budget.min = '1'; budget.step = '1'; budget.max = String(Number.MAX_SAFE_INTEGER); budget.inputMode = 'numeric'; budget.placeholder = '不限'; budget.setAttribute('aria-label', '目标 Token 预算'); budgetLabel.append(budget);
   fields.append(objectiveLabel, budgetLabel); form.append(fields);
-  const actions = node('div', 'goal-actions'), save = button('Start goal', 'primary-button'); save.type = 'submit';
+  const actions = node('div', 'goal-actions'), save = button('启动目标', 'primary-button'); save.type = 'submit';
   const pause = button('Pause'), resume = button('Resume'), clear = button('Clear goal', 'command-text-button'); actions.append(clear, pause, resume, save); form.append(actions);
   view.content.append(status, form);
   let current: GoalState | null = null, loaded = false, pending = false, dirty = Boolean(options.initialObjective), revision = 0;
@@ -121,7 +121,7 @@ export function showGoalDialog(dialog: HTMLDialogElement, options: GoalOptions):
     if (goal) status.append(node('small', '', goalUsage(goal)));
     if (fill && !dirty) { objective.value = goal?.objective ?? options.initialObjective ?? ''; budget.value = goal?.tokenBudget == null ? '' : String(goal.tokenBudget); }
     fields.disabled = pending; save.disabled = !loaded || pending; view.refresh.disabled = pending;
-    save.textContent = pending ? 'Updating…' : goal ? 'Save goal' : 'Start goal';
+    save.textContent = pending ? '正在更新…' : goal ? '保存目标' : '启动目标';
     pause.hidden = goal?.status !== 'active'; resume.hidden = !goal || !['paused', 'blocked', 'usageLimited', 'budgetLimited'].includes(goal.status); clear.hidden = !goal;
     for (const control of [pause, resume, clear]) control.disabled = pending || !loaded;
   }
@@ -226,7 +226,7 @@ export function showCommandCenter(dialog: HTMLDialogElement, options: CommandCen
         const valid = typeof window.usedPercent === 'number' && Number.isFinite(window.usedPercent);
         const consumed = valid ? Math.max(0, Math.min(100, window.usedPercent!)) : null;
         header.append(node('strong', '', window.label), node('span', '', consumed === null ? 'Unavailable' : `${number.format(consumed)}% used`)); group.append(header);
-        if (consumed !== null) { const progress = node('progress'); progress.max = 100; progress.value = consumed; progress.setAttribute('aria-label', `${window.label} usage`); group.append(progress); }
+        if (consumed !== null) { const progress = node('progress'); progress.max = 100; progress.value = consumed; progress.setAttribute('aria-label', `${window.label} 用量`); group.append(progress); }
         if (typeof window.resetsAt === 'number' && Number.isFinite(window.resetsAt)) { const when = new Date(window.resetsAt * 1000); if (Number.isFinite(when.getTime())) group.append(node('small', '', `Resets ${when.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`)); }
         view.content.append(group);
       }
@@ -241,15 +241,15 @@ export function showCommandCenter(dialog: HTMLDialogElement, options: CommandCen
       for (const job of panel.jobs) {
         const item = node('div', 'command-row command-job'); item.dataset.itemId = job.id;
         item.append(row({ id: job.id, title: job.title, description: job.detail }), node('span', 'command-status', job.status));
-        if (job.canStop) { const stop = button('Stop'); stop.setAttribute('aria-label', `Stop ${job.title}`); stop.addEventListener('click', () => { void execute('stop', { id: job.id }); }); item.append(stop); }
+        if (job.canStop) { const stop = button('Stop'); stop.setAttribute('aria-label', `停止 ${job.title}`); stop.addEventListener('click', () => { void execute('stop', { id: job.id }); }); item.append(stop); }
         view.content.append(item);
       }
     } else if (panel.kind === 'imports' || panel.kind === 'conversations') {
       const availableIds = new Set(panel.items.map(item => item.id)); for (const id of selected) if (!availableIds.has(id)) selected.delete(id);
-      const search = node('input', 'command-search'); search.type = 'search'; search.placeholder = panel.kind === 'imports' ? 'Search available imports' : 'Search conversations'; search.setAttribute('aria-label', search.placeholder); search.value = searchText;
-      const list = node('div', 'command-choice-list'); list.setAttribute('role', 'group'); list.setAttribute('aria-label', panel.kind === 'imports' ? 'Available imports' : 'Available conversations');
+      const search = node('input', 'command-search'); search.type = 'search'; search.placeholder = panel.kind === 'imports' ? '搜索可导入项' : '搜索对话'; search.setAttribute('aria-label', search.placeholder); search.value = searchText;
+      const list = node('div', 'command-choice-list'); list.setAttribute('role', 'group'); list.setAttribute('aria-label', panel.kind === 'imports' ? '可导入项' : '可用对话');
       const empty = node('p', 'command-empty', panel.items.length ? 'No matches.' : panel.kind === 'imports' ? 'No importable items were found.' : 'No conversations were found.');
-      const label = panel.kind === 'imports' ? 'Import selected' : panel.mode === 'fork' ? 'Fork conversation' : panel.mode === 'import' ? 'Import conversation' : 'Resume conversation';
+      const label = panel.kind === 'imports' ? '导入所选项' : panel.mode === 'fork' ? '分出新对话' : panel.mode === 'import' ? '导入对话' : '恢复对话';
       const commit = button(label, 'primary-button'); commit.disabled = !selected.size;
       const rows = panel.items.map(item => {
         const wrapper = node('label', 'command-choice'); wrapper.dataset.itemId = item.id;

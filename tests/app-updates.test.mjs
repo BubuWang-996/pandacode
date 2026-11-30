@@ -40,35 +40,35 @@ test('Notify me restarts only after Install and restart, and never over a runnin
 
 test('the header prompt offers Install and restart / Later until dismissed', () => {
   const available = { kind: 'available', version: '0.3.40' };
-  assert.deepEqual(updatePrompt(available, true, null), { label: 'Install and restart', title: 'PandaCode 0.3.40 is available. Installs when your agents are done.', later: true });
+  assert.deepEqual(updatePrompt(available, true, null), { label: '安装并重启', title: 'PandaCode 0.3.40 已发布。Agent 运行结束后将安装。', later: true });
   assert.equal(updatePrompt(available, true, '0.3.40'), null);
   assert.ok(updatePrompt(available, true, '0.3.39'));
   assert.match(updatePrompt(available, false, null).title, /GitHub Releases/);
-  assert.equal(updatePrompt({ kind: 'ready', version: '0.3.40' }, true, '0.3.40').label, 'Restart to update');
+  assert.equal(updatePrompt({ kind: 'ready', version: '0.3.40' }, true, '0.3.40').label, '重启并更新');
   assert.equal(updatePrompt({ kind: 'checking' }, true, null), null);
 });
 
 test('About explains each state in one line', () => {
   const now = Date.parse('2026-10-18T12:00:00Z');
-  assert.equal(describeUpdate({ kind: 'current', checkedAt: now - 5 * 60_000 }, 'automatic', now), 'Up to date · checked 5m ago');
-  assert.equal(describeUpdate({ kind: 'downloading', version: '0.3.1', percent: 42 }, 'automatic'), 'Downloading 0.3.1 · 42%');
-  assert.match(describeUpdate({ kind: 'ready', version: '0.3.1' }, 'automatic'), /^0\.3\.1 is ready\. PandaCode restarts when your agents are done/);
-  assert.equal(describeUpdate({ kind: 'ready', version: '0.3.1' }, 'notify'), '0.3.1 is ready. Restart to finish.');
-  assert.equal(describeUpdate({ kind: 'idle' }, 'off'), 'Automatic updates are off.');
-  assert.equal(describeUpdate({ kind: 'idle' }, 'notify'), 'Checks GitHub Releases automatically.');
-  assert.match(describeUpdate({ kind: 'available', version: '0.3.1' }, 'automatic', now, false), /installed by its package or a new AppImage/);
+  assert.equal(describeUpdate({ kind: 'current', checkedAt: now - 5 * 60_000 }, 'automatic', now), '已是最新版 · 5 分钟前检查');
+  assert.equal(describeUpdate({ kind: 'downloading', version: '0.3.1', percent: 42 }, 'automatic'), '正在下载 0.3.1 · 42%');
+  assert.match(describeUpdate({ kind: 'ready', version: '0.3.1' }, 'automatic'), /^0\.3\.1 已就绪。Agent 结束运行且应用空闲后，PandaCode 会重启/);
+  assert.equal(describeUpdate({ kind: 'ready', version: '0.3.1' }, 'notify'), '0.3.1 已就绪。重启后完成更新。');
+  assert.equal(describeUpdate({ kind: 'idle' }, 'off'), '自动更新已关闭。');
+  assert.equal(describeUpdate({ kind: 'idle' }, 'notify'), '自动检查 GitHub Releases。');
+  assert.match(describeUpdate({ kind: 'available', version: '0.3.1' }, 'automatic', now, false), /使用对应的安装包或新版 AppImage 更新/);
   assert.match(describeUpdate({ kind: 'error', message: 'offline' }, 'automatic'), /offline$/);
 });
 
 test('the sidebar banner words each state, and Later hides it for that version', () => {
   const available = { kind: 'available', version: '0.3.40' };
-  assert.deepEqual(bannerPrompt(available, true, null), { title: 'Update available', detail: 'PandaCode 0.3.40', dismissible: true });
+  assert.deepEqual(bannerPrompt(available, true, null), { title: '有可用更新', detail: 'PandaCode 0.3.40', dismissible: true });
   assert.equal(bannerPrompt(available, true, '0.3.40'), null);
   assert.ok(bannerPrompt(available, true, '0.3.39'));
   assert.match(bannerPrompt(available, false, null).detail, /GitHub Releases/);
-  assert.deepEqual(bannerPrompt({ kind: 'downloading', version: '0.3.40', percent: 42 }, true, null), { title: 'Downloading update', detail: 'PandaCode 0.3.40 · 42%', dismissible: false });
-  assert.deepEqual(bannerPrompt({ kind: 'ready', version: '0.3.40' }, true, null), { title: 'Restart to update', detail: 'PandaCode 0.3.40 is ready', dismissible: false });
-  assert.equal(bannerPrompt({ kind: 'installing', version: '0.3.40' }, true, null).title, 'Updating PandaCode');
+  assert.deepEqual(bannerPrompt({ kind: 'downloading', version: '0.3.40', percent: 42 }, true, null), { title: '正在下载更新', detail: 'PandaCode 0.3.40 · 42%', dismissible: false });
+  assert.deepEqual(bannerPrompt({ kind: 'ready', version: '0.3.40' }, true, null), { title: '重启并更新', detail: 'PandaCode 0.3.40 已就绪', dismissible: false });
+  assert.equal(bannerPrompt({ kind: 'installing', version: '0.3.40' }, true, null).title, '正在更新 PandaCode');
   assert.equal(bannerPrompt({ kind: 'checking' }, true, null), null);
   assert.equal(bannerPrompt({ kind: 'idle' }, true, null), null);
 });

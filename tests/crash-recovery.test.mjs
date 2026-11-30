@@ -588,17 +588,17 @@ test('Settings takes the kept-drafts age from the drafts constant, with no secon
   assert.equal(DRAFT_MAX_AGE, 30 * 24 * 60 * 60 * 1000, 'the spec expects 30 days');
   assert.match(source, /import \{ DRAFT_MAX_AGE \} from '\.\/launch-restore'/);
   // It ends with when they go: sent, cleared (the field or Clear saved drafts), or expired.
-  assert.match(source, /The text of unsent messages and the files attached to them \(but not very long drafts\) are saved locally, so a crash rarely loses them\. A pasted secret is kept too, until the message is sent, cleared, or \$\{Math\.round\(DRAFT_MAX_AGE \/ 86_400_000\)\} days old\./);
-  assert.doesNotMatch(source, /\b30 days\b|50,000|MAX_DRAFT_CHARS|characters each/);
+  assert.match(source, /未发送的消息和附件会保存在本地，超长草稿除外。粘贴的凭据也会保留，直到发送、清除或保存满 \$\{Math\.round\(DRAFT_MAX_AGE \/ 86_400_000\)\} 天。/);
+  assert.doesNotMatch(source, /\b30 days\b|\b30\s*天|50,000|MAX_DRAFT_CHARS|characters each/);
   // A note under the group, not a row, with Clear saved drafts beside it, described by the note.
   assert.match(source, /<small class="settings-group-note" id="crash-drafts-note">\$\{DRAFTS_KEPT_DETAIL\}<\/small><button type="button" class="ds-btn" id="crash-drafts-clear" aria-describedby="crash-drafts-note">\$\{CLEAR_DRAFTS\}<\/button>/);
-  assert.doesNotMatch(source, /<strong>Unsent messages<\/strong>/);
+  assert.doesNotMatch(source, /<strong>(?:Unsent messages|未发送的消息)<\/strong>/);
 });
 
 test('the restart switch is described in words true on every platform', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../src/crash-restart-settings.ts', import.meta.url), 'utf8');
-  assert.match(source, /It won't restart if you force it to quit or the system ends it\./);
+  assert.match(source, /强制退出或被系统结束时不会重启。/);
   assert.doesNotMatch(source, /Force Quit/);
 });
 

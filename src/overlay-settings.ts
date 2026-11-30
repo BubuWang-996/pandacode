@@ -7,7 +7,7 @@ export { syncOverlayContext } from './overlay-client';
 
 export function mountOverlaySettings(host: HTMLElement): () => void {
   host.classList.add('overlay-settings');
-  host.innerHTML = `<div class="settings-group"><div class="setting-row"><div><strong>Quick launcher</strong><small>Start tasks and check agents from any app.</small></div><input type="checkbox" class="settings-switch" aria-label="Enable quick launcher" disabled></div><form class="overlay-shortcut-form"><div class="overlay-shortcut-heading"><label for="overlay-shortcut">Keyboard shortcut</label><small id="overlay-shortcut-hint" class="sr-only">Use CommandOrControl, Shift, Alt, and a key separated by +.</small></div><div class="overlay-shortcut-controls"><input id="overlay-shortcut" aria-describedby="overlay-shortcut-hint" spellcheck="false" autocomplete="off" maxlength="100" placeholder="CommandOrControl+Shift+Space" disabled><button class="secondary-button" type="button" data-overlay-record disabled>Record</button><button class="secondary-button" type="submit" disabled>Save</button><button class="secondary-button" type="button" data-overlay-preview disabled>Open</button>${infoMark('Use CommandOrControl, Shift, Alt, and a key separated by +.', 'About Keyboard shortcut')}</div><p class="overlay-settings-status" role="status" hidden></p></form></div>`;
+  host.innerHTML = `<div class="settings-group"><div class="setting-row"><div><strong>快速启动器</strong><small>在任意应用中启动任务或查看 Agent。</small></div><input type="checkbox" class="settings-switch" aria-label="启用快速启动器" disabled></div><form class="overlay-shortcut-form"><div class="overlay-shortcut-heading"><label for="overlay-shortcut">键盘快捷键</label><small id="overlay-shortcut-hint" class="sr-only">用 + 连接 CommandOrControl、Shift、Alt 和按键。</small></div><div class="overlay-shortcut-controls"><input id="overlay-shortcut" aria-describedby="overlay-shortcut-hint" spellcheck="false" autocomplete="off" maxlength="100" placeholder="CommandOrControl+Shift+Space" disabled><button class="secondary-button" type="button" data-overlay-record disabled>录制</button><button class="secondary-button" type="submit" disabled>保存</button><button class="secondary-button" type="button" data-overlay-preview disabled>打开</button>${infoMark('用 + 连接 CommandOrControl、Shift、Alt 和按键。', 'About Keyboard shortcut')}</div><p class="overlay-settings-status" role="status" hidden></p></form></div>`;
   const enabled = host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
   const input = host.querySelector<HTMLInputElement>('#overlay-shortcut')!;
   const form = host.querySelector<HTMLFormElement>('form')!;
@@ -23,7 +23,7 @@ export function mountOverlaySettings(host: HTMLElement): () => void {
     enabled.disabled = busy || recording || preparing || !preferences;
     input.disabled = busy || preparing || !preferences; input.readOnly = recording;
     save.disabled = busy || recording || preparing || !preferences; open.disabled = save.disabled;
-    record.disabled = busy || preparing || !preferences; record.textContent = recording ? 'Cancel' : 'Record';
+    record.disabled = busy || preparing || !preferences; record.textContent = recording ? '取消' : '录制';
   }
   async function endRecording(): Promise<void> {
     recording = false; clearTimeout(recordingTimeout); controls();

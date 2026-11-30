@@ -94,7 +94,7 @@ function promoteTaskLists(root: HTMLElement, token: string): void {
     const box = document.createElement('span');
     box.className = 'md-checkbox';
     box.setAttribute('role', 'img');
-    box.setAttribute('aria-label', done ? 'Done' : 'Not done');
+    box.setAttribute('aria-label', done ? '完成' : 'Not done');
     li.prepend(box);
   }
   for (const list of lists) {

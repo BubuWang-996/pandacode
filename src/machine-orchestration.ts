@@ -181,7 +181,7 @@ function linkCard(request: LinkRequest): string {
 }
 
 const faces = (list: MachineChild[]) => [...new Set(list.map(child => initials(child.provider)))].slice(0, 3).map(face => `<span>${escape(face)}</span>`).join('');
-const rowHtml = (child: MachineChild, stop: boolean) => `<li class="lineage-row" data-thread="${escape(child.sessionId)}" data-state="${threadState(child)}"><span class="lineage-face" aria-hidden="true">${escape(initials(child.provider))}</span><button type="button" class="lineage-open" data-mo="open" data-session="${escape(child.sessionId)}" title="Open ${escape(child.title)}">${escape(child.title)}</button><span class="lineage-where">${escape(whereText(child))}</span>${stop ? `<button type="button" class="machine-quiet lineage-stop" data-mo="stop" data-session="${escape(child.sessionId)}" aria-label="Stop ${escape(child.title)}" ${live(child) ? '' : 'hidden'}>Stop</button>` : ''}</li>`;
+const rowHtml = (child: MachineChild, stop: boolean) => `<li class="lineage-row" data-thread="${escape(child.sessionId)}" data-state="${threadState(child)}"><span class="lineage-face" aria-hidden="true">${escape(initials(child.provider))}</span><button type="button" class="lineage-open" data-mo="open" data-session="${escape(child.sessionId)}" title="Open ${escape(child.title)}">${escape(child.title)}</button><span class="lineage-where">${escape(whereText(child))}</span>${stop ? `<button type="button" class="machine-quiet lineage-stop" data-mo="stop" data-session="${escape(child.sessionId)}" aria-label="Stop ${escape(child.title)}" ${live(child) ? '' : 'hidden'}>停止</button>` : ''}</li>`;
 const rowKey = (child: MachineChild) => [child.title, child.provider, child.machine.name, child.status, child.hostOffline ? 1 : 0].join('\n');
 function setText(node: Element | null | undefined, text: string): void { if (node && node.textContent !== text) node.textContent = text; }
 function fromHtml(html: string): HTMLElement {
@@ -390,7 +390,7 @@ function paintWait(slot: HTMLElement, list: MachineChild[], parentRunning: boole
   let line = slot.querySelector<HTMLElement>(':scope>.lineage-wait');
   if (parentRunning || !(busy.length || gone.length)) { line?.remove(); return; }
   if (!line) {
-    slot.insertAdjacentHTML('beforeend', '<div class="lineage-wait" role="status"><span class="lineage-spinner" aria-hidden="true"></span><strong></strong><span class="lineage-titles"></span><button type="button" class="machine-quiet" data-mo="stop-waiting" aria-label="Stop all waiting threads">Stop</button></div>');
+    slot.insertAdjacentHTML('beforeend', '<div class="lineage-wait" role="status"><span class="lineage-spinner" aria-hidden="true"></span><strong></strong><span class="lineage-titles"></span><button type="button" class="machine-quiet" data-mo="stop-waiting" aria-label="Stop all waiting threads">停止</button></div>');
     line = slot.lastElementChild as HTMLElement;
     // A line already there when a thread opens just shows; it only arrives when the state begins.
     if (sameTask) arrive(line, 4);
@@ -484,9 +484,9 @@ export async function openLinkDialog(options: { request?: LinkRequest; deviceId?
   const accessStep = () => `<label class="field-label" for="machine-access">What agents here may do there</label><select id="machine-access">${(Object.keys(ACCESS) as Access[]).map(key => `<option value="${key}" ${key === access ? 'selected' : ''}>${ACCESS[key].label}</option>`).join('')}</select><p class="field-help machine-access-help" data-live>${escape(ACCESS[access].description)}</p>`;
   function draw(): void {
     const name = rows.find(row => row.id === chosen)?.name ?? '';
-    form.innerHTML = `${options.request?.reason ? `<p class="machine-reason">${escape(options.request.reason)}</p>` : ''}<ol class="machine-steps"><li ${step === 1 ? 'aria-current="step"' : ''}><span>${step === 2 ? icon('check') : '1'}</span>${step === 2 ? `Machine: ${escape(name)}` : 'Machine'}</li><li ${step === 2 ? 'aria-current="step"' : ''}><span>2</span>Access</li></ol>${step === 1 ? machineStep() : accessStep()}${error ? `<p class="remote-error" role="alert">${escape(error)}</p>` : ''}<div class="dialog-footer">${step === 1
-      ? `<button type="button" class="secondary-button" data-step="cancel">Cancel</button><button type="submit" class="primary-button" ${chosen ? '' : 'disabled'}>Continue</button>`
-      : `<button type="button" class="secondary-button" data-step="back">Back</button><button type="submit" class="primary-button" ${busy ? 'disabled' : ''}>Link</button>`}</div>`;
+    form.innerHTML = `${options.request?.reason ? `<p class="machine-reason">${escape(options.request.reason)}</p>` : ''}<ol class="machine-steps"><li ${step === 1 ? 'aria-current="step"' : ''}><span>${step === 2 ? icon('check') : '1'}</span>${step === 2 ? `Machine: ${escape(name)}` : 'Machine'}</li><li ${step === 2 ? 'aria-current="step"' : ''}><span>2</span>访问权限</li></ol>${step === 1 ? machineStep() : accessStep()}${error ? `<p class="remote-error" role="alert">${escape(error)}</p>` : ''}<div class="dialog-footer">${step === 1
+      ? `<button type="button" class="secondary-button" data-step="cancel">取消</button><button type="submit" class="primary-button" ${chosen ? '' : 'disabled'}>继续</button>`
+      : `<button type="button" class="secondary-button" data-step="back">返回</button><button type="submit" class="primary-button" ${busy ? 'disabled' : ''}>Link</button>`}</div>`;
     form.querySelector<HTMLElement>(step === 1 ? 'input[name="machine"]:checked' : '#machine-access')?.focus();
   }
   form.addEventListener('change', event => {

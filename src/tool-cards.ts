@@ -255,7 +255,7 @@ function diffSection(file: FileDiff, budget: number): { html: string; used: numb
   const body = shown.map(l => `<span class="tc-diff-line" data-sign="${l.sign === '+' ? 'add' : l.sign === '-' ? 'del' : 'ctx'}">${gutters(l)}`
     + `<span class="tc-sign">${l.sign === '-' ? '−' : l.sign}</span><span class="tc-code">${escape(l.text.slice(0, 300)) || ' '}</span></span>`).join('');
   const meta = file.action === 'Add' ? 'New file' : file.action === 'Delete' ? 'Deleted' : '';
-  const title = file.path ? fileHead(file.path, meta) : head(iconMark('edit'), '<b>Edit</b>', meta);
+  const title = file.path ? fileHead(file.path, meta) : head(iconMark('edit'), '<b>编辑</b>', meta);
   const rest = file.lines.length - shown.length;
   const label = escape(`Changes to ${basename(file.path) || 'file'}`);
   const digits = numbered ? digitsAttr(shown.flatMap(l => [l.old, l.new])) : '';

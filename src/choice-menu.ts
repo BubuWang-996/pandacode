@@ -253,7 +253,7 @@ export function openChoiceMenu(options: ChoiceMenuOptions): () => void {
     buttons.forEach((button, index) => { button.disabled = pending || Boolean(items[index].disabled); });
     if (search) search.disabled = pending;
     list.setAttribute('aria-busy', String(pending));
-    status.textContent = pending ? 'Applying…' : !items.length ? search?.value.trim() ? 'No matching options.' : 'No options available.' : matches > items.length ? `Showing ${items.length} of ${matches} options.${search ? ' Search to narrow the list.' : ''}` : '';
+    status.textContent = pending ? 'Applying…' : !items.length ? search?.value.trim() ? '没有匹配的选项。' : '暂无可用选项。' : matches > items.length ? `Showing ${items.length} of ${matches} options.${search ? ' Search to narrow the list.' : ''}` : '';
     status.hidden = !status.textContent;
     position();
   }

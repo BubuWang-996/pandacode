@@ -28,13 +28,13 @@ export interface Recommendation {
 
 export function recommendations(facts: RecommendationFacts): Recommendation[] {
   return [
-    { id: 'agent', title: 'Install an agent', why: 'PandaCode runs the coding agents on this computer.', page: 'agents', done: facts.agentInstalled },
-    ...(facts.updateMode === null ? [] : [{ id: 'updates', title: 'Update automatically', why: 'Installs only while no agent is working and you are idle.', page: 'about' as const, done: facts.updateMode === 'automatic' }]),
-    { id: 'telemetry', title: 'Turn off agent telemetry', why: 'Uses each agent’s own opt-outs for analytics and error reports.', page: 'agents', fold: 'Advanced', done: facts.telemetryOff },
-    { id: 'routing', title: 'Route team workers by task', why: 'Picks a model that fits each job. Downloads a small model once.', page: 'routing', done: facts.routingOn },
-    { id: 'checks', title: 'Check the work after each turn', why: 'Runs the project’s own checks with your credentials. For projects you trust.', page: 'agents', done: facts.turnChecks, optional: true },
-    { id: 'connect', title: 'Control tasks from your phone', why: 'End-to-end encrypted, and off until you sign in with GitHub.', page: 'remote', done: facts.connectSignedIn, optional: true },
-    { id: 'github', title: 'Work with GitHub', why: 'Pull requests and issues, using your own gh sign-in.', page: 'github', done: null, optional: true },
+    { id: 'agent', title: '安装 Agent', why: 'PandaCode runs the coding agents on this computer.', page: 'agents', done: facts.agentInstalled },
+    ...(facts.updateMode === null ? [] : [{ id: 'updates', title: '自动更新', why: 'Installs only while no agent is working and you are idle.', page: 'about' as const, done: facts.updateMode === 'automatic' }]),
+    { id: 'telemetry', title: '关闭 Agent 遥测', why: 'Uses each agent’s own opt-outs for analytics and error reports.', page: 'agents', fold: 'Advanced', done: facts.telemetryOff },
+    { id: 'routing', title: '按任务为团队成员选择模型', why: 'Picks a model that fits each job. Downloads a small model once.', page: 'routing', done: facts.routingOn },
+    { id: 'checks', title: '每轮结束时检查项目', why: 'Runs the project’s own checks with your credentials. For projects you trust.', page: 'agents', done: facts.turnChecks, optional: true },
+    { id: 'connect', title: '用手机操控任务', why: 'End-to-end encrypted, and off until you sign in with GitHub.', page: 'remote', done: facts.connectSignedIn, optional: true },
+    { id: 'github', title: '连接 GitHub', why: 'Pull requests and issues, using your own gh sign-in.', page: 'github', done: null, optional: true },
   ];
 }
 

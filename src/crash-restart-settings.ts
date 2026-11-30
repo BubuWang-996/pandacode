@@ -7,34 +7,34 @@ import { call, webMode } from './bridge';
 import { crashRestartChanged } from './crash-recovery';
 import { DRAFT_MAX_AGE } from './launch-restore';
 
-export const CRASH_RESTART_TITLE = 'Restart automatically after a crash';
-export const CRASH_RESTART_DETAIL = "If PandaCode crashes, it restarts itself, pausing after repeated crashes. It won't restart if you force it to quit or the system ends it.";
+export const CRASH_RESTART_TITLE = '崩溃后自动重启';
+export const CRASH_RESTART_DETAIL = "PandaCode 会在崩溃后自动重启，反复崩溃时暂停重启。强制退出或被系统结束时不会重启。";
 /** It reveals one file, not the folder: this launch's crash report, else the newest. */
-export const SHOW_REPORTS = 'Show latest crash report';
+export const SHOW_REPORTS = '显示最近一次崩溃报告';
 /** Said once for the group: what a report holds, where it stays, and how to report a problem. */
-export const CRASH_REPORTS_DETAIL = 'Written when PandaCode crashes and kept on this computer. A report can contain file paths, text from your work or credentials, so check it before attaching it to a GitHub issue.';
+export const CRASH_REPORTS_DETAIL = '崩溃报告保存在这台电脑上，可能包含文件路径、工作内容或凭据。附到 GitHub 问题前请先检查。';
 /** Unsent text and its prompt attachments, in existing threads, New task and shared bot channels, are written to local
  * storage on every change (launch-restore.ts) and kept until DRAFT_MAX_AGE; drafts over its size cap are not
  * kept, which the parenthesis says without a number. A note under the group, under the
  * KEEP_DRAFTS switch it describes, with CLEAR_DRAFTS beside it (DRAFTS_OFF_DETAIL while off). It ends with when they go. */
-export const DRAFTS_KEPT_DETAIL = `The text of unsent messages and the files attached to them (but not very long drafts) are saved locally, so a crash rarely loses them. A pasted secret is kept too, until the message is sent, cleared, or ${Math.round(DRAFT_MAX_AGE / 86_400_000)} days old.`;
+export const DRAFTS_KEPT_DETAIL = `未发送的消息和附件会保存在本地，超长草稿除外。粘贴的凭据也会保留，直到发送、清除或保存满 ${Math.round(DRAFT_MAX_AGE / 86_400_000)} 天。`;
 /** The note while Keep unsent drafts is off. */
-export const DRAFTS_OFF_DETAIL = 'Unsent messages are not saved; a crash or quit loses them.';
+export const DRAFTS_OFF_DETAIL = '未发送的消息不会保存，崩溃或退出时会丢失。';
 /** Off: nothing is written and every stored draft goes (PersistedDrafts.setKeeping). */
-export const KEEP_DRAFTS = 'Keep unsent drafts';
+export const KEEP_DRAFTS = '保留未发送草稿';
 /** Removes every stored draft; an open composer's text and attachments stay on screen, unstored until their next change. */
-export const CLEAR_DRAFTS = 'Clear saved drafts';
-export const NO_REPORTS = 'There are no crash reports on this computer.';
+export const CLEAR_DRAFTS = '清除已保存的草稿';
+export const NO_REPORTS = '这台电脑上没有崩溃报告。';
 /** The no-reports line clears itself after this long. */
 export const STATUS_CLEAR_MS = 5000;
 /** The native refusal when no report exists (crash_guard/commands.rs `crash_report_reveal`). */
 const NO_REPORT_ERROR = /no crash report/i;
 
-const reason = (error: unknown) => error instanceof Error ? error.message : typeof error === 'string' ? error : 'Unknown error';
+const reason = (error: unknown) => error instanceof Error ? error.message : typeof error === 'string' ? error : '未知错误';
 
 /** A switch row like its neighbours: visible one-line description, tied to the switch for screen readers. */
 export function crashRestartSettingsHtml(): string {
-  return `<div class="settings-group" id="crash-restart-settings"><div class="setting-row"><div><strong>${CRASH_RESTART_TITLE}</strong><small id="crash-restart-about">${CRASH_RESTART_DETAIL}</small></div><input type="checkbox" role="switch" class="settings-switch" id="crash-restart-enabled" aria-label="${CRASH_RESTART_TITLE}" aria-describedby="crash-restart-about" aria-disabled="true" aria-busy="true"></div>${webMode ? '' : `<div class="setting-row"><div><strong>Crash reports</strong><small id="crash-reports-about">${CRASH_REPORTS_DETAIL}</small></div><button type="button" class="ds-btn" id="crash-reports-reveal" aria-describedby="crash-reports-about">${SHOW_REPORTS}</button></div>`}<div class="setting-row"><div><strong>${KEEP_DRAFTS}</strong></div><input type="checkbox" role="switch" class="settings-switch" id="crash-drafts-keep" aria-label="${KEEP_DRAFTS}" aria-describedby="crash-drafts-note" checked></div><div class="crash-drafts"><small class="settings-group-note" id="crash-drafts-note">${DRAFTS_KEPT_DETAIL}</small><button type="button" class="ds-btn" id="crash-drafts-clear" aria-describedby="crash-drafts-note">${CLEAR_DRAFTS}</button></div><small class="crash-reports-status" role="status" hidden></small><small class="settings-embed-error" role="alert" hidden></small></div>`;
+  return `<div class="settings-group" id="crash-restart-settings"><div class="setting-row"><div><strong>${CRASH_RESTART_TITLE}</strong><small id="crash-restart-about">${CRASH_RESTART_DETAIL}</small></div><input type="checkbox" role="switch" class="settings-switch" id="crash-restart-enabled" aria-label="${CRASH_RESTART_TITLE}" aria-describedby="crash-restart-about" aria-disabled="true" aria-busy="true"></div>${webMode ? '' : `<div class="setting-row"><div><strong>崩溃报告</strong><small id="crash-reports-about">${CRASH_REPORTS_DETAIL}</small></div><button type="button" class="ds-btn" id="crash-reports-reveal" aria-describedby="crash-reports-about">${SHOW_REPORTS}</button></div>`}<div class="setting-row"><div><strong>${KEEP_DRAFTS}</strong></div><input type="checkbox" role="switch" class="settings-switch" id="crash-drafts-keep" aria-label="${KEEP_DRAFTS}" aria-describedby="crash-drafts-note" checked></div><div class="crash-drafts"><small class="settings-group-note" id="crash-drafts-note">${DRAFTS_KEPT_DETAIL}</small><button type="button" class="ds-btn" id="crash-drafts-clear" aria-describedby="crash-drafts-note">${CLEAR_DRAFTS}</button></div><small class="crash-reports-status" role="status" hidden></small><small class="settings-embed-error" role="alert" hidden></small></div>`;
 }
 
 /** Keep unsent drafts: the stored choice and its setter (main.ts, through PersistedDrafts). */
@@ -59,7 +59,7 @@ export function mountCrashRestartSettings(host: HTMLElement, clearDrafts?: () =>
     } catch (error) {
       if (disposed) return;
       input.checked = saved;
-      showError(`Could not change automatic restarts: ${reason(error)}`);
+      showError(`无法更改自动重启设置：${reason(error)}`);
     } finally {
       if (!disposed) { input.disabled = false; input.focus({ preventScroll: true }); }
     }
@@ -81,7 +81,7 @@ export function mountCrashRestartSettings(host: HTMLElement, clearDrafts?: () =>
   }, error => {
     if (disposed) return;
     loaded(true);
-    showError(`Could not read the automatic restart setting: ${reason(error)}`);
+    showError(`无法读取自动重启设置：${reason(error)}`);
   });
   return () => { disposed = true; input.removeEventListener('click', hold); input.removeEventListener('change', change); clear?.removeEventListener('click', clearSaved); stopKeep(); stopReveal(); };
 }
@@ -118,7 +118,7 @@ function mountRevealReports(host: HTMLElement, showError: (text: string) => void
       if (disposed()) return;
       const text = reason(error);
       if (NO_REPORT_ERROR.test(text)) showStatus(NO_REPORTS);
-      else { console.warn('Could not show the crash report:', error); showError(`Could not show the crash report: ${text}`); }
+      else { console.warn('Could not show the crash report:', error); showError(`无法显示崩溃报告：${text}`); }
     }
   };
   button.addEventListener('click', reveal);

@@ -23,7 +23,7 @@ export const refreshedText = (count: number) => `Microphones refreshed: ${count}
 export function deviceOptionsHtml(devices: readonly VoiceMicDevice[], saved: string | null): string {
   const options = devices.map(device => `<option value="${escape(device.name)}">${escape(device.name)}${device.isDefault ? ' (default)' : ''}</option>`);
   const absent = disconnectedDevice(devices, saved);
-  const missing = absent ? `<option value="${escape(absent)}">${escape(absent)} (not connected)</option>` : '';
+  const missing = absent ? `<option value="${escape(absent)}">${escape(absent)}（未连接）</option>` : '';
   return `<option value="">${SYSTEM_DEFAULT}</option>${options.join('')}${missing}`;
 }
 
@@ -44,7 +44,7 @@ const litBars = (level: number) => level < HEARD_LEVEL ? 0 : Math.max(1, Math.ro
 /** The live level: a role=meter named for assistive tech, with stepped bars and a short visible word hidden from it. */
 function levelHtml(level: number): string {
   const bars = Array.from({ length: LEVEL_BARS }, (_, index) => `<span class="voice-mic-level-bar"${index < litBars(level) ? ' data-on' : ''}></span>`).join('');
-  return `<span class="voice-mic-level" data-voice-mic-level role="meter" aria-label="Microphone input level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(level * 100)}" aria-valuetext="${levelText(level)}">`
+  return `<span class="voice-mic-level" data-voice-mic-level role="meter" aria-label="麦克风输入音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(level * 100)}" aria-valuetext="${levelText(level)}">`
     + `<span class="voice-mic-level-bars" aria-hidden="true">${bars}</span><span class="voice-mic-level-text" data-voice-mic-level-text aria-hidden="true">${levelText(level)}</span></span>`;
 }
 /** Updates a rendered meter in place, so the countdown and the start announcement are left alone. */
@@ -73,18 +73,18 @@ function panelHtml(test: MicTest, now: number, absent: string | null): string {
   if (test.phase === 'recording') {
     const source = absent ? ` from ${SYSTEM_DEFAULT} because ${escape(absent)} is not connected` : '';
     const lead = absent ? `Testing ${SYSTEM_DEFAULT}…` : 'Recording test…';
-    return `<p class="voice-mic-test-status"><span class="voice-sr-only" role="status">Recording a ${MIC_TEST_MS / 1000}-second test${source}. Speak normally.</span>`
-      + `<span aria-hidden="true">${lead} <span data-voice-mic-countdown>${countdownText(test.endsAt, now)}</span>. Speak normally.</span>${levelHtml(test.level)}</p>`;
+    return `<p class="voice-mic-test-status"><span class="voice-sr-only" role="status">正在录制 ${MIC_TEST_MS / 1000} 秒测试音频${source}。请正常说话。</span>`
+      + `<span aria-hidden="true">${lead} <span data-voice-mic-countdown>${countdownText(test.endsAt, now)}</span>。请正常说话。</span>${levelHtml(test.level)}</p>`;
   }
   if (test.phase === 'starting') return `<p class="voice-mic-test-status" role="status">${absent ? `Starting ${SYSTEM_DEFAULT}…` : 'Starting the microphone…'}</p>`;
-  if (test.phase === 'stopping') return '<p class="voice-mic-test-status" role="status">Preparing playback…</p>';
+  if (test.phase === 'stopping') return '<p class="voice-mic-test-status" role="status">正在准备播放…</p>';
   if (test.phase === 'error') return `<p class="voice-error" role="alert">${escape(test.text)}</p>`;
   if (test.phase !== 'ready') return '';
   const seconds = (test.result.durationMs / 1000).toFixed(1);
   const label = test.playing ? 'Stop playback' : 'Play test recording';
-  return `<div class="voice-mic-playback" data-voice-mic-playback role="group" aria-label="Microphone test recording">`
+  return `<div class="voice-mic-playback" data-voice-mic-playback role="group" aria-label="麦克风测试录音">`
     + `<button type="button" class="ds-btn" data-voice-mic-play aria-pressed="${test.playing}">${icon(test.playing ? 'stop' : 'play')}${label}</button>`
-    + `<span class="voice-mic-test-status">${seconds} s recorded. Kept only until you leave Settings.</span></div>`;
+    + `<span class="voice-mic-test-status">已录制 ${seconds} 秒。离开设置后清除。</span></div>`;
 }
 
 /** The Input card: microphone device, a local record-and-play-back test, and the shortcut mode. */
