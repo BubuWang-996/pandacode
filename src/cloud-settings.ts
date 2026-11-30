@@ -33,72 +33,72 @@ type Field = { name: string; label: string; placeholder: string; secret?: boolea
 const KEYED = {
   digitalocean: { name: 'DigitalOcean', key: 'API token', docs: 'cloud.digitalocean.com/account/api/tokens', fields: [] },
   vultr: { name: 'Vultr', key: 'API key', docs: 'my.vultr.com/settings → API', fields: [{ name: 'region', label: '区域', placeholder: 'Optional, e.g. ewr', optional: true }] },
-  hetzner: { name: 'Hetzner', key: 'API token', docs: 'console.hetzner.cloud → Security → API tokens', fields: [{ name: 'location', label: 'Location', placeholder: 'Optional, e.g. fsn1', optional: true }] },
-  runpod: { name: 'RunPod', key: 'API key', docs: 'runpod.io → Settings → API Keys', fields: [{ name: 'gpu', label: 'GPU type', placeholder: 'Optional, e.g. NVIDIA RTX 3090', optional: true }, { name: 'image', label: 'Image', placeholder: 'Optional, an image with SSH built in', optional: true }] },
+  hetzner: { name: 'Hetzner', key: 'API token', docs: 'console.hetzner.cloud → Security → API tokens', fields: [{ name: 'location', label: '位置', placeholder: 'Optional, e.g. fsn1', optional: true }] },
+  runpod: { name: 'RunPod', key: 'API key', docs: 'runpod.io → Settings → API Keys', fields: [{ name: 'gpu', label: 'GPU 类型', placeholder: '选填，例如 NVIDIA RTX 3090', optional: true }, { name: 'image', label: '镜像', placeholder: '选填，指定内置 SSH 的镜像', optional: true }] },
   e2b: { name: 'E2B', key: 'API key', docs: 'e2b.dev/dashboard → API keys', fields: [] },
-  modal: { name: 'Modal', key: 'Token secret', docs: 'modal.com/settings/tokens', fields: [{ name: 'tokenId', label: 'Token ID', placeholder: 'ak-…' }, { name: 'environment', label: 'Environment', placeholder: 'Optional', optional: true }] },
+  modal: { name: 'Modal', key: 'Token 密钥', docs: 'modal.com/settings/tokens', fields: [{ name: 'tokenId', label: 'Token ID', placeholder: 'ak-…' }, { name: 'environment', label: '环境', placeholder: '选填', optional: true }] },
   codesandbox: { name: 'CodeSandbox', key: 'API key', docs: 'codesandbox.io/t/api', fields: [] },
   runloop: { name: 'Runloop', key: 'API key', docs: 'platform.runloop.ai → Settings', fields: [] },
-  blaxel: { name: 'Blaxel', key: 'API key', docs: 'app.blaxel.ai → Workspace settings → API keys', fields: [{ name: 'workspace', label: 'Workspace', placeholder: 'Workspace name' }] },
+  blaxel: { name: 'Blaxel', key: 'API key', docs: 'app.blaxel.ai → Workspace settings → API keys', fields: [{ name: 'workspace', label: 'Workspace', placeholder: '工作区名称' }] },
   tensorlake: { name: 'Tensorlake', key: 'API key', docs: 'cloud.tensorlake.ai → API keys', fields: [] },
   freestyle: { name: 'Freestyle', key: 'API key', docs: 'admin.freestyle.sh → API keys', fields: [] },
-  boat: { name: 'boat', key: 'API key', docs: 'your boat dashboard', fields: [{ name: 'apiUrl', label: 'API URL', placeholder: 'Optional', optional: true }] },
+  boat: { name: 'boat', key: 'API key', docs: 'your boat dashboard', fields: [{ name: 'apiUrl', label: 'API URL', placeholder: '选填', optional: true }] },
   instabox: { name: 'InstaBox', key: 'API key', docs: 'instabox.sh → API keys', fields: [] },
 } satisfies Record<string, { name: string; key: string; docs: string; fields: Field[] }>;
 type KeyedProvider = keyof typeof KEYED;
 const PROVIDERS: Record<CloudConnection['provider'], { name: string; summary: string; key?: Field; fields: Field[]; note: string; connect: string }> = {
   daytona: {
-    name: 'Daytona', summary: 'Linux desktops agents can see and control.',
+    name: 'Daytona', summary: 'Agent 可查看和控制的 Linux 桌面。',
     key: { name: 'key', label: 'API 密钥', placeholder: 'dtn_…', secret: true },
-    fields: [{ name: 'organization', label: 'Organization ID', placeholder: 'Optional', optional: true }, { name: 'apiUrl', label: 'API URL', placeholder: 'https://app.daytona.io/api', optional: true }],
+    fields: [{ name: 'organization', label: '组织 ID', placeholder: '选填', optional: true }, { name: 'apiUrl', label: 'API URL', placeholder: 'https://app.daytona.io/api', optional: true }],
     note: 'Create a key at app.daytona.io → Keys. Sandboxes stop after 15 idle minutes.', connect: 'Connect',
   },
   cloudflare: {
-    name: 'Cloudflare', summary: 'Deploys to Workers and Pages, and container sandboxes.',
+    name: 'Cloudflare', summary: '部署到 Workers 和 Pages，也支持容器沙盒。',
     key: { name: 'key', label: 'API token', placeholder: 'Workers Scripts, Pages and Containers: Edit', secret: true },
-    fields: [{ name: 'account', label: 'Account ID', placeholder: '32 hexadecimal characters' }],
+    fields: [{ name: 'account', label: '账号 ID', placeholder: '32 个十六进制字符' }],
     note: 'Agents deploy with Wrangler using this token. Container sandboxes are a separate one-time setup that deploys a small PandaCode Worker; it needs Docker running and a Workers Paid plan.', connect: 'Connect',
   },
   aws: {
-    name: 'AWS', summary: 'EC2 Linux and Windows desktops, and AgentCore.',
-    fields: [{ name: 'region', label: '区域', placeholder: 'us-east-1' }, { name: 'profile', label: 'CLI profile', placeholder: 'Optional', optional: true }],
+    name: 'AWS', summary: '支持 EC2 Linux、Windows 桌面和 AgentCore。',
+    fields: [{ name: 'region', label: '区域', placeholder: 'us-east-1' }, { name: 'profile', label: 'CLI 配置', placeholder: '选填', optional: true }],
     note: 'Uses your AWS CLI sign-in (run `aws login` first). Desktops have no open ports; PandaCode reaches them through Systems Manager, which needs the Session Manager plugin for screens.', connect: 'Connect',
   },
   vercel: {
-    name: 'Vercel', summary: 'Deploys by agents, preview and production.',
-    key: { name: 'key', label: 'Access token', placeholder: 'vercel.com/account/tokens', secret: true },
-    fields: [{ name: 'team', label: 'Team slug', placeholder: 'Optional', optional: true }, { name: 'projectId', label: 'Sandbox project ID', placeholder: 'Optional; for cloud agents', optional: true, sparse: true }, { name: 'teamId', label: 'Sandbox team ID', placeholder: 'Optional; for cloud agents', optional: true, sparse: true }],
+    name: 'Vercel', summary: 'Agent 可部署到预览和生产环境。',
+    key: { name: 'key', label: '访问 Token', placeholder: 'vercel.com/account/tokens', secret: true },
+    fields: [{ name: 'team', label: '团队标识', placeholder: '选填', optional: true }, { name: 'projectId', label: '沙盒项目 ID', placeholder: '选填，用于云端 Agent', optional: true, sparse: true }, { name: 'teamId', label: '沙盒团队 ID', placeholder: '选填，用于云端 Agent', optional: true, sparse: true }],
     note: 'Agents run the Vercel CLI with this token; it never enters their prompts. Cloud agents on Vercel Sandbox also need the project ID, and the team ID for a team project.', connect: 'Connect',
   },
   railway: {
-    name: 'Railway', summary: 'Deploys by agents: servers, containers and databases.',
+    name: 'Railway', summary: 'Agent 可部署服务器、容器和数据库。',
     key: { name: 'key', label: 'API token', placeholder: 'railway.com/account/tokens', secret: true },
-    fields: [{ name: 'workspace', label: 'Workspace ID', placeholder: 'Optional; needed for a workspace token', optional: true }],
+    fields: [{ name: 'workspace', label: '工作区 ID', placeholder: '选填，使用工作区 Token 时必填', optional: true }],
     note: 'Use an account token, or a workspace token with its workspace ID. Agents run the Railway CLI with it (fetched on first use if it is not installed); it never enters their prompts.', connect: 'Connect',
   },
   netlify: {
-    name: 'Netlify', summary: 'Deploys by agents, draft and production.',
-    key: { name: 'key', label: 'Personal access token', placeholder: 'Netlify user settings / Applications', secret: true },
-    fields: [{ name: 'siteId', label: 'Project ID', placeholder: 'Optional; from Project configuration', optional: true }],
+    name: 'Netlify', summary: 'Agent 可部署到草稿和生产环境。',
+    key: { name: 'key', label: '个人访问 Token', placeholder: 'Netlify user settings / Applications', secret: true },
+    fields: [{ name: 'siteId', label: '项目 ID', placeholder: '选填，来自项目配置', optional: true }],
     note: 'Create a personal access token in Netlify user settings. The optional project ID selects an existing project; otherwise the CLI uses this checkout. Tokens never enter agent prompts.', connect: 'Connect',
   },
   gcloud: {
-    name: 'Google Cloud', summary: 'Deploys by agents: Cloud Run and Cloud Storage.',
-    fields: [{ name: 'project', label: 'Project ID', placeholder: 'my-app-123456' }, { name: 'region', label: '区域', placeholder: 'Optional, such as us-central1', optional: true }, { name: 'zone', label: 'Zone', placeholder: 'Optional; for cloud agent VMs, such as us-central1-a', optional: true, sparse: true }],
+    name: 'Google Cloud', summary: 'Agent 可部署到 Cloud Run 和 Cloud Storage。',
+    fields: [{ name: 'project', label: '项目 ID', placeholder: 'my-app-123456' }, { name: 'region', label: '区域', placeholder: '选填，例如 us-central1', optional: true }, { name: 'zone', label: '可用区', placeholder: '选填，用于云端 Agent 虚拟机，例如 us-central1-a', optional: true, sparse: true }],
     note: 'Uses your installed gcloud CLI and its sign-in (run `gcloud auth login` first); PandaCode downloads nothing and stores only the project, region and zone.', connect: 'Connect',
   },
   docker: {
-    name: 'Docker', summary: 'Containers on this machine or any Docker host.',
-    fields: [{ name: 'engine', label: 'Engine', placeholder: 'Optional; docker (default), podman, apple or lxc', optional: true }, { name: 'endpoint', label: 'Docker host', placeholder: 'Optional; empty for this machine, ssh://user@host or tcp://host:2376', optional: true }, { name: 'image', label: 'Image', placeholder: 'Optional, e.g. ubuntu:24.04', optional: true }, { name: 'tlsCa', label: 'TLS CA path', placeholder: 'Optional; for tcp:// Docker hosts', optional: true, sparse: true }, { name: 'tlsCert', label: 'TLS cert path', placeholder: 'Optional; for tcp:// Docker hosts', optional: true, sparse: true }, { name: 'tlsKey', label: 'TLS key path', placeholder: 'Optional; for tcp:// Docker hosts', optional: true, sparse: true }],
+    name: 'Docker', summary: '在本机或 Docker 主机上运行容器。',
+    fields: [{ name: 'engine', label: '引擎', placeholder: '选填，可填 docker（默认）、podman、apple 或 lxc', optional: true }, { name: 'endpoint', label: 'Docker 主机', placeholder: '选填。本机可留空，远程可使用 ssh://user@host 或 tcp://host:2376', optional: true }, { name: 'image', label: '镜像', placeholder: 'Optional, e.g. ubuntu:24.04', optional: true }, { name: 'tlsCa', label: 'TLS CA 路径', placeholder: '选填，适用于 tcp:// Docker 主机', optional: true, sparse: true }, { name: 'tlsCert', label: 'TLS 证书路径', placeholder: '选填，适用于 tcp:// Docker 主机', optional: true, sparse: true }, { name: 'tlsKey', label: 'TLS 密钥路径', placeholder: '选填，适用于 tcp:// Docker 主机', optional: true, sparse: true }],
     note: 'Runs each task in its own container (label or name prefix pandacode) — Docker, Podman, Apple Containers, or the lxc client (LXD/Incus, which uses its own configured remotes; Podman remote hosts take ssh://). For ssh:// and tcp:// hosts, that daemon is root-equivalent — only point at machines you trust. Containers keep their disk until deleted and use this machine’s or the host’s resources; nothing is billed.', connect: 'Connect',
   },
   colab: {
-    name: 'Google Colab', summary: 'Cloud GPU/TPU runtimes for cloud agents, native Python execution, and browser notebooks.',
-    fields: [{ name: 'oauthConfigPath', label: 'OAuth client file', placeholder: 'Optional; path to a client_secret JSON', optional: true }],
+    name: 'Google Colab', summary: '云端 GPU/TPU 运行环境，用于云端 Agent、原生 Python 执行和浏览器笔记本。',
+    fields: [{ name: 'oauthConfigPath', label: 'OAuth 客户端文件', placeholder: '选填，client_secret JSON 文件路径', optional: true }],
     note: 'Sign in with Google opens your browser through the Colab CLI (installed on first use). Google’s sign-in prompt names the Colab CLI, not PandaCode. To use your own OAuth client, give its file here. Use gcloud ADC signs in with `gcloud auth application-default login` instead, which replaces your application-default credentials in ~/.config/gcloud. PandaCode keeps the Google tokens in its secret store.', connect: 'Sign in',
   },
   ...Object.fromEntries(Object.entries(KEYED).map(([id, provider]) => [id, {
-    name: provider.name, summary: 'Cloud machines for agents.',
+    name: provider.name, summary: '用于运行 Agent 的云端主机。',
     key: { name: 'key', label: provider.key, placeholder: provider.docs, secret: true }, fields: provider.fields,
     note: `Create a key at ${provider.docs}. Cloud agents run on machines in your own account.`, connect: 'Connect',
   }])) as Record<KeyedProvider, { name: string; summary: string; key?: Field; fields: Field[]; note: string; connect: string }>,
@@ -109,10 +109,10 @@ type InstaboxImages = { images: { value: string; label: string }[]; selected: st
 type DoCatalog = { regions: { value: string; label: string }[]; sizes: { value: string; label: string; regions: string[] }[]; region: string; size: string };
 const IMAGE_HELP = 'New InstaBox machines start from this image. Snapshots are listed once they are ready; to run agents without the desktop tool agent-browser includes, make a snapshot as docs/cloud-agents.md describes.';
 const CLAUDE_TOKEN_HELP = 'Run `claude setup-token` and paste the long-lived token it prints. Without one, PandaCode copies this computer’s Claude Code login to the machine before each run.';
-const ACCELERATORS: [ColabAccelerator, string][] = [['NONE', 'CPU (Standard)'], ['T4', 'T4 GPU'], ['L4', 'L4 GPU'], ['G4', 'G4 GPU'], ['A100', 'A100 GPU'], ['H100', 'H100 GPU'], ['V5E1', 'v5e-1 TPU'], ['V6E1', 'v6e-1 TPU']];
+const ACCELERATORS: [ColabAccelerator, string][] = [['NONE', 'CPU（标准）'], ['T4', 'T4 GPU'], ['L4', 'L4 GPU'], ['G4', 'G4 GPU'], ['A100', 'A100 GPU'], ['H100', 'H100 GPU'], ['V5E1', 'v5e-1 TPU'], ['V6E1', 'v6e-1 TPU']];
 /** Hardware Colab offers in one memory shape only, so High-RAM does not apply. */
 const SINGLE_SHAPE: ReadonlySet<ColabAccelerator> = new Set(['L4', 'V5E1', 'V6E1']);
-const COLAB_SIGN_IN_STEPS: Record<'installing' | 'waiting' | 'exchanging', string> = { installing: 'Installing the Colab CLI…', waiting: 'Finish signing in with Google in your browser…', exchanging: 'Finishing sign-in…' };
+const COLAB_SIGN_IN_STEPS: Record<'installing' | 'waiting' | 'exchanging', string> = { installing: '正在安装 Colab CLI…', waiting: '请在浏览器中完成 Google 登录…', exchanging: '正在完成登录…' };
 const COLAB_NATIVE_HELP = 'Gives agents pandacode_colab_* and pandacode_vm_* tools: a persistent Jupyter Python kernel on a Colab runtime, shell commands and files. Runtimes use your Colab compute units while they run.';
 const COLAB_MCP_HELP = 'Attaches Google’s official colab-mcp server (run with uvx) to local agent runs, so models can edit and run cells in the Colab notebook open in your browser.';
 const COLAB_CONFIG_LABELS = { highMem: 'High-RAM', nativeTools: 'native Colab tools', colabMcp: 'colab-mcp' } as const;
@@ -129,8 +129,8 @@ const colabConfigBlock = () => `<div class="cloud-colab-config" hidden>
         <div class="cloud-image-row"><label><span>默认硬件</span><select aria-label="Google Colab 默认硬件" data-colab="accelerator">${ACCELERATORS.map(([value, label]) => `<option value="${value}">${escape(label)}</option>`).join('')}</select></label></div>
         ${colabCheck('highMem', 'High-RAM')}
         <p class="cloud-colab-meta" data-colab-shape hidden>此硬件只有一种内存规格，不适用高内存选项。</p>
-        ${colabCheck('nativeTools', 'Let models run code on Colab natively', infoMark(COLAB_NATIVE_HELP, 'About native Colab tools'))}
-        ${colabCheck('colabMcp', 'Colab browser notebook MCP (colab-mcp)', infoMark(COLAB_MCP_HELP, 'About colab-mcp'))}
+        ${colabCheck('nativeTools', '允许模型在 Colab 上原生执行代码', infoMark(COLAB_NATIVE_HELP, '关于原生 Colab 工具'))}
+        ${colabCheck('colabMcp', 'Colab 浏览器笔记本 MCP（colab-mcp）', infoMark(COLAB_MCP_HELP, '关于 colab-mcp'))}
         <p class="cloud-colab-meta" data-colab-uvx hidden>colab-mcp 需要 uvx。请安装 uv 后使用。</p>
         <div class="cloud-colab-cli"><span class="cloud-colab-meta" data-colab-cli-ready hidden>Colab CLI 已就绪</span><button type="button" class="secondary-button" data-cloud="colab-install" hidden>安装 Colab CLI</button></div>
         <p class="cloud-colab-meta" data-colab-ccu hidden></p>
@@ -145,9 +145,9 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     return `<div class="cloud-provider" data-provider="${id}">
       <div class="setting-row"><div><strong>${escape(provider.name)}${id in KEYED ? '' : ` <span class="sr-only">${escape(provider.summary)}</span>`}</strong><small class="cloud-detail ds-success"></small></div><div class="cloud-buttons">${id === 'cloudflare' ? '<button type="button" class="secondary-button" data-cloud="sandboxes" hidden>配置沙盒</button>' : ''}${id === 'colab' ? '<button type="button" class="secondary-button" data-cloud="toggle-form" aria-expanded="false">更多选项</button>' : ''}<button type="button" class="secondary-button" data-cloud="toggle">连接</button></div>${id in KEYED ? '' : infoMark(provider.summary, `About ${provider.name}`)}</div>
       <p class="cloud-progress cloud-row-status" role="status" hidden></p>
-      ${id === 'colab' ? colabSignInRow() : ''}<div class="cloud-inherit" data-inherit-row hidden><label><input type="checkbox" data-cloud-inherit> 包含服务商环境变量</label>${infoMark(INHERIT_HELP, 'About inheriting environment variables')}</div>${id === 'colab' ? colabConfigBlock() : ''}${id === 'instabox' ? `
+      ${id === 'colab' ? colabSignInRow() : ''}<div class="cloud-inherit" data-inherit-row hidden><label><input type="checkbox" data-cloud-inherit> 包含服务商环境变量</label>${infoMark(INHERIT_HELP, '关于继承环境变量')}</div>${id === 'colab' ? colabConfigBlock() : ''}${id === 'instabox' ? `
       <div class="cloud-image" hidden>
-        <div class="cloud-image-row"><label><span>主机镜像</span><select aria-label="InstaBox 主机镜像" disabled></select></label>${infoMark(IMAGE_HELP, 'About machine images')}</div>
+        <div class="cloud-image-row"><label><span>主机镜像</span><select aria-label="InstaBox 主机镜像" disabled></select></label>${infoMark(IMAGE_HELP, '关于主机镜像')}</div>
         <p class="cloud-image-status" role="status" hidden></p>
         <p class="cloud-image-error" role="alert" hidden></p>
         <div class="cloud-actions" hidden><button type="button" class="secondary-button" data-cloud="images">重试</button></div>
@@ -160,7 +160,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
         <p class="cloud-image-error" role="alert" hidden></p>
         <div class="cloud-actions" hidden><button type="button" class="secondary-button" data-cloud="do-retry">重试</button></div>
       </div>` : ''}
-      <form class="cloud-form" hidden novalidate aria-label="${escape(`Connect ${provider.name}`)}">
+      <form class="cloud-form" hidden novalidate aria-label="${escape(`连接 ${provider.name}`)}">
         ${fields.map(field => `<label><span>${escape(field.label)}</span><input name="${field.name}" type="${field.secret ? 'password' : 'text'}" autocomplete="off" spellcheck="false" placeholder="${escape(field.placeholder)}" aria-label="${escape(`${provider.name} ${field.label}`)}" ${field.optional ? '' : 'required'}></label>`).join('')}
         <p class="cloud-note">${escape(provider.note)}</p>
         <p class="cloud-progress" role="status" hidden></p>
@@ -173,7 +173,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
   host.innerHTML = `<div class="settings-group cloud-settings" aria-label="云服务商">${ids.filter(id => !(id in KEYED)).map(providerRow).join('')}</div>
     <details class="settings-fold cloud-more"><summary><h3>更多云主机</h3>${icon('chevron')}</summary><div class="settings-group cloud-settings" aria-label="更多云主机">${ids.filter(id => id in KEYED).map(providerRow).join('')}</div></details>
     <details class="settings-fold"><summary><h3>高级</h3>${icon('chevron')}</summary><div class="settings-group cloud-settings" aria-label="云端沙盒"><div class="cloud-provider cloud-claude">
-      <div class="setting-row"><div><strong>云端 Agent 的 Claude 登录</strong>${infoMark(CLAUDE_TOKEN_HELP, 'About the Claude login')}</div></div>
+      <div class="setting-row"><div><strong>云端 Agent 的 Claude 登录</strong>${infoMark(CLAUDE_TOKEN_HELP, '关于 Claude 登录')}</div></div>
       <form class="cloud-form cloud-claude-form" novalidate aria-label="云端 Agent 的 Claude 登录">
         <label><span>Token</span><input name="token" type="password" autocomplete="off" spellcheck="false" placeholder="来自 claude setup-token" aria-label="云端 Agent 的 Claude Token" required></label>
         <p class="cloud-progress" role="status" hidden></p>
@@ -250,7 +250,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     const select = box.querySelector('select')!, status = box.querySelector<HTMLElement>('.cloud-image-status')!;
     const error = box.querySelector<HTMLElement>('.cloud-image-error')!, retry = box.querySelector<HTMLElement>('.cloud-actions')!;
     box.hidden = !connections.find(c => c.provider === 'instabox')?.connected;
-    select.innerHTML = images ? images.images.map(image => `<option value="${escape(image.value)}">${escape(image.label)}</option>`).join('') : `<option>${imagesLoading ? 'Loading images…' : 'Not available'}</option>`;
+    select.innerHTML = images ? images.images.map(image => `<option value="${escape(image.value)}">${escape(image.label)}</option>`).join('') : `<option>${imagesLoading ? '正在加载镜像…' : '不可用'}</option>`;
     if (images) select.value = images.selected;
     select.disabled = !images || imageSaving;
     error.textContent = imagesError; error.hidden = !imagesError;
@@ -260,7 +260,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
   async function loadImages(): Promise<void> {
     imagesLoading = true; imagesError = ''; renderImages();
     try { images = await options.call<InstaboxImages>('cloud_instabox_images'); }
-    catch (error) { images = null; imagesError = `Could not load machine images: ${failure(error)}`; }
+    catch (error) { images = null; imagesError = `无法加载主机镜像：${failure(error)}`; }
     finally { imagesLoading = false; if (!disposed) renderImages(); }
   }
   function syncImages(): void {
@@ -333,7 +333,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
   async function loadColab(): Promise<void> {
     colabLoading = true;
     try { colab = await options.call<ColabConfig>('cloud_colab_config'); }
-    catch (error) { colab = null; if (!disposed) rowStatus(section('colab'), `Could not load the Colab settings: ${failure(error)}`, true); }
+    catch (error) { colab = null; if (!disposed) rowStatus(section('colab'), `无法加载 Google Colab 设置：${failure(error)}`, true); }
     finally { colabLoading = false; if (!disposed) renderColab(); }
     if (colab && !disposed) void loadColabUsage();
   }
@@ -365,7 +365,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
   async function colabSignIn(authMode: 'oauth2' | 'adc', oauthConfigPath = ''): Promise<void> {
     const root = section('colab');
     colabPending = true; colabEarly = []; colabSignInId = null; colabSigning = null;
-    rowStatus(root, authMode === 'adc' ? 'Signing in with gcloud application-default credentials…' : 'Starting Google sign-in…');
+    rowStatus(root, authMode === 'adc' ? '正在用 gcloud 的应用默认凭据登录…' : '正在启动 Google 登录…');
     say(root, 'error', ''); render();
     let started: { id: number };
     try {
@@ -396,15 +396,15 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     }
     // A failure after Cancel was the cancelled run ending; Cancel already said so.
     if (!colabSigning) return;
-    if (update.state === 'failed') { colabSigning = null; colabSignInId = null; rowStatus(root, update.message || 'Google sign-in did not finish. Try again.', true); render(); return; }
-    if (update.state === 'cancelled') { colabSigning = null; colabSignInId = null; rowStatus(root, 'Sign-in cancelled.'); render(); return; }
+    if (update.state === 'failed') { colabSigning = null; colabSignInId = null; rowStatus(root, update.message || 'Google 登录未完成，请重试。', true); render(); return; }
+    if (update.state === 'cancelled') { colabSigning = null; colabSignInId = null; rowStatus(root, '已取消登录。'); render(); return; }
     colabSigning = update;
     rowStatus(root, update.message || COLAB_SIGN_IN_STEPS[update.state]);
     render();
   }
   async function cancelColabSignIn(): Promise<void> {
     const root = section('colab');
-    colabSigning = null; colabSignInId = null; rowStatus(root, 'Sign-in cancelled.'); render();
+    colabSigning = null; colabSignInId = null; rowStatus(root, '已取消登录。'); render();
     try { await options.call('cloud_colab_sign_in_cancel', {}); }
     catch (error) { if (!disposed) rowStatus(root, failure(error), true); }
   }
@@ -436,17 +436,17 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
   }
   async function installColabCli(): Promise<void> {
     if (!colab) return;
-    colabSaving = true; colabStatus('Installing the Colab CLI…'); render();
+    colabSaving = true; colabStatus('正在安装 Colab CLI…'); render();
     try {
       const next = await options.call<ColabConfig>('cloud_colab_install_cli', {});
-      if (!disposed && colabConnected()) { colab = next; colabStatus(next.colabCliInstalled ? 'Colab CLI installed.' : ''); }
-    } catch (error) { if (!disposed && colabConnected()) colabStatus(`Could not install the Colab CLI: ${failure(error)}`, true); }
+      if (!disposed && colabConnected()) { colab = next; colabStatus(next.colabCliInstalled ? 'Colab CLI 已安装。' : ''); }
+    } catch (error) { if (!disposed && colabConnected()) colabStatus(`无法安装 Colab CLI：${failure(error)}`, true); }
     finally { colabSaving = false; if (!disposed) render(); }
   }
   function changeColab(target: HTMLInputElement | HTMLSelectElement): void {
     if (target instanceof HTMLSelectElement) {
       const accelerator = target.value as ColabAccelerator;
-      void saveColab({ accelerator }, `Saved. New Colab runtimes use ${ACCELERATORS.find(([value]) => value === accelerator)?.[1] ?? accelerator}.`);
+      void saveColab({ accelerator }, `已保存。新的 Colab 运行环境将使用 ${ACCELERATORS.find(([value]) => value === accelerator)?.[1] ?? accelerator}。`);
       return;
     }
     const key = target.dataset.colab as keyof typeof COLAB_CONFIG_LABELS, on = (target as HTMLInputElement).checked;
@@ -468,13 +468,13 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     const retry = box.querySelector<HTMLElement>('.cloud-actions')!, custom = box.querySelector<HTMLElement>('[data-do-custom]')!;
     box.hidden = !connections.find(c => c.provider === 'digitalocean')?.connected;
     custom.hidden = !customFor;
-    const label = customFor === 'size' ? 'Machine size' : 'Region';
+    const label = customFor === 'size' ? '主机规格' : 'Region';
     custom.querySelector<HTMLElement>('[data-do-custom-label]')!.textContent = label;
     custom.querySelector<HTMLInputElement>('input')!.setAttribute('aria-label', `自定义 DigitalOcean ${label.toLowerCase()}`);
     error.textContent = catalogError; error.hidden = !catalogError;
     retry.hidden = Boolean(catalog) || catalogLoading || !catalogError;
     if (!catalog) {
-      const loading = catalogLoading ? 'Loading…' : 'Not available';
+      const loading = catalogLoading ? 'Loading…' : '不可用';
       region.innerHTML = `<option value="">${loading}</option>`;
       size.innerHTML = `<option value="">${loading}</option>`;
       status.hidden = true;
@@ -512,7 +512,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     } catch (error) {
       if (run !== catalogRun) return;
       catalog = null;
-      catalogError = `Could not load regions and sizes: ${error instanceof Error ? error.message : String(error)}`;
+      catalogError = `无法加载区域和规格：${error instanceof Error ? error.message : String(error)}`;
     } finally { catalogLoading = false; if (!disposed && run === catalogRun) renderCatalog(); }
   }
   function syncCatalog(): void {
@@ -545,7 +545,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     const region = box.querySelector<HTMLSelectElement>('[data-do="region"]')!, size = box.querySelector<HTMLSelectElement>('[data-do="size"]')!;
     const input = box.querySelector<HTMLInputElement>('[data-do="custom"]')!, status = box.querySelector<HTMLElement>('.cloud-image-status')!;
     const value = input.value.trim(), field = customFor;
-    if (!value) { catalogError = `Enter the ${field === 'size' ? 'machine size' : 'region'} slug.`; renderCatalog(); return; }
+    if (!value) { catalogError = `请输入 ${field === 'size' ? 'machine size' : 'region'} 标识。`; renderCatalog(); return; }
     const saved = { region: field === 'region' ? value : region.value === 'custom' ? catalog.region : region.value, size: field === 'size' ? value : size.value === 'custom' ? catalog.size : size.value };
     optionSaving = true; catalogError = ''; status.hidden = false; status.textContent = '保存中…'; renderCatalog();
     try {
@@ -568,8 +568,8 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     const root = section(id), data = new FormData(form);
     const value = (name: string) => String(data.get(name) ?? '').trim();
     const missing = [...(PROVIDERS[id].key ? [PROVIDERS[id].key!] : []), ...PROVIDERS[id].fields].find(field => !field.optional && !value(field.name));
-    if (missing) { say(root, 'error', `Enter the ${missing.label.toLowerCase()}.`); return; }
-    busy = id; say(root, 'error', ''); say(root, 'progress', id === 'cloudflare' ? 'Preparing the deploy…' : 'Checking…'); render();
+    if (missing) { say(root, 'error', `请输入${missing.label.toLowerCase()}。`); return; }
+    busy = id; say(root, 'error', ''); say(root, 'progress', id === 'cloudflare' ? '正在准备部署…' : 'Checking…'); render();
     try {
       const fields = Object.fromEntries(PROVIDERS[id].fields.filter(field => !field.sparse || value(field.name)).map(field => [field.name, value(field.name)]));
       connections = await options.call<CloudConnection[]>('cloud_connect', { provider: id, key: value('key'), options: fields });
@@ -581,16 +581,16 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
     } finally { busy = ''; if (!disposed) { render(); syncImages(); syncCatalog(); syncColab(); } }
   }
   async function setupSandboxes(root: HTMLElement): Promise<void> {
-    busy = 'cloudflare'; rowStatus(root, 'Preparing the sandbox Worker…'); render();
-    try { connections = await options.call<CloudConnection[]>('cloud_setup_sandboxes'); rowStatus(root, 'Sandboxes are ready.'); }
+    busy = 'cloudflare'; rowStatus(root, '正在准备沙盒 Worker…'); render();
+    try { connections = await options.call<CloudConnection[]>('cloud_setup_sandboxes'); rowStatus(root, '沙盒已就绪。'); }
     catch (error) { rowStatus(root, failure(error), true); }
     finally { busy = ''; if (!disposed) render(); }
   }
   async function saveClaudeToken(form: HTMLFormElement): Promise<void> {
     const root = form.closest<HTMLElement>('.cloud-provider')!, input = form.querySelector<HTMLInputElement>('input')!, token = input.value.trim();
     say(root, 'progress', ''); say(root, 'error', '');
-    if (!token) { say(root, 'error', 'Paste the token from claude setup-token.'); return; }
-    try { await options.call('cloud_agent_set_claude_token', { token }); if (!disposed) { form.reset(); say(root, 'progress', 'Saved. Cloud agents sign in to Claude with this token.'); } }
+    if (!token) { say(root, 'error', '请粘贴 claude setup-token 输出的 Token。'); return; }
+    try { await options.call('cloud_agent_set_claude_token', { token }); if (!disposed) { form.reset(); say(root, 'progress', '已保存。云端 Agent 将使用此 Token 登录 Claude。'); } }
     catch (error) { if (!disposed) say(root, 'error', failure(error)); }
   }
   async function disconnect(id: CloudConnection['provider']): Promise<void> {
@@ -646,7 +646,7 @@ export function mountCloudSettings(host: HTMLElement, options: CloudSettingsHost
       busy = id; render();
       void options.call<CloudConnection[]>('cloud_set_inherit_environment', { provider: id, inherit }).then(next => {
         connections = next;
-        say(root, 'progress', inherit ? 'Saved. Cloud agents on this provider include the saved environment variables.' : 'Saved. Nothing from the provider environment is sent to this cloud.');
+        say(root, 'progress', inherit ? '已保存。此服务商上的云端 Agent 将使用已保存的环境变量。' : '已保存。此服务商的环境变量不会发送到该云端服务。');
       }).catch(error => {
         connections = previous; target.checked = !inherit;
         // The connect form's own error line is hidden while connected, so the

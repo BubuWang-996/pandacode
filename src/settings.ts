@@ -247,7 +247,7 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
         row.append(check); readinessCleanup.push(mountProviderReadiness(check));
       }
       row.querySelector('strong')!.textContent = provider.name;
-      row.querySelector('summary')!.setAttribute('aria-label', `${provider.name} 详情，${provider.installed ? 'Installed' : 'Not installed'}`);
+      row.querySelector('summary')!.setAttribute('aria-label', `${provider.name} 详情，${provider.installed ? '已安装' : '未安装'}`);
       row.querySelector('.provider-availability')!.classList.toggle('available', provider.installed);
       // `providers.rs` reports "ACP" only for the standalone server binary; an `agy` CLI that
       // answers no version reports "", so it reads as any other installed agent.
@@ -256,7 +256,7 @@ export function mountSettings(host: HTMLElement, options: SettingsOptions): Sett
       // The last launch's installed harness, before the real list answers: pending, never "Install the agent".
       const listing = provider.installed && !provider.path && Boolean(options.listPending?.());
       const version = row.querySelector('.settings-provider-version')!;
-      const versionText = provider.version || (provider.installed && (listing || options.versionPending?.(provider.id)) ? 'Checking…' : 'Not reported');
+      const versionText = provider.version || (provider.installed && (listing || options.versionPending?.(provider.id)) ? 'Checking…' : '未报告');
       if (version.textContent !== versionText) version.textContent = versionText;
       const location = row.querySelector('code')!, locationText = provider.path || (listing ? 'Checking…' : 'Install the agent, then refresh.');
       if (location.textContent !== locationText) location.textContent = locationText;

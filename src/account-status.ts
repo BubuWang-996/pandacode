@@ -44,11 +44,11 @@ export function accountSignedOut(member: PoolMember | null | undefined, usage: A
 /** The chip: neutral for sign-in and pool states, amber only near a limit; fresh usage decides Near limit. */
 export function accountState(member: PoolMember, usage: AgentUsage | null | undefined): { tone: ChipTone; text: string } {
   if (member.sameAs !== null) return { tone: '', text: 'Same login' };
-  if (accountSignedOut(member, usage)) return { tone: '', text: 'Not signed in' };
+  if (accountSignedOut(member, usage)) return { tone: '', text: '未登录' };
   if (member.excluded) return { tone: '', text: 'Left out' };
   if (member.limitedUntil) return { tone: 'limited', text: `${windowLimitLabel(member.limitedWindow)} · until ${until(member.limitedUntil)}` };
   const windows = freshWindows(usage), near = windows ? windows.some(w => w.usedPercent >= NEAR_PERCENT) : member.nearUntil !== null;
-  return near ? { tone: 'near', text: 'Near limit' } : { tone: 'ready', text: 'Ready' };
+  return near ? { tone: 'near', text: 'Near limit' } : { tone: 'ready', text: '就绪' };
 }
 /** Whether a meter is the window that holds the account (when the CLI did not say which, a nearly full one). */
 function heldBy(member: PoolMember | null | undefined, label: string, percent: number): boolean {
@@ -74,7 +74,7 @@ export function accountEmail(member: PoolMember | undefined, usage: AgentUsage |
 /** A fixed-size, keyboard-readable status, using the shared tooltip rather than a growing pill. */
 export function accountStatusIcon(member: PoolMember, usage: AgentUsage | null | undefined, className: string): string {
   const state = accountState(member, usage);
-  const text = [state.text, (member.active ?? 0) > 0 ? `Running ${member.active}` : ''].filter(Boolean).join(' · ');
+  const text = [state.text, (member.active ?? 0) > 0 ? `${member.active} 个任务正在运行` : ''].filter(Boolean).join(' · ');
   const glyph = member.sameAs !== null ? 'copy' : accountSignedOut(member, usage) ? 'unlock' : member.excluded ? 'pause' : state.tone === 'ready' ? 'check' : 'info';
   const tone = state.tone ? ` data-state-tone="${state.tone}"` : '';
   const glyphMarkup = icon(glyph).replace('<svg ', `<svg${tone} `);

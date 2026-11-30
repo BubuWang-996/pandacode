@@ -4,7 +4,7 @@ import test from 'node:test';
 import ts from 'typescript';
 
 const repository = 'https://github.com/aicodeking/pandacode';
-const description = 'I am sad because people are not starring my repo.. If you like it can you star it, please?';
+const description = '如果 PandaCode 对你有帮助，欢迎在 GitHub 为项目加星。';
 
 function load(hidden = false) {
   const file = new URL('../src/star-panda.ts', import.meta.url);
@@ -32,7 +32,7 @@ test('the companion is one accessible button using the explicit repository actio
   assert.match(html, /class="star-panda"/);
   assert.match(html, /data-action="open-url"/);
   assert.ok(html.includes(`data-url="${repository}"`));
-  assert.ok(html.includes('aria-label="Star PandaCode on GitHub"'));
+  assert.ok(html.includes('aria-label="在 GitHub 为 PandaCode 加星"'));
   for (const attribute of ['data-tip', 'aria-description']) assert.ok(html.includes(`${attribute}="${description}"`));
   assert.match(html, /<svg\b[^>]*viewBox="0 0 22 22"[^>]*aria-hidden="true"/);
   assert.equal((html.match(/<button\b/g) ?? []).length, 1);

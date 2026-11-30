@@ -49,8 +49,8 @@ const REVOKE_TIMEOUT: Duration = Duration::from_secs(5);
 const PATH_MAX: usize = 4096;
 const NO_CLIENT: &str = "Google Colab sign-in needs the Google Colab CLI's OAuth client. Install uv (https://docs.astral.sh/uv/) so PandaCode can install google-colab-cli, or install google-colab-cli yourself, then try again. To sign in with gcloud instead, click Use gcloud ADC under More options.";
 const CONFIG_SCRIPT: &str = "import importlib.resources; print(importlib.resources.files('colab_cli').joinpath('oauth_config.json').read_text())";
-const DONE_PAGE: &str = "<!doctype html><meta charset=utf-8><title>PandaCode</title><body style=\"font:16px -apple-system,system-ui,sans-serif;display:grid;place-items:center;height:90vh;margin:0\"><div style=\"text-align:center\"><h2 style=\"font-weight:600\">Signed in to Google Colab</h2><p>You can close this tab and return to PandaCode.</p></div>";
-const DENIED_PAGE: &str = "<!doctype html><meta charset=utf-8><title>PandaCode</title><body style=\"font:16px -apple-system,system-ui,sans-serif;display:grid;place-items:center;height:90vh;margin:0\"><div style=\"text-align:center\"><h2 style=\"font-weight:600\">Google Colab sign-in was not completed</h2><p>Return to PandaCode to try again.</p></div>";
+const DONE_PAGE: &str = "<!doctype html><html lang=zh-CN><meta charset=utf-8><title>PandaCode</title><body style=\"font:16px -apple-system,system-ui,sans-serif;display:grid;place-items:center;height:90vh;margin:0\"><div style=\"text-align:center\"><h2 style=\"font-weight:600\">已登录 Google Colab</h2><p>可以关闭此标签页并返回 PandaCode。</p></div>";
+const DENIED_PAGE: &str = "<!doctype html><html lang=zh-CN><meta charset=utf-8><title>PandaCode</title><body style=\"font:16px -apple-system,system-ui,sans-serif;display:grid;place-items:center;height:90vh;margin:0\"><div style=\"text-align:center\"><h2 style=\"font-weight:600\">Google Colab 登录未完成</h2><p>请返回 PandaCode 重试。</p></div>";
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

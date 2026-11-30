@@ -100,24 +100,24 @@ function shell(dialog: HTMLDialogElement, title: string, description?: string) {
 }
 
 export function showGoalDialog(dialog: HTMLDialogElement, options: GoalOptions): CommandView {
-  const view = shell(dialog, 'Goal', 'Keep working across turns until the objective is reached, paused, or a limit is reached.');
+  const view = shell(dialog, 'Goal', '跨轮继续工作，直到达成目标、暂停或达到上限。');
   view.host.dataset.taskId = options.taskId;
   const status = node('div', 'goal-overview'); status.setAttribute('role', 'status'); status.textContent = '正在加载目标…';
   const form = node('form', 'goal-form');
   const fields = node('fieldset', 'command-fields');
   const objectiveLabel = node('label', 'command-field'); objectiveLabel.append(node('span', '', 'Objective'));
   const objective = node('textarea'); objective.rows = 3; objective.required = true; objective.maxLength = 16384; objective.placeholder = 'Agent 需要完成什么？'; objective.setAttribute('aria-label', '任务目标'); objective.value = options.initialObjective ?? ''; objectiveLabel.append(objective);
-  const budgetLabel = node('label', 'command-field'); budgetLabel.append(node('span', '', 'Token budget'), node('small', '', 'Optional. Leave blank for no token limit.'));
+  const budgetLabel = node('label', 'command-field'); budgetLabel.append(node('span', '', 'Token 预算'), node('small', '', '选填。留空时不限制 Token。'));
   const budget = node('input'); budget.type = 'number'; budget.min = '1'; budget.step = '1'; budget.max = String(Number.MAX_SAFE_INTEGER); budget.inputMode = 'numeric'; budget.placeholder = '不限'; budget.setAttribute('aria-label', '目标 Token 预算'); budgetLabel.append(budget);
   fields.append(objectiveLabel, budgetLabel); form.append(fields);
   const actions = node('div', 'goal-actions'), save = button('启动目标', 'primary-button'); save.type = 'submit';
-  const pause = button('Pause'), resume = button('Resume'), clear = button('Clear goal', 'command-text-button'); actions.append(clear, pause, resume, save); form.append(actions);
+  const pause = button('Pause'), resume = button('Resume'), clear = button('清除目标', 'command-text-button'); actions.append(clear, pause, resume, save); form.append(actions);
   view.content.append(status, form);
   let current: GoalState | null = null, loaded = false, pending = false, dirty = Boolean(options.initialObjective), revision = 0;
   objective.addEventListener('input', () => { dirty = true; }); budget.addEventListener('input', () => { dirty = true; });
   function update(goal: GoalState | null, fill: boolean): void {
     current = goal; status.dataset.status = goal?.status ?? 'none';
-    status.replaceChildren(node('strong', '', goal ? goalLabels[goal.status] : 'No active goal'));
+    status.replaceChildren(node('strong', '', goal ? goalLabels[goal.status] : '当前没有目标'));
     if (goal) status.append(node('small', '', goalUsage(goal)));
     if (fill && !dirty) { objective.value = goal?.objective ?? options.initialObjective ?? ''; budget.value = goal?.tokenBudget == null ? '' : String(goal.tokenBudget); }
     fields.disabled = pending; save.disabled = !loaded || pending; view.refresh.disabled = pending;
@@ -147,9 +147,9 @@ export function showGoalDialog(dialog: HTMLDialogElement, options: GoalOptions):
     event.preventDefault(); event.stopPropagation();
     if (!form.reportValidity()) return;
     const value = objective.value.trim();
-    if (!value) { objective.focus(); view.fail('Enter an objective for the goal.'); return; }
+    if (!value) { objective.focus(); view.fail('请输入目标内容。'); return; }
     const tokens = budget.value === '' ? null : budget.valueAsNumber;
-    if (tokens !== null && (!Number.isSafeInteger(tokens) || tokens < 1)) { budget.focus(); view.fail('Enter a whole token budget greater than zero.'); return; }
+    if (tokens !== null && (!Number.isSafeInteger(tokens) || tokens < 1)) { budget.focus(); view.fail('Token 预算必须是大于 0 的整数。'); return; }
     void execute({ action: 'set', objective: value, tokenBudget: tokens });
   });
   pause.addEventListener('click', () => { void execute({ action: 'pause' }); }); resume.addEventListener('click', () => { void execute({ action: 'resume' }); }); clear.addEventListener('click', () => { void execute({ action: 'clear' }); });
@@ -225,9 +225,9 @@ export function showCommandCenter(dialog: HTMLDialogElement, options: CommandCen
         const group = node('div', 'command-usage-window'); const header = node('div', 'command-row');
         const valid = typeof window.usedPercent === 'number' && Number.isFinite(window.usedPercent);
         const consumed = valid ? Math.max(0, Math.min(100, window.usedPercent!)) : null;
-        header.append(node('strong', '', window.label), node('span', '', consumed === null ? 'Unavailable' : `${number.format(consumed)}% used`)); group.append(header);
+        header.append(node('strong', '', window.label), node('span', '', consumed === null ? 'Unavailable' : `已使用 ${number.format(consumed)}%`)); group.append(header);
         if (consumed !== null) { const progress = node('progress'); progress.max = 100; progress.value = consumed; progress.setAttribute('aria-label', `${window.label} 用量`); group.append(progress); }
-        if (typeof window.resetsAt === 'number' && Number.isFinite(window.resetsAt)) { const when = new Date(window.resetsAt * 1000); if (Number.isFinite(when.getTime())) group.append(node('small', '', `Resets ${when.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`)); }
+        if (typeof window.resetsAt === 'number' && Number.isFinite(window.resetsAt)) { const when = new Date(window.resetsAt * 1000); if (Number.isFinite(when.getTime())) group.append(node('small', '', `${when.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} 重置`)); }
         view.content.append(group);
       }
       for (const stat of panel.stats ?? []) { const item = node('div', 'command-row'); item.append(node('span', '', stat.label), node('strong', '', stat.value)); view.content.append(item); }
@@ -235,9 +235,9 @@ export function showCommandCenter(dialog: HTMLDialogElement, options: CommandCen
         const activity = usageHeatmap(panel.daily); view.content.append(activity);
         if (options.initialSection === 'daily') requestAnimationFrame(() => { activity.scrollIntoView({ block: 'nearest' }); activity.querySelector<HTMLElement>('.heatmap')?.focus({ preventScroll: true }); });
       }
-      if (!panel.windows.length && !panel.stats?.length) view.content.append(node('p', 'command-empty', 'No usage information is available.'));
+      if (!panel.windows.length && !panel.stats?.length) view.content.append(node('p', 'command-empty', '暂无用量信息。'));
     } else if (panel.kind === 'jobs') {
-      if (!panel.jobs.length) view.content.append(node('p', 'command-empty', 'No background jobs are running.'));
+      if (!panel.jobs.length) view.content.append(node('p', 'command-empty', '没有正在运行的后台命令。'));
       for (const job of panel.jobs) {
         const item = node('div', 'command-row command-job'); item.dataset.itemId = job.id;
         item.append(row({ id: job.id, title: job.title, description: job.detail }), node('span', 'command-status', job.status));
@@ -248,7 +248,7 @@ export function showCommandCenter(dialog: HTMLDialogElement, options: CommandCen
       const availableIds = new Set(panel.items.map(item => item.id)); for (const id of selected) if (!availableIds.has(id)) selected.delete(id);
       const search = node('input', 'command-search'); search.type = 'search'; search.placeholder = panel.kind === 'imports' ? '搜索可导入项' : '搜索对话'; search.setAttribute('aria-label', search.placeholder); search.value = searchText;
       const list = node('div', 'command-choice-list'); list.setAttribute('role', 'group'); list.setAttribute('aria-label', panel.kind === 'imports' ? '可导入项' : '可用对话');
-      const empty = node('p', 'command-empty', panel.items.length ? 'No matches.' : panel.kind === 'imports' ? 'No importable items were found.' : 'No conversations were found.');
+      const empty = node('p', 'command-empty', panel.items.length ? '没有匹配结果。' : panel.kind === 'imports' ? '没有可导入的条目。' : '未找到对话。');
       const label = panel.kind === 'imports' ? '导入所选项' : panel.mode === 'fork' ? '分出新对话' : panel.mode === 'import' ? '导入对话' : '恢复对话';
       const commit = button(label, 'primary-button'); commit.disabled = !selected.size;
       const rows = panel.items.map(item => {
@@ -262,7 +262,7 @@ export function showCommandCenter(dialog: HTMLDialogElement, options: CommandCen
       commit.addEventListener('click', () => { if (!selected.size) return; void execute(panel.kind === 'imports' ? 'import' : panel.mode, panel.kind === 'imports' ? { ids: [...selected] } : { id: [...selected][0] }); });
       view.content.append(search, list, empty, commit);
       if (panel.kind === 'conversations' && panel.cursor) {
-        const more = button('Load more conversations');
+        const more = button('加载更多对话');
         more.addEventListener('click', async () => {
           if (pending) return;
           const ticket = ++revision; pending = true; more.disabled = true; view.refresh.disabled = true; view.error.hidden = true;
@@ -288,12 +288,12 @@ export function showCommandCenter(dialog: HTMLDialogElement, options: CommandCen
         label.append(copy, input); fields.append(label);
         if (!field.disabled) readers.push({ id: field.id, initial: field.value, read: () => input instanceof HTMLInputElement && input.type === 'checkbox' ? input.checked : input.value });
       }
-      const save = button('Save changes', 'primary-button'); save.type = 'submit'; save.disabled = true;
+      const save = button('保存更改', 'primary-button'); save.type = 'submit'; save.disabled = true;
       form.addEventListener('input', () => { save.disabled = !readers.some(reader => reader.read() !== reader.initial); }); form.addEventListener('change', () => { save.disabled = !readers.some(reader => reader.read() !== reader.initial); });
       form.addEventListener('submit', event => { event.preventDefault(); event.stopPropagation(); if (!form.reportValidity()) return; const values = Object.fromEntries(readers.filter(reader => reader.read() !== reader.initial).map(reader => [reader.id, reader.read()])); if (Object.keys(values).length) void execute('set_preferences', { values }); });
-      form.append(fields, save); view.content.append(form); if (!panel.fields.length) view.content.append(node('p', 'command-empty', 'No editable preferences are available.'));
+      form.append(fields, save); view.content.append(form); if (!panel.fields.length) view.content.append(node('p', 'command-empty', '没有可编辑的偏好设置。'));
     } else if (panel.kind === 'hooks' || panel.kind === 'plugins') {
-      if (!panel.items.length) view.content.append(node('p', 'command-empty', panel.kind === 'hooks' ? 'No lifecycle hooks are configured.' : 'No plugins are installed.'));
+      if (!panel.items.length) view.content.append(node('p', 'command-empty', panel.kind === 'hooks' ? '尚未配置生命周期钩子。' : '尚未安装插件。'));
       for (const item of panel.items) { const entry = node('div', 'command-row'); entry.append(row(item), node('span', 'command-status', 'enabled' in item ? item.enabled ? 'Enabled' : 'Disabled' : item.status)); view.content.append(entry); }
     } else if (panel.kind === 'result') {
       view.content.append(node('strong', 'command-result-title', panel.title), node('p', 'command-note', panel.description));

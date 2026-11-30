@@ -63,7 +63,7 @@ export type VoiceRoute =
   | { kind: 'profile'; profile: VoiceProfile }
   | { kind: 'setup'; message: string };
 const SETUP = {
-  off: 'Voice input is off. Turn it on in Settings → Voice.',
+  off: '语音输入已关闭，请在设置 → 语音中开启。',
   model: 'Download a speech model in Settings → Voice to dictate on this device.',
   select: 'Select a downloaded model in Settings → Voice to dictate on this device.',
   profile: 'Choose a speech profile in Settings to dictate.',
@@ -75,7 +75,7 @@ type RouteCatalog = Pick<VoiceLocalCatalog, 'platformSupported' | 'models' | 'un
 function unsupportedSetup(catalog: RouteCatalog | null, hasServices: boolean): string {
   const reason = catalog?.unsupportedReason?.trim();
   const sentence = reason ? ` ${/[.!?]$/.test(reason) ? reason : `${reason}.`}` : '';
-  return `On-device speech models are not supported on this computer.${sentence} ${hasServices ? 'Choose' : 'Add'} a speech service in Settings → Voice.`;
+  return `On-device speech models are not supported on this computer.${sentence} ${hasServices ? 'Choose' : '添加'} a speech service in Settings → Voice.`;
 }
 /** Where dictation would go now, or the Settings → Voice step that is missing. Native resolves the same way.
  * Voice off on a computer that can't run local models, with no saved service, says to add one rather than to turn voice on. */

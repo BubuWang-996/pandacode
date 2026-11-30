@@ -51,18 +51,18 @@ test('search matches every word in the name or description', () => {
 
 test('summary counts skills, what is off in the scope, and search matches', () => {
   const skills = [skill(), skill({ name: 'docx', offInPandaCode: true }), skill({ name: 'xlsx', offInProject: true })];
-  assert.equal(summaryText(skills, '', ''), '3 skills · 1 off in all projects');
-  assert.equal(summaryText(skills, 'p1', 'orbit'), '3 skills · 1 off in all projects · 1 off in orbit');
+  assert.equal(summaryText(skills, '', ''), '3 个技能 · 所有项目：1 个已关闭');
+  assert.equal(summaryText(skills, 'p1', 'orbit'), '3 个技能 · 所有项目：1 个已关闭 · orbit：1 个已关闭');
   // Off in both places counts once, under All projects.
-  assert.equal(summaryText([skill({ offInPandaCode: true, offInProject: true })], 'p1', 'orbit'), '1 skill · 1 off in all projects');
-  assert.equal(summaryText([skill({ offInProject: true })], 'p1', 'orbit'), '1 skill · 1 off in orbit');
-  assert.equal(summaryText(skills, '', '', 1, true), '1 of 3 skills');
-  assert.equal(summaryText([skill()], '', ''), '1 skill');
+  assert.equal(summaryText([skill({ offInPandaCode: true, offInProject: true })], 'p1', 'orbit'), '1 个技能 · 所有项目：1 个已关闭');
+  assert.equal(summaryText([skill({ offInProject: true })], 'p1', 'orbit'), '1 个技能 · orbit：1 个已关闭');
+  assert.equal(summaryText(skills, '', '', 1, true), '显示 1 / 3 个技能');
+  assert.equal(summaryText([skill()], '', ''), '1 个技能');
   // A setting left for a skill no longer installed is neither a skill nor an off one.
   const leftovers = [skill({ name: 'a', offInPandaCode: true, missing: true }), skill({ name: 'b', offInProject: true, missing: true })];
-  assert.equal(summaryText([skill(), ...leftovers], 'p1', 'orbit'), '1 skill');
-  assert.equal(summaryText(leftovers, '', ''), '0 skills');
-  assert.equal(summaryText([skill(), ...leftovers], '', '', 1, true), '1 of 1 skill');
+  assert.equal(summaryText([skill(), ...leftovers], 'p1', 'orbit'), '1 个技能');
+  assert.equal(summaryText(leftovers, '', ''), '0 个技能');
+  assert.equal(summaryText([skill(), ...leftovers], '', '', 1, true), '显示 1 / 1 个技能');
 });
 
 test('summary tells skills that may still load apart from blocked ones, on one line', () => {
@@ -75,16 +75,16 @@ test('summary tells skills that may still load apart from blocked ones, on one l
     skill({ name: 'pptx', offInProject: true, agents: [agent('pi')] }),
     skill({ name: 'csv' }),
   ];
-  assert.equal(summaryText(skills, '', '', skills.length, false, harnesses), '5 skills · 3 off in all projects (1 may still load)');
-  assert.equal(summaryText(skills, 'p1', 'orbit', skills.length, false, harnesses), '5 skills · 3 off in all projects (1 may still load) · 1 off in orbit (1 may still load)');
+  assert.equal(summaryText(skills, '', '', skills.length, false, harnesses), '5 个技能 · 所有项目：3 个已关闭（1 个仍可能加载）');
+  assert.equal(summaryText(skills, 'p1', 'orbit', skills.length, false, harnesses), '5 个技能 · 所有项目：3 个已关闭（1 个仍可能加载） · orbit：1 个已关闭（1 个仍可能加载）');
   // A per-skill override that blocks wins over the harness's asked default.
   const blocked = [skill({ offInPandaCode: true, agents: [agent('pi')], enforcementOverrides: { pi: { enforcement: 'blocked', consoleEnforcement: 'blocked' } } })];
-  assert.equal(summaryText(blocked, '', '', 1, false, harnesses), '1 skill · 1 off in all projects');
+  assert.equal(summaryText(blocked, '', '', 1, false, harnesses), '1 个技能 · 所有项目：1 个已关闭');
   // A console that isn't told counts too, even where tasks block it: off doesn't hold there.
   const consoleOpen = [harness('kimi', { enforcement: 'blocked', consoleEnforcement: 'none' })];
-  assert.equal(summaryText([skill({ offInPandaCode: true, agents: [agent('kimi')] })], '', '', 1, false, consoleOpen), '1 skill · 1 off in all projects (1 may still load)');
+  assert.equal(summaryText([skill({ offInPandaCode: true, agents: [agent('kimi')] })], '', '', 1, false, consoleOpen), '1 个技能 · 所有项目：1 个已关闭（1 个仍可能加载）');
   // Quarantined skills are never asked about.
-  assert.equal(summaryText([skill({ offInPandaCode: true, quarantined: true, agents: [agent('pi')] })], '', '', 1, false, harnesses), '1 skill · 1 off in all projects');
+  assert.equal(summaryText([skill({ offInPandaCode: true, quarantined: true, agents: [agent('pi')] })], '', '', 1, false, harnesses), '1 个技能 · 所有项目：1 个已关闭');
 });
 
 test('notShown is a lower bound on skipped folders and is quiet when absent', () => {
@@ -251,7 +251,7 @@ test('a quarantined skill says why from its flags, else from the add response', 
   assert.deepEqual(flagsOf(skill({ flags: [flag] }), { findings: [{ ...flag, skill: 'pdf', line: 3 }] }), [flag]);
   assert.deepEqual(flagsOf(skill(), { findings: [{ ...flag, skill: 'pdf', quarantined: true }, { ...flag, skill: 'docx' }] }), [flag]);
   assert.deepEqual(flagsOf(skill(), null), []);
-  assert.equal(flagLabel('pipe-to-shell'), 'Download piped into a shell');
+  assert.equal(flagLabel('pipe-to-shell'), '将下载内容直接交给 shell 执行');
   assert.equal(flagLabel('scan-limit'), 'Safety scan incomplete');
   assert.equal(flagLabel('new-rule'), 'Flagged by the safety check');
   assert.equal(flagPlace(flag), 'SKILL.md:12');
@@ -340,7 +340,7 @@ test('the mock lists a leftover setting held only by a project, in All projects 
 });
 
 test('the enforcement note uses plain language', () => {
-  assert.equal(enforcementNote(), 'Switches apply in PandaCode, for the scope picked here. Agents PandaCode runs follow them from the next turn; files stay installed.');
+  assert.equal(enforcementNote(), '开关作用于 PandaCode 中选定的范围。从下一轮开始运行的 Agent 会采用新设置，已安装的文件仍保留。');
 });
 
 test('small text helpers', () => {
@@ -352,7 +352,7 @@ test('small text helpers', () => {
   assert.equal(errorText(new Error('boom')), 'boom');
   assert.equal(errorText('disk full'), 'disk full');
   assert.equal(errorText({ message: 'from IPC' }), 'from IPC');
-  assert.equal(errorText({ code: 42 }), 'Something went wrong. Try again.');
+  assert.equal(errorText({ code: 42 }), '操作出错了，请重试。');
 });
 
 // The browser preview mirrors normalize_source/validate_source in src-tauri/src/skill_manager{,/cli}.rs.
@@ -486,7 +486,7 @@ test('a quarantined copy beside a clean install: its locations load nowhere and 
   assert.equal(hasQuarantine(skill()), false);
   // Pi only holds the quarantined copy: it isn't asked about anything.
   assert.equal(askedWhenOffText(row, roster, ''), '');
-  assert.equal(summaryText([row], '', '', 1, false, roster), '1 skill · 1 off in all projects');
+  assert.equal(summaryText([row], '', '', 1, false, roster), '1 个技能 · 所有项目：1 个已关闭');
   // Add doesn't treat the copy's location as installed.
   const inventory = { projectId: null, harnesses: [{ ...harness('pi'), installable: true, installAs: 'pi' }], skills: [row] };
   assert.equal(installedNames(inventory, '', ['pi']).size, 0);

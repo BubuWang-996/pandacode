@@ -32,7 +32,7 @@ export class JevActivity {
     if (this.report && report.createdAt < this.report.createdAt) return;
     this.report = { id: report.id, createdAt: report.createdAt, status: report.status, verification: report.verification };
     const working = report.status === 'starting' || report.status === 'running';
-    const label = working ? 'Testing app…' : report.verification === 'failed' ? 'Checks failed' : report.verification === 'passed' ? 'Checks passed' : report.status === 'done' ? 'Agent finished' : report.status === 'cancelled' ? 'Test stopped' : 'Test needs attention';
+    const label = working ? 'Testing app…' : report.verification === 'failed' ? '检查失败' : report.verification === 'passed' ? '检查通过' : report.status === 'done' ? 'Agent 已完成' : report.status === 'cancelled' ? 'Test stopped' : 'Test needs attention';
     this.host.querySelector('span')!.textContent = `Jev · ${label}`;
     this.host.dataset.working = String(working); this.host.hidden = false;
   }

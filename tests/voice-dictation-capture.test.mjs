@@ -122,7 +122,7 @@ test('provider rejection retains original-recording Retry after an early error e
   const actions = h.pill.children.at(-1), details = h.pill.children[1].children;
   assert.equal(details[0].textContent, 'Provider unavailable. Try again.');
   assert.equal(actions.children[0].attributes['aria-label'], 'Retry original recording');
-  assert.match(details[1].textContent, /Retry resends to Local/);
+  assert.match(details[1].textContent, /重试会重新发送到 Local/);
   h.config.profiles[0].name = 'Changed';
   h.click('retry'); await settle();
   assert.deepEqual(h.calls.find(([name]) => name === 'voice_retry')[1], { captureId: 'c' });
@@ -198,16 +198,16 @@ test('silence hint requires three seconds of measured zero input and clears when
   const h = await controller(); await h.start();
   h.event({ phase: 'recording', elapsedMs: 1000, level: 0 });
   h.event({ phase: 'recording', elapsedMs: 3999, level: 0 });
-  assert.equal(h.pill.children[1].children[0].textContent, 'Listening');
+  assert.equal(h.pill.children[1].children[0].textContent, '正在录音');
   h.event({ phase: 'recording', elapsedMs: 4000, level: 0 });
-  assert.equal(h.pill.children[1].children[0].textContent, 'No input · Check microphone');
+  assert.equal(h.pill.children[1].children[0].textContent, '未检测到声音 · 请检查麦克风');
   h.event({ phase: 'recording', elapsedMs: 4200, level: 0 });
-  assert.equal(h.announcements.filter(text => text === 'No input').length, 1);
+  assert.equal(h.announcements.filter(text => text === '无声音输入').length, 1);
   h.event({ phase: 'recording', elapsedMs: 4500, level: 0.1 });
-  assert.equal(h.pill.children[1].children[0].textContent, 'Listening');
+  assert.equal(h.pill.children[1].children[0].textContent, '正在录音');
   h.event({ phase: 'recording', elapsedMs: 5000, level: 0 });
   h.event({ phase: 'recording', elapsedMs: 8000, level: 0 });
-  assert.equal(h.announcements.filter(text => text === 'No input').length, 2, 'one warning per low-signal episode');
+  assert.equal(h.announcements.filter(text => text === '无声音输入').length, 2, 'one warning per low-signal episode');
   h.click('cancel');
 });
 
@@ -221,10 +221,10 @@ test('permission wait clock reflects elapsed time and keeps a single timer acros
   const voice = createVoiceDictation({ call: () => pending.promise, subscribe: () => pending.promise, thread: () => 't', settings() {}, isImeKey: () => false, enter() {}, announce: text => announcements.push(text) });
   voice.bind(dom.prompt); dom.click('toggle');
   const pill = voice.pill.element; now = 4000; [...dom.timers.values()][0]();
-  assert.match(pill.children[1].children[1].textContent, /operating system/);
+  assert.match(pill.children[1].children[1].textContent, /系统的麦克风权限/);
   assert.equal(pill.children[2].textContent, '0:04');
   voice.bind(dom.prompt); assert.equal(dom.timers.size, 1);
-  assert.equal(announcements.filter(text => text === 'Check microphone permission').length, 1);
+  assert.equal(announcements.filter(text => text === '请检查麦克风权限').length, 1);
   voice.invalidate(); assert.equal(dom.timers.size, 0);
 });
 
@@ -251,7 +251,7 @@ test('canvas animates between measured levels, keeps raw RMS and stops when tran
   assert.ok(h.draws.at(-1).some(bar => bar[3] > 1));
   assert.equal(h.frames.size, 1);
   assert.equal(meter.value, 0.25);
-  assert.match(meter.attributes['aria-valuetext'], /25 percent RMS/);
+  assert.match(meter.attributes['aria-valuetext'], /麦克风输入音量 25%/);
   h.click('stop');
   assert.equal(h.form.hasAttribute('data-voice-recording'), false);
   assert.equal(h.frames.size, 0);
@@ -268,7 +268,7 @@ test('reduced motion never schedules frames; review announcement does not repeat
   assert.equal(h.frames.size, 0);
   h.click('stop'); h.prompt._value = 'changed'; h.input(); h.result.resolve({ captureId: 'c', text: 'review me' }); await settle();
   assert.equal(h.pill.children[1].children[2].textContent, 'review me');
-  assert.match(h.announcements.at(-1), /Transcript available below/);
+  assert.match(h.announcements.at(-1), /转录文字已显示在下方/);
   const count = h.announcements.length; h.voice.bind(h.prompt); h.voice.bind(h.prompt);
   assert.equal(h.announcements.length, count);
   h.click('cancel');
@@ -281,7 +281,7 @@ test('recording and transcribing retain the same captured destination with acces
   const context = h.pill.children[1].children[1];
   h.event({ phase: 'recording', elapsedMs: 13000, level: 0.2 });
   const recordedClock = h.pill.children[2].textContent;
-  const captured = 'Audio goes to My custom · unparsed profile · whisper-1 · 127.0.0.1:8080';
+  const captured = '音频将发送到 My custom · unparsed profile · whisper-1 · 127.0.0.1:8080';
   assert.equal(context.textContent, captured);
   assert.equal(context.title, captured);
   h.config.profiles[0].name = 'Changed';
@@ -291,7 +291,7 @@ test('recording and transcribing retain the same captured destination with acces
   assert.equal(h.pill.children[2].textContent, '0:13', 'transcribing keeps the recorded duration but drops the limit');
   assert.equal(context.textContent, captured, 'common phases keep identical context geometry and original destination');
   assert.equal(context.title, captured);
-  assert.match(h.pill.attributes['aria-description'], /You can keep typing; Cancel discards this recording/);
+  assert.match(h.pill.attributes['aria-description'], /可以继续输入。选择“取消”将放弃此录音/);
   assert.equal(h.pill.hidden, false);
   h.click('cancel');
 });
@@ -302,14 +302,14 @@ test('long transcription exposes elapsed wait without repeated live announcement
   h.click('stop'); const clock = h.pill.children[2], context = h.pill.children[1].children[1];
   const destination = context.textContent;
   now = 10000; [...h.timers.values()][0]();
-  assert.equal(h.pill.children[1].children[0].textContent, 'Still transcribing · 0:10');
+  assert.equal(h.pill.children[1].children[0].textContent, '正在转录 · 0:10');
   assert.equal(clock.textContent, '0:06');
-  assert.match(clock.attributes['aria-label'], /Recorded 0:06.*Waiting 0:10/);
+  assert.match(clock.attributes['aria-label'], /已录制 0:06.*已等待转录 0:10/);
   assert.equal(clock.attributes['aria-live'], 'off');
   const count = h.announcements.length;
   now = 11000; [...h.timers.values()][0]();
   assert.equal(h.announcements.length, count);
-  assert.match(clock.attributes['aria-label'], /Waiting 0:11/);
+  assert.match(clock.attributes['aria-label'], /已等待转录 0:11/);
   assert.equal(context.textContent, destination);
   h.click('cancel');
 });
@@ -320,10 +320,10 @@ test('quiet guidance keeps destination and recording duration queryable; reduced
   h.event({ phase: 'recording', elapsedMs: 1000, level: 0 });
   h.event({ phase: 'recording', elapsedMs: 4000, level: 0 });
   assert.equal(context.textContent, destination); assert.equal(context.tabIndex, -1);
-  assert.match(h.pill.children[2].attributes['aria-label'], /Recorded 0:04/);
+  assert.match(h.pill.children[2].attributes['aria-label'], /已录制 0:04/);
   h.event({ phase: 'recording', elapsedMs: 4100, level: 0.36 });
   assert.equal(h.pill.children[3].value, 0.36);
-  assert.equal(h.pill.children[3].attributes['aria-valuetext'], '36 percent RMS input');
+  assert.equal(h.pill.children[3].attributes['aria-valuetext'], '麦克风输入音量 36%');
   h.click('cancel');
 });
 
@@ -511,18 +511,18 @@ test('voice input starts without a profile id so the saved destination decides',
 
 test('the local route says audio stays on this device and transcribes on it', async () => {
   const h = await routedController({ destination: 'local' }); await h.start();
-  assert.match(h.pill.children[1].children[1].textContent, /on this device/i);
+  assert.match(h.pill.children[1].children[1].textContent, /此设备/);
   h.click('stop'); assert.equal(h.pill.dataset.phase, 'transcribing');
-  assert.equal(h.pill.children[1].children[0].textContent, 'Transcribing on this device…'); h.click('cancel');
+  assert.equal(h.pill.children[1].children[0].textContent, '正在本机转录…'); h.click('cancel');
 });
 
 for (const [name, options, pattern] of [
-  ['off', { destination: 'off' }, /Voice input is off/],
+  ['off', { destination: 'off' }, /语音输入已关闭/],
   ['a local route without an installed model', { destination: 'local', catalog: { platformSupported: true, models: [{ id: 'm1', name: 'Parakeet', state: 'downloadable', active: false }] } }, /Download a speech model/],
   ['an unsupported computer', { destination: 'local', catalog: { platformSupported: false, models: [] } }, /not supported/],
 ]) test(`voice input shows a setup state for ${name} and never starts native capture`, async () => {
   const h = await routedController(options);
-  assert.equal(h.mic.attributes['aria-label'], 'Set up dictation');
+  assert.equal(h.mic.attributes['aria-label'], '设置语音听写');
   assert.equal(h.mic.attributes['aria-disabled'], undefined, 'the setup mic works (it opens Settings), so it is not aria-disabled');
   assert.match(h.mic.attributes['data-tip'], pattern); assert.equal(h.mic.attributes.title, undefined);
   h.prompt.focus(); assert.equal(h.shortcut('keydown', 0).defaultPrevented, true); await settle();
@@ -531,7 +531,7 @@ for (const [name, options, pattern] of [
 });
 
 test('voice input setup state clears when Settings turns it on', async () => {
-  const h = await routedController({ destination: 'off' }); assert.equal(h.mic.attributes['aria-label'], 'Set up dictation');
+  const h = await routedController({ destination: 'off' }); assert.equal(h.mic.attributes['aria-label'], '设置语音听写');
   h.prefs.destination = 'local'; await h.refresh();
   assert.equal(h.mic.attributes['aria-label'], 'Start dictation'); assert.equal(h.mic.attributes['aria-disabled'], undefined);
 });

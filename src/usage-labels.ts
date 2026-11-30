@@ -6,9 +6,9 @@ import { isWindows } from './platform';
 /** What fixes an error, as the backend names it (`Usage::action`). */
 export type UsageAction = 'refresh' | 'retry' | 'claude' | 'unlock' | 'rateLimited' | 'apiConnection' | 'updateClaude' | 'settings' | 'expired';
 
-const STATUS: Record<AgentUsage['status'], string> = { ready: '', unavailable: 'Unavailable', signedOut: 'Sign-in needed', error: 'Unavailable', unsupported: 'Not exposed' };
+const STATUS: Record<AgentUsage['status'], string> = { ready: '', unavailable: '不可用', signedOut: '需要登录', error: '不可用', unsupported: '服务商未提供' };
 /** Labels for errors whose fix the backend names; a sign-out keeps "Sign-in needed". */
-const ACTION_LABEL: Record<UsageAction, string> = { refresh: 'Needs refresh', retry: 'Temporary problem', claude: 'Sign in via Claude Code', unlock: 'Keychain locked', rateLimited: 'Rate limited', apiConnection: 'Not your subscription', updateClaude: 'Update Claude Code', settings: 'Login expired', expired: 'Login expired' };
+const ACTION_LABEL: Record<UsageAction, string> = { refresh: '需要刷新', retry: '暂时不可用', claude: '通过 Claude Code 登录', unlock: '钥匙串已锁定', rateLimited: '请求频率受限', apiConnection: '不属于当前订阅', updateClaude: '更新 Claude Code', settings: '登录已过期', expired: '登录已过期' };
 /** Words kept capitalized when a label follows "Saved ·". */
 const PROPER = new Set(['Keychain', 'Claude']);
 
@@ -23,13 +23,13 @@ const READY_ATTENTION = new Set<UsageAction>(['refresh']);
 
 /** A card's state label: what fixes an error when the backend says so (e.g. "Needs refresh"), else its status. A fresh reading that still needs attention says so too. A saved snapshot names its cause when known ("Saved · rate limited"). */
 export function statusLabel(result: Pick<AgentUsage, 'status' | 'stale' | 'action'> & { retryAt?: number | null }, now = Date.now()): string {
-  if (result.stale) return result.action ? `Saved · ${savedCause(result.action)}` : 'Saved snapshot';
+  if (result.stale) return result.action ? `Saved · ${savedCause(result.action)}` : '已保存的快照';
   // An expired login whose extra run a Refresh already used: when Claude Code may be asked again.
-  if (result.action === 'expired' && (result.retryAt ?? 0) > now) return `Next try after ${clockLabel(result.retryAt!, now)}`;
+  if (result.action === 'expired' && (result.retryAt ?? 0) > now) return `${clockLabel(result.retryAt!, now)} 后可重试`;
   const label = result.action ? ACTION_LABEL[result.action] : undefined;
   if (label && (result.status === 'error' || result.status === 'unavailable')) return label;
   if (label && result.status === 'ready' && READY_ATTENTION.has(result.action!)) return label;
-  return STATUS[result.status] ?? 'Unavailable';
+  return STATUS[result.status] ?? '不可用';
 }
 
 /** A time of day, with the date when it is not today: "9:05 AM", or "Nov 8, 9:05 AM". */
@@ -72,8 +72,8 @@ const copyButton = (command: string, hint: string) =>
 /** The button for a fix PandaCode can start or hand over: Settings for a switch that is off; the sign-in (`dir`: the setup's own config folder) or update command to copy, with what to do with it; Refresh for a passing problem, an expired login or a Keychain to unlock, and for a rate limit once the server's wait ends (disabled until `retryAt`). A Refresh that can't run Claude Code yet (`retryAt`) still reads again; `data-until` marks when the card's "Next try after" ends. */
 export function fixButton(action: UsageAction | null | undefined, retryAt?: number | null, now = Date.now(), dir?: string): string {
   if (action === 'settings') return '<button type="button" class="secondary-button usage-fix" data-action="settings-page" data-id="providers" data-reveal="claude-cli-refresh">打开设置</button>';
-  if (action === 'claude') return `${copyButton(signInCommand('claude', dir), 'Run {command} in a terminal, or /login in Claude Code, then press Refresh.')}<button type="button" class="secondary-button usage-fix" data-usage-refresh>刷新</button>`;
-  if (action === 'updateClaude') return copyButton('claude update', 'Run {command} in a terminal, then press Refresh.');
+  if (action === 'claude') return `${copyButton(signInCommand('claude', dir), '请在终端运行 {command}，或在 Claude Code 中运行 /login，再点击刷新。')}<button type="button" class="secondary-button usage-fix" data-usage-refresh>刷新</button>`;
+  if (action === 'updateClaude') return copyButton('claude update', '请在终端运行 {command}，再点击刷新。');
   if (action === 'rateLimited') return `<button type="button" class="secondary-button usage-fix" data-usage-refresh${(retryAt ?? 0) > now ? ` data-until="${retryAt}" data-wait disabled` : ''}>刷新</button>`;
   // A Refresh always reads the login and the service again; only its run of Claude Code waits (`data-until`).
   if (action === 'expired' && (retryAt ?? 0) > now) return `<button type="button" class="secondary-button usage-fix" data-usage-refresh data-until="${retryAt}">刷新</button>`;

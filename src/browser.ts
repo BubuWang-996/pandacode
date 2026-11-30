@@ -14,7 +14,7 @@ type Options = { task(): string | undefined; session(): string | undefined; navi
 export const embedsGuest = (platform: string, sample: boolean): boolean => sample || !/Linux/i.test(platform);
 const LINUX_NOTICE = 'Opened in your system browser. Linux cannot show pages inside this pane yet.';
 // The pop-up may be blocked, so this never claims the tab opened.
-const WEB_NOTICE = 'Opening in a new browser tab. If nothing opened, allow pop-ups for this site. The embedded browser is available in the desktop app.';
+const WEB_NOTICE = '正在新标签页中打开。若没有打开，请允许本站弹出窗口。桌面应用支持内嵌浏览器。';
 /** The pane never embeds a page: Linux, or a browser tab (web mode), whose host's child webview is not this screen's. */
 const opensOutside = (): boolean => webMode || !embedsGuest(navigator.platform, preview);
 /** Every `browser_*` command goes through here: a browser tab never drives the host window's embedded webview. */
@@ -26,13 +26,13 @@ const emptyStatus = (): BrowserStatus => ({ url: '', title: '', loading: false, 
 
 export function normalizeUrl(input: string): string {
   const value = input.trim();
-  if (!value || value.length > 8192) throw new Error('Enter a website address or localhost port.');
+  if (!value || value.length > 8192) throw new Error('请输入网址或本地端口。');
   const candidate = /^\d{2,5}$/.test(value) ? `http://localhost:${value}`
     : /^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value
     : /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])(?::\d+)?(?:[/?#]|$)/i.test(value) ? `http://${value}`
     : /^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`;
   const url = new URL(candidate);
-  if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) throw new Error('Use an HTTP or HTTPS address without embedded credentials.');
+  if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) throw new Error('请使用不含凭据的 HTTP 或 HTTPS 地址。');
   return url.href;
 }
 
@@ -46,16 +46,17 @@ export async function mountBrowser(host: HTMLElement, options: Options): Promise
   };
   const tool = (action: string, label: string, symbol: string) => `<button type="button" class="browser-tool" data-browser-action="${action}" aria-label="${label}" title="${label}">${icon(symbol)}</button>`;
   host.innerHTML = `<div class="browser-toolbar">
-    ${tool('back', 'Go back', 'back')}${tool('forward', 'Go forward', 'forward')}${tool('reload', 'Reload page', 'refresh')}
+    ${tool('back', '后退', 'back')}${tool('forward', '前进', 'forward')}${tool('reload', '重新加载', 'refresh')}
     <form class="browser-address"><span>${icon('globe')}</span><input aria-label="浏览器地址" placeholder="输入网址或本地端口" autocomplete="off" spellcheck="false" inputmode="url"><button type="submit" aria-label="打开网址">${icon('arrow')}</button></form>
-    ${tool('pick', 'Attach an element', 'select')}${tool('capture', 'Attach screenshot', 'camera')}${options.test ? tool('test', 'Test with Jev', 'spark') : ''}${tool('close', 'Close browser', 'close')}
+    ${tool('pick', '添加页面元素', 'select')}${tool('capture', '添加截图', 'camera')}${options.test ? tool('test', '用 Jev 测试', 'spark') : ''}${tool('close', '关闭浏览器', 'close')}
   </div><div class="browser-location"><button type="button" data-browser-action="home">${icon('server')}本地服务</button><span class="browser-page-title"></span><button type="button" class="browser-watch-jev" data-browser-action="watch-jev" hidden>${icon('spark')}查看 Jev</button></div>
-  <div class="browser-notice" role="status" hidden></div><div class="browser-viewport"><section class="browser-home"><div class="browser-home-heading"><h2>本地服务</h2>${tool('refresh-ports', 'Refresh local servers', 'refresh')}</div><div class="browser-servers" aria-label="本地服务"></div><p class="browser-home-hint">打开一个本地服务，或在上方输入网址。</p></section><div class="browser-guest-placeholder" hidden></div></div>`;
+  <div class="browser-notice" role="status" hidden></div><div class="browser-viewport"><section class="browser-home"><div class="browser-home-heading"><h2>本地服务</h2>${tool('refresh-ports', '刷新本地服务', 'refresh')}</div><div class="browser-servers" aria-label="本地服务"></div><p class="browser-home-hint">打开一个本地服务，或在上方输入网址。</p></section><div class="browser-guest-placeholder" hidden></div></div>`;
   const query = <T extends HTMLElement = HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
   const address = query<HTMLInputElement>('.browser-address input'), viewport = query('.browser-viewport');
   const notice = query('.browser-notice'), placeholder = query('.browser-guest-placeholder');
   const button = (action: string) => query<HTMLButtonElement>(`[data-browser-action="${action}"]`);
-  function tell(message: string): void { notice.textContent = message; notice.hidden = !message; scheduleBounds(); }
+  let pickingNotice = false;
+  function tell(message: string, picking = false): void { pickingNotice = picking; notice.textContent = message; notice.hidden = !message; scheduleBounds(); }
   function fail(error: unknown): void { if (!disposed) tell(error instanceof Error ? error.message : String(error)); }
   function updateControls(): void {
     if (disposed) return;
@@ -75,8 +76,8 @@ export async function mountBrowser(host: HTMLElement, options: Options): Promise
     button('home').hidden = watching || home;
     host.classList.toggle('browser-loading', !watching && status.loading);
     if (document.activeElement !== address) address.value = home ? '' : status.url;
-    if (status.picking) tell('Click an element to attach it. Press Esc to cancel.');
-    else if (notice.textContent?.startsWith('Click an element')) tell('');
+    if (status.picking) tell('点击要附加的元素。按 Esc 取消。', true);
+    else if (pickingNotice) tell('');
   }
   // The native view is placed in window points; under interface zoom one CSS pixel is `pageZoom()` points.
   function bounds(): BrowserBounds { const rect = viewport.getBoundingClientRect(), zoom = pageZoom(); return { x: rect.x * zoom, y: rect.y * zoom, width: rect.width * zoom, height: rect.height * zoom }; }
@@ -114,7 +115,7 @@ export async function mountBrowser(host: HTMLElement, options: Options): Promise
     }, 16);
   }
   function renderServers(): void {
-    query('.browser-servers').innerHTML = servers.length ? servers.map(server => `<button class="browser-server" type="button" data-server-url="${escape(server.url)}"><span class="browser-server-icon">${icon('terminal')}</span><span><strong>${escape(server.process || 'Local server')}</strong><small>${escape(new URL(server.url).host)}</small></span><span class="browser-server-dot" aria-label="正在监听"></span>${icon('chevron')}</button>`).join('') : '<div class="browser-no-servers">未发现本地服务。<small>在终端启动应用后刷新。</small></div>';
+    query('.browser-servers').innerHTML = servers.length ? servers.map(server => `<button class="browser-server" type="button" data-server-url="${escape(server.url)}"><span class="browser-server-icon">${icon('terminal')}</span><span><strong>${escape(server.process || '本地服务')}</strong><small>${escape(new URL(server.url).host)}</small></span><span class="browser-server-dot" aria-label="正在监听"></span>${icon('chevron')}</button>`).join('') : '<div class="browser-no-servers">未发现本地服务。<small>在终端启动应用后刷新。</small></div>';
   }
   async function refreshServers(): Promise<void> {
     const ticket = ++request;
@@ -148,7 +149,7 @@ export async function mountBrowser(host: HTMLElement, options: Options): Promise
   function attachElement(element: BrowserElement): void {
     if (disposed || !pickTask) return;
     const task = pickTask; pickTask = undefined; status.picking = false; updateControls();
-    try { options.attach(task, { ...element, kind: 'element', id: crypto.randomUUID() }); tell('Element attached to your message.'); }
+    try { options.attach(task, { ...element, kind: 'element', id: crypto.randomUUID() }); tell('已将该元素添加到消息。'); }
     catch (error) { fail(error); }
   }
   const unlisten = await Promise.all([
@@ -181,7 +182,7 @@ export async function mountBrowser(host: HTMLElement, options: Options): Promise
     if (action === 'capture') {
       const target = options.task(); if (!target) return;
       busy = true; tell(''); updateControls();
-      try { const screenshot = await enqueue(() => guest<BrowserScreenshot>('browser_capture')); options.attach(target, { ...screenshot, kind: 'screenshot' }); if (!disposed) tell('Screenshot attached to your message.'); }
+      try { const screenshot = await enqueue(() => guest<BrowserScreenshot>('browser_capture')); options.attach(target, { ...screenshot, kind: 'screenshot' }); if (!disposed) tell('已将截图添加到消息。'); }
       finally { busy = false; updateControls(); }
       return;
     }
@@ -233,13 +234,13 @@ export async function mountBrowser(host: HTMLElement, options: Options): Promise
   updateControls(); void refreshServers(); if (!watching) address.focus();
   return {
     async navigate(url) {
-      if (disposed) throw new Error('Browser is closed.');
+      if (disposed) throw new Error('浏览器已关闭。');
       await navigate(url);
       // Agents must not drive a page they cannot read; tell them where it went.
       if (opensOutside()) throw new Error(webMode ? WEB_NOTICE : LINUX_NOTICE);
       return status;
     },
-    async watchJev(runId) { if (disposed) throw new Error('Browser is closed.'); await live?.watch(runId); },
+    async watchJev(runId) { if (disposed) throw new Error('浏览器已关闭。'); await live?.watch(runId); },
     refresh() { live?.refresh(); if (pickTask && pickTask !== options.task()) { pickTask = undefined; void enqueue(() => guest('browser_pick', { enabled: false })).catch(fail); } updateControls(); scheduleBounds(); },
     async close() {
       disposed = true; ++request; clearTimeout(frame); resize.disconnect(); menus.clear(); overlays.disconnect();

@@ -15,11 +15,11 @@ export type QueuedAttachment = { kind: 'path'; path: string } | ({ kind: 'image'
 
 export type HoldReason = 'restart' | 'failed' | 'stopped' | 'limited' | 'reset';
 export const HOLD_LABEL: Record<HoldReason, string> = {
-  restart: 'Paused after restart',
-  failed: 'Paused after the run failed',
-  stopped: 'Paused after you stopped the run',
-  limited: 'Paused until the usage limit resets',
-  reset: 'The usage limit has reset',
+  restart: '重启后已暂停',
+  failed: '本轮运行失败，队列已暂停',
+  stopped: '运行已停止，队列已暂停',
+  limited: '队列已暂停，等待用量重置',
+  reset: '用量已重置',
 };
 
 export interface QueueView {
@@ -54,15 +54,15 @@ function row(entry: QueuedMessage, index: number, view: QueueView): string {
   const preview = escape(entry.text.slice(0, 60));
   if (view.steering.has(entry.id)) {
     return `<li class="queue-row steering" data-queue-id="${escape(entry.id)}" aria-busy="true"><span class="queue-index" aria-hidden="true">${icon('spark')}</span>
-    <span class="queue-text" title="${escape(entry.text)}">${escape(entry.text.split('\n')[0] || '(attachments only)')}</span><span class="queue-status" role="status">${SPINNER}正在补充指令…</span></li>`;
+    <span class="queue-text" title="${escape(entry.text)}">${escape(entry.text.split('\n')[0] || '（仅附件）')}</span><span class="queue-status" role="status">${SPINNER}正在补充指令…</span></li>`;
   }
   const steer = view.running && view.steerable && !view.busy && !entry.attachments.length ? `<button type="button" class="queue-now" data-action="queue-steer" title="补充指令" aria-label="立即补充指令：${preview}">${icon('spark')}<span>补充指令</span></button>` : '';
-  const sendNow = view.sendable && !view.busy ? `<button type="button" class="queue-now" data-action="queue-send-now" title="${!view.running ? 'Send this now' : view.steerable && !entry.attachments.length ? 'Send into the running turn' : 'Stop the run and send this next'}" aria-label="立即发送：${preview}">${icon('forward')}<span>立即发送</span></button>` : '';
+  const sendNow = view.sendable && !view.busy ? `<button type="button" class="queue-now" data-action="queue-send-now" title="${!view.running ? '立即发送' : view.steerable && !entry.attachments.length ? '补充到当前运行' : '停止当前运行，再发送这条消息'}" aria-label="立即发送：${preview}">${icon('forward')}<span>立即发送</span></button>` : '';
   const failure = view.notSteered?.get(entry.id);
   const badge = failure !== undefined ? `<span class="queue-badge warn" title="${escape(failure)}" tabindex="0">指令未发送</span>` : '';
   const movable = !view.busy && view.entries.length > 1;
   return `<li class="queue-row" data-queue-id="${escape(entry.id)}" draggable="${movable ? 'true' : 'false'}" tabindex="0" aria-label="排队消息 ${index + 1}：${preview}"${movable ? ' aria-description="Drag to reorder, or press Alt with an arrow key." aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"' : ''}><span class="queue-index" aria-hidden="true">${icon('spark')}${movable ? icon('grip', 'queue-grip') : ''}</span>
-    <span class="queue-text" title="${escape(entry.text)}">${escape(entry.text.split('\n')[0] || '(attachments only)')}</span>${attachmentLabel(entry)}${badge}
+    <span class="queue-text" title="${escape(entry.text)}">${escape(entry.text.split('\n')[0] || '（仅附件）')}</span>${attachmentLabel(entry)}${badge}
     <span class="queue-actions">${steer}${sendNow}<button type="button" class="icon-button" data-action="queue-edit" aria-label="编辑排队消息 ${index + 1}" title="编辑消息" ${view.busy ? 'disabled' : ''}>${icon('edit')}</button><button type="button" class="icon-button" data-action="queue-remove" aria-label="移除排队消息 ${index + 1}" title="删除消息" data-held="${view.hold ? '1' : ''}" ${view.busy ? 'disabled' : ''}>${icon('trash')}</button></span></li>`;
 }
 
@@ -71,9 +71,9 @@ export function queuePanel(view: QueueView): string {
   if (!view.entries.length) return '';
   const count = view.entries.length;
   // A limit is resolved from its banner (Continue now or Resume at reset), so the queue offers no Resume then.
-  const resume = view.hold === 'limited' ? '' : `<button type="button" class="queue-resume" data-action="queue-resume" ${view.busy ? 'disabled' : ''}>${view.running ? 'Resume after this run' : 'Resume'}</button>`;
+  const resume = view.hold === 'limited' ? '' : `<button type="button" class="queue-resume" data-action="queue-resume" ${view.busy ? 'disabled' : ''}>${view.running ? '本轮运行结束后恢复' : 'Resume'}</button>`;
   const status = view.hold ? `<span class="queue-hold">${HOLD_LABEL[view.hold]}</span>${resume}`
-    : `<span class="queue-next">${view.running ? (view.agentName ? `Waiting – ${escape(view.agentName)} is working` : 'Sends when the agent finishes') : `${SPINNER}Sending next…`}</span>`;
+    : `<span class="queue-next">${view.running ? (view.agentName ? `等待 ${escape(view.agentName)} 完成本轮运行` : 'Agent 完成本轮运行后发送') : `${SPINNER}正在发送下一条…`}</span>`;
   return `<section class="queue-panel" aria-label="排队消息"><header class="queue-heading"><strong>排队中</strong><span class="queue-count">${count}</span>${status}</header><ol class="queue-list">${view.entries.map((entry, index) => row(entry, index, view)).join('')}</ol></section>`;
 }
 
@@ -105,7 +105,7 @@ async function moveTo(row: HTMLElement, target: number): Promise<void> {
   if (!list) return;
   const ids = idsIn(list), next = moved(ids, id, target);
   if (next.join('\0') === ids.join('\0') || !await reorder(row, next)) return;
-  announce(`Moved queued message to position ${next.indexOf(id) + 1} of ${next.length}.`);
+  announce(`已将排队消息移到第 ${next.indexOf(id) + 1} 位，共 ${next.length} 条。`);
   // The By the way panel redraws on the next frame.
   requestAnimationFrame(() => rowOf(id)?.focus());
 }

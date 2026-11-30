@@ -54,7 +54,7 @@ function closeModelPicker(): void {
 async function chooseModel(): Promise<void> {
   if (!snapshot || busy || modelSaving || pickerLoading) return;
   if (pickerCleanup) { closeModelPicker(); return; }
-  const request = ++pickerRequest; pickerLoading = true; showFeedback('Loading harnesses…'); render();
+  const request = ++pickerRequest; pickerLoading = true; showFeedback('正在加载 Agent CLI…'); render();
   try {
     const {openOverlayModelPicker} = await import('./overlay-model-picker');
     if (request !== pickerRequest || !visible) return;
@@ -116,7 +116,7 @@ function filterDeletedTasks(value: OverlaySnapshot): void {
   value.tasks = value.tasks.filter(task => !deletedSessions.has(task.sessionId));
   value.activeCount = value.tasks.filter(task => ['running', 'waiting', 'coordinating'].includes(task.status)).length;
 }
-const label = (status: string): string => ({running:'Working',coordinating:'Coordinating',waiting:'待处理',interrupted:'已暂停',error:'失败',idle:'Ready',stopped:'Stopped',completed:'Completed'}[status] || status);
+const label = (status: string): string => ({running:'运行中',coordinating:'协调中',waiting:'待处理',interrupted:'已暂停',error:'失败',idle:'就绪',stopped:'已停止',completed:'已完成'}[status] || status);
 function showFeedback(text: string, error = false): void { feedback.hidden = !text; feedback.textContent = text; feedback.classList.toggle('is-error', error); }
 function render(): void {
   if (!snapshot) return;
@@ -133,7 +133,7 @@ function render(): void {
   const modelName = modelNames.get(`${snapshot.context.provider}:${snapshot.context.model}`) || fallbackModel(snapshot.context.provider as ProviderId,snapshot.context.model).name;
   const teamCount = snapshot.teamWorkerCount ?? 0;
   const teamLabel = teamCount > 0 ? `+${teamCount} ${teamCount === 1 ? 'model' : 'models'}` : '';
-  const agentMarkup = `${providerLogo(snapshot.context.provider as ProviderId)}<span class="launcher-model-name">${escape(modelName === 'Default' ? `${name} · Default` : modelName)}</span>${teamLabel ? `<span class="launcher-team-models">${teamLabel}</span>` : ''}${icon('down')}`;
+  const agentMarkup = `${providerLogo(snapshot.context.provider as ProviderId)}<span class="launcher-model-name">${escape(modelName === 'Default' ? `${name} · 默认` : modelName)}</span>${teamLabel ? `<span class="launcher-team-models">${teamLabel}</span>` : ''}${icon('down')}`;
   agentButton.title = `${name} · ${modelName}${teamLabel ? ` ${teamLabel}` : ''}`;
   if (agentMarkup !== lastAgentMarkup) { host.querySelector('.launcher-agent')!.innerHTML = agentMarkup; lastAgentMarkup = agentMarkup; }
   host.querySelector('.launcher-count')!.textContent = snapshot.activeCount ? `${snapshot.activeCount} 项活动` : '';
@@ -145,12 +145,12 @@ function render(): void {
     let row = rows.get(task.id);
     if (!row) { row = document.createElement('button'); row.type = 'button'; row.className = 'launcher-task'; row.dataset.task = task.id; rows.set(task.id,row); }
     row.dataset.kind = task.kind;
-    const detail = [task.kind === 'worker' ? 'Worker' : task.kind === 'subagent' ? 'Subagent' : '', task.projectName, task.parentTitle].filter(Boolean).join(' · ');
+    const detail = [task.kind === 'worker' ? '团队成员' : task.kind === 'subagent' ? '子 Agent' : '', task.projectName, task.parentTitle].filter(Boolean).join(' · ');
     const content = `<span class="launcher-task-logo">${providerLogo(task.provider as ProviderId)}</span><span class="launcher-task-text"><strong>${escape(task.title)}</strong><small title="${escape(detail)}">${escape(detail)}</small></span><span class="launcher-task-status ${escape(task.status)}"><i></i>${escape(label(task.status))}</span>${icon('chevron')}`;
     if (row.dataset.signature !== content) { row.innerHTML = content; row.dataset.signature = content; }
     if (list.children[index] !== row) list.insertBefore(row,list.children[index] || null);
   }
-  if (!tasks.length) list.innerHTML = `<p class="launcher-empty">${snapshot.projects.length ? search.value ? 'No matching active agents.' : 'No agents working right now.' : 'Open a project in PandaCode to get started.'}</p>`;
+  if (!tasks.length) list.innerHTML = `<p class="launcher-empty">${snapshot.projects.length ? search.value ? '没有匹配的运行中 Agent。' : '当前没有 Agent 正在运行。' : '请在 PandaCode 中打开项目以开始。'}</p>`;
 }
 async function refresh(): Promise<void> {
   if (!visible || refreshing) return;

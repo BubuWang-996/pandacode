@@ -9,7 +9,7 @@ export interface AgentLimit { provider: ProviderId; name: string; peak: number |
 export type CostState = { kind: 'pending' } | { kind: 'error'; message: string } | { kind: 'ready'; summary: Summary; tracked: ProviderId[]; pricing: string };
 
 const percent = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
-const TRACKED_LOGS = 'Claude Code, Codex, and Pi';
+const TRACKED_LOGS = 'Claude Code、Codex 和 Pi';
 
 export function tone(value: number): 'exhausted' | 'high' | 'normal' { return value >= 95 ? 'exhausted' : value >= 80 ? 'high' : 'normal'; }
 
@@ -19,14 +19,14 @@ export function renderLimitHero(host: HTMLElement, limits: readonly AgentLimit[]
   const value = average ?? 0;
   const circumference = 2 * Math.PI * 26;
   const caption = average === null
-    ? pending ? 'Checking account limits…' : 'No agent reported a limit.'
-    : `Across ${reporting} ${reporting === 1 ? 'agent' : 'agents'}${pending ? ` · ${pending} still checking` : ''}`;
+    ? pending ? '正在检查账号配额…' : '暂无 Agent 报告配额。'
+    : `涉及 ${reporting} 个 ${reporting === 1 ? 'agent' : 'agents'}${pending ? ` · ${pending} still checking` : ''}`;
   host.dataset.tone = tone(value);
-  host.innerHTML = `<svg class="usage-ring" viewBox="0 0 64 64" role="img" aria-label="${average === null ? 'Average limit use unavailable' : `Average limit use ${percent.format(value)}%`}">
+  host.innerHTML = `<svg class="usage-ring" viewBox="0 0 64 64" role="img" aria-label="${average === null ? '暂无平均配额用量' : `平均已用配额 ${percent.format(value)}%`}">
       <circle cx="32" cy="32" r="26" class="usage-ring-track"/>
       <circle cx="32" cy="32" r="26" class="usage-ring-value" stroke-dasharray="${((Math.min(100, value) / 100) * circumference).toFixed(2)} ${circumference.toFixed(2)}" transform="rotate(-90 32 32)"/>
     </svg>
-    <div class="usage-hero-copy"><span class="usage-hero-label">平均用量 ${infoMark('The average of each agent’s most-used limit window, such as a 5-hour or weekly window. Agents that do not report limits are left out.', 'About average limit use')}</span>
+    <div class="usage-hero-copy"><span class="usage-hero-label">平均用量 ${infoMark('对各 Agent 使用比例最高的配额时段取平均值，例如 5 小时或每周配额。未报告配额的 Agent 不计入。', '关于平均配额用量')}</span>
       <strong class="usage-hero-value">${average === null ? '—' : `${percent.format(value)}%`}</strong><small>${escape(caption)}</small></div>`;
 }
 
@@ -41,11 +41,11 @@ export function renderAgents(host: HTMLElement, limits: readonly AgentLimit[], c
     const tracked = cost.kind === 'ready' && cost.tracked.includes(limit.provider);
     const amount = agent ? formatUsd(agent.cost) : tracked ? '$0.00' : '';
     const detail = agent
-      ? `${formatShare(agent.cost, total)} of cost · ${formatTokens(agent.tokens)} tokens${agent.sessions ? ` · ${agent.sessions} ${agent.sessions === 1 ? 'session' : 'sessions'}` : ''}`
-      : tracked ? 'No usage in this period' : 'Cost not tracked';
+      ? `占费用的 ${formatShare(agent.cost, total)} · ${formatTokens(agent.tokens)} Token${agent.sessions ? ` · ${agent.sessions} ${agent.sessions === 1 ? 'session' : 'sessions'}` : ''}`
+      : tracked ? '此时段暂无用量' : '未记录费用';
     const peak = limit.peak === null ? `<span class="usage-agent-limit" data-state="none">${escape(limit.state)}</span>`
       : `<span class="usage-agent-limit" data-tone="${tone(limit.peak)}"><span class="usage-mini-track"><span style="width:${Math.min(100, limit.peak)}%"></span></span>${percent.format(limit.peak)}%</span>`;
-    return `<button type="button" class="usage-agent-row" data-provider="${limit.provider}" aria-label="${escape(`${limit.name}. ${amount ? `${amount} estimated. ` : ''}${detail}. ${limit.peak === null ? limit.state : `${percent.format(limit.peak)}% of limit used`}. Open details`)}">
+    return `<button type="button" class="usage-agent-row" data-provider="${limit.provider}" aria-label="${escape(`${limit.name}。${amount ? `${amount} estimated. ` : ''}${detail}。${limit.peak === null ? limit.state : `已使用 ${percent.format(limit.peak)}% 的配额`}。打开详情`)}">
       <span class="usage-agent-dot" data-provider="${limit.provider}" aria-hidden="true"></span>${providerLogo(limit.provider)}
       <span class="usage-agent-copy"><strong>${escape(limit.name)}</strong><small>${escape(detail)}</small></span>
       ${peak}<span class="usage-agent-cost">${escape(amount)}</span>${icon('chevron', 'usage-agent-chevron')}</button>`;
@@ -55,8 +55,8 @@ export function renderAgents(host: HTMLElement, limits: readonly AgentLimit[], c
 function totalsGrid(summary: Summary): string {
   const t = summary.totals;
   const cells = [
-    ['Processed tokens', formatTokens(t.tokens)], ['Cached input', formatTokens(t.cacheRead)], ['Uncached input', formatTokens(t.input + t.cacheWrite)],
-    ['Output', formatTokens(t.output)], ['Cache savings', formatUsd(t.savings)],
+    ['已处理 Token', formatTokens(t.tokens)], ['已缓存输入', formatTokens(t.cacheRead)], ['未缓存输入', formatTokens(t.input + t.cacheWrite)],
+    ['输出', formatTokens(t.output)], ['缓存节省量', formatUsd(t.savings)],
   ];
   return `<dl class="usage-totals">${cells.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`;
 }
@@ -70,14 +70,14 @@ function breakdownTable(summary: Summary, by: 'model' | 'day'): string {
       const [y, m, d] = day.date.split('-').map(Number);
       return `<tr><th scope="row"><span>${escape(date.format(new Date(y, m - 1, d)))}</span></th><td>${formatUsd(day.cost)}</td><td>${formatShare(day.cost, total)}</td><td>${formatTokens(day.tokens)}</td></tr>`;
     });
-  return `<table class="usage-breakdown"><thead><tr><th scope="col">${by === 'model' ? 'Model' : 'Day'}</th><th scope="col">费用</th><th scope="col">占比</th><th scope="col">Token</th></tr></thead>
+  return `<table class="usage-breakdown"><thead><tr><th scope="col">${by === 'model' ? '模型' : '日期'}</th><th scope="col">费用</th><th scope="col">占比</th><th scope="col">Token</th></tr></thead>
     <tbody>${rows.join('') || '<tr><td colspan="4" class="usage-breakdown-empty">此时段暂无用量。</td></tr>'}</tbody></table>`;
 }
 
 /** The cost headline for the selected range; the chart, totals, and breakdown follow it. */
 export function renderCostHero(host: HTMLElement, cost: CostState): void {
-  const about = `Estimated from token counts in ${TRACKED_LOGS} logs on this computer, read when this window opens. Only counts are kept and nothing is uploaded. Priced at standard API rates (batch, priority, and fast-mode pricing excluded); subscriptions bill differently.`;
-  const label = `<span class="usage-hero-label">预计 API 费用 ${infoMark(cost.kind === 'ready' ? `${about} ${cost.pricing}` : about, 'About estimated API cost')}</span>`;
+  const about = `打开此窗口时读取本机的 ${TRACKED_LOGS} 日志，并按 Token 用量估算费用。只保留计数，不上传数据。按标准 API 价格估算，未计入批处理、优先或快速模式的价格。订阅套餐按各自方式计费。`;
+  const label = `<span class="usage-hero-label">预计 API 费用 ${infoMark(cost.kind === 'ready' ? `${about} ${cost.pricing}` : about, '关于预计 API 费用')}</span>`;
   if (cost.kind === 'pending') { host.innerHTML = `${label}<strong class="usage-hero-value usage-hero-pending">$—</strong><small role="status">正在读取本地 Agent 日志…</small>`; return; }
   if (cost.kind === 'error') { host.innerHTML = `${label}<strong class="usage-hero-value">—</strong><small role="alert">${escape(cost.message)}</small>`; return; }
   const { summary } = cost;
@@ -91,11 +91,11 @@ export function renderCostDetails(host: HTMLElement, cost: CostState, names: (id
   if (cost.kind !== 'ready') { host.replaceChildren(); return; }
   const { summary } = cost;
   if (!summary.totals.tokens) {
-    host.innerHTML = `<p class="usage-cost-empty">${cost.tracked.length ? 'No usage from tracked agents in this period.' : `No local usage logs were found for ${TRACKED_LOGS}.`}</p>`;
+    host.innerHTML = `<p class="usage-cost-empty">${cost.tracked.length ? '此时段暂无受跟踪 Agent 的用量记录。' : `未找到 ${TRACKED_LOGS} 的本地用量日志。`}</p>`;
     return;
   }
   const chart = document.createElement('section'); chart.className = 'usage-section usage-chart-section';
-  chart.innerHTML = `<h3>${summary.range === 'year' ? 'Weekly cost' : 'Daily cost'}</h3>`;
+  chart.innerHTML = `<h3>${summary.range === 'year' ? '每周费用' : '每日费用'}</h3>`;
   chart.append(costChart({ series: summary.series.map(line => ({ ...line, name: names(line.provider) })), buckets: summary.buckets }));
   const totals = document.createElement('section'); totals.className = 'usage-section';
   totals.innerHTML = `<h3>总计</h3>${totalsGrid(summary)}`;
@@ -112,8 +112,8 @@ export function agentCostStrip(provider: ProviderId, cost: CostState): string {
   const agent = cost.summary.agents.find(entry => entry.provider === provider);
   const models = cost.summary.models.filter(model => model.provider === provider);
   const stats = agent
-    ? [[formatUsd(agent.cost), 'Estimated API cost'], [formatTokens(agent.tokens), 'Tokens'], [formatTokens(agent.cacheRead), 'Cached input'], [String(agent.sessions), agent.sessions === 1 ? 'Session' : 'Sessions']]
-    : [['$0.00', 'Estimated API cost']];
+    ? [[formatUsd(agent.cost), '预计 API 费用'], [formatTokens(agent.tokens), 'Tokens'], [formatTokens(agent.cacheRead), '已缓存输入'], [String(agent.sessions), agent.sessions === 1 ? 'Session' : 'Sessions']]
+    : [['$0.00', '预计 API 费用']];
   return `<section class="usage-section usage-agent-cost-section"><h3>${escape(RANGE_LABEL[cost.summary.range])}</h3>
     <dl class="usage-totals usage-totals-compact">${stats.map(([value, label]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
     ${models.length ? `<ul class="usage-model-list">${models.map(model => `<li><span>${escape(model.model)}</span><span>${model.priced ? formatUsd(model.cost) : 'unpriced'}</span><span>${formatTokens(model.tokens)}</span></li>`).join('')}</ul>` : ''}</section>`;

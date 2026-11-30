@@ -20,6 +20,10 @@ export interface SharedChannelMessage {
   status: 'Queued' | 'In progress' | 'Completed' | 'Failed' | 'Stopped' | null;
   createdAt: number;
 }
+const MESSAGE_STATUS: Record<NonNullable<SharedChannelMessage['status']>, string> = {
+  Queued: '排队中', 'In progress': '进行中', Completed: '已完成', Failed: '失败', Stopped: '已停止',
+};
+
 export interface SharedChannelDetail extends SharedChannelSummary {
   messages: SharedChannelMessage[];
   activeBotIds: string[];
@@ -56,7 +60,7 @@ export function createChannelBody(bots: Bot[]): string {
 }
 
 export function openCreateChannel(options: SharedChannelUiOptions): void {
-  const dialog = options.modal('New channel', createChannelBody(options.bots), 'bot-shared-dialog');
+  const dialog = options.modal('新建频道', createChannelBody(options.bots), 'bot-shared-dialog');
   const form = dialog.querySelector<HTMLFormElement>('.bc-create-form')!;
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -75,12 +79,12 @@ export function openCreateChannel(options: SharedChannelUiOptions): void {
 function messageHtml(message: SharedChannelMessage, bots: Bot[]): string {
   if (message.kind === 'assigned') {
     const bot = bots.find(item => item.id === message.authorBotId);
-    return `<div class="bc-assigned" role="note" data-message-id="${escape(message.id)}"><span>已分配给 ${escape(bot?.name ?? 'bot')}</span>${message.status ? `<small>${escape(message.status)}</small>` : ''}</div>`;
+    return `<div class="bc-assigned" role="note" data-message-id="${escape(message.id)}"><span>已分配给 ${escape(bot?.name ?? 'bot')}</span>${message.status ? `<small>${escape(MESSAGE_STATUS[message.status] ?? message.status)}</small>` : ''}</div>`;
   }
   const bot = message.authorBotId ? bots.find(item => item.id === message.authorBotId) : undefined;
   const name = bot?.name ?? (message.kind === 'user' ? 'You' : 'Bot');
   // Assignment rows and the working row already show progress; a post only flags what needs the user.
-  const marker = message.status === 'Failed' || message.status === 'Stopped' ? `<small class="bc-message-status">${escape(message.status)}</small>` : '';
+  const marker = message.status === 'Failed' || message.status === 'Stopped' ? `<small class="bc-message-status">${escape(MESSAGE_STATUS[message.status] ?? message.status)}</small>` : '';
   return `<article class="bc-message ${message.kind === 'user' ? 'from-user' : 'from-bot'}" data-message-id="${escape(message.id)}" ${bot?.color ? `style="--bot-color:${escape(bot.color)}"` : ''}>
     ${bot ? botAvatarHtml(bot.avatar, bot.name, 'bc-message-avatar', bot.color) : ''}<div class="bc-message-main"><header><strong>${escape(name)}</strong>${marker}</header><div class="bc-message-text markdown" data-message-id="${escape(message.id)}"></div></div></article>`;
 }
@@ -89,7 +93,7 @@ function workingHtml(channel: SharedChannelDetail, bots: Bot[]): string {
   const ids = channel.activeBotIds;
   if (!ids.length) return '';
   const names = ids.map(id => bots.find(bot => bot.id === id)?.name).filter(Boolean) as string[];
-  const label = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are working` : `${names[0] ?? 'A bot'} is working`;
+  const label = names.length > 1 ? `${names.slice(0, -1).join(', ')} 和 ${names.at(-1)} 正在处理` : `${names[0] ?? '一个 Bot'} 正在处理`;
   return `<div class="bc-working bot-working" data-shimmer><span class="bc-working-faces">${faces(ids, bots)}</span><span class="bot-working-label">${escape(WORKING_LABELS[0])}</span><span class="bc-working-status sr-only" role="status">${escape(label)}</span></div>`;
 }
 
@@ -98,9 +102,9 @@ export function sharedChannelThreadHtml(channel: SharedChannelDetail, bots: Bot[
   const empty = channel.messages.length === 0;
   const messages = channel.messages.map(message => messageHtml(message, bots)).join('');
   return `<section class="bc-channel" data-channel-id="${escape(channel.id)}">
-    <header class="bc-header"><span class="bc-title">${channelFaceCluster(channel.memberIds, bots)}<span class="bc-member-names">${escape(members.map(bot => bot.name).join(', ') || 'No members')}</span></span>${channel.archived ? '' : `<button type="button" class="icon-button bc-settings" data-action="shared-channel-settings" aria-label="频道设置">${icon('settings')}</button>`}</header>
+    <header class="bc-header"><span class="bc-title">${channelFaceCluster(channel.memberIds, bots)}<span class="bc-member-names">${escape(members.map(bot => bot.name).join(', ') || '暂无成员')}</span></span>${channel.archived ? '' : `<button type="button" class="icon-button bc-settings" data-action="shared-channel-settings" aria-label="频道设置">${icon('settings')}</button>`}</header>
     ${channel.archived ? '<div class="bc-archived" role="status">频道已删除，仅供预览。</div>' : ''}
-    <div class="bc-history" aria-label="频道消息">${channel.hasMore ? '<button type="button" class="secondary-button bc-earlier" data-shared-action="earlier">显示较早的消息</button>' : ''}${empty ? `<div class="bc-empty">${channelFaceCluster([], bots)}<p>${members.length ? 'No messages yet. @mention a bot or write to the lead.' : 'Add bots in channel settings to start work.'}</p></div>` : messages}${workingHtml(channel, bots)}</div>
+    <div class="bc-history" aria-label="频道消息">${channel.hasMore ? '<button type="button" class="secondary-button bc-earlier" data-shared-action="earlier">显示较早的消息</button>' : ''}${empty ? `<div class="bc-empty">${channelFaceCluster([], bots)}<p>${members.length ? '暂无消息。可用 @ 提及 Bot，或发消息给负责人。' : '请在频道设置中添加 Bot。'}</p></div>` : messages}${workingHtml(channel, bots)}</div>
   </section>`;
 }
 
@@ -111,8 +115,8 @@ export function sharedChannelActionsHtml(channel: SharedChannelDetail, bots: Bot
   const members = channel.memberIds.map(id => bots.find(bot => bot.id === id)).filter((bot): bot is Bot => Boolean(bot));
   const queued = channel.messages.filter(message => message.kind === 'assigned' && message.status === 'Queued').map(message => message.authorBotId ?? '');
   const busy = [...new Set([...channel.activeBotIds, ...queued])].map(id => bots.find(bot => bot.id === id)?.name ?? 'bot');
-  const stop = busy.length ? `<button type="button" class="secondary-button" data-shared-action="stop">${escape(`Stop ${busy.length > 1 ? `${busy.slice(0, -1).join(', ')} and ${busy.at(-1)}` : busy[0]}`)}</button>` : '';
-  const stoppedRow = stopped && members.length ? `<span>${stopped.status === 'Failed' ? 'This message failed.' : 'This message stopped.'}</span><button type="button" class="secondary-button" data-shared-action="continue" data-message="${escape(stopped.id)}">继续</button><button type="button" class="secondary-button" data-shared-action="reassign-toggle" aria-expanded="false">重新分配 ${icon('down')}</button><div class="bc-reassign-menu" hidden>${members.map(bot => `<button type="button" data-shared-action="reassign" data-message="${escape(stopped.id)}" data-bot="${escape(bot.id)}">${botAvatarHtml(bot.avatar, bot.name, 'bc-pick-face', bot.color)}${escape(bot.name)}</button>`).join('')}</div>` : '';
+  const stop = busy.length ? `<button type="button" class="secondary-button" data-shared-action="stop">${escape(`停止 ${busy.length > 1 ? `${busy.slice(0, -1).join(', ')} and ${busy.at(-1)}` : busy[0]}`)}</button>` : '';
+  const stoppedRow = stopped && members.length ? `<span>${stopped.status === 'Failed' ? '此消息处理失败。' : '此消息已停止处理。'}</span><button type="button" class="secondary-button" data-shared-action="continue" data-message="${escape(stopped.id)}">继续</button><button type="button" class="secondary-button" data-shared-action="reassign-toggle" aria-expanded="false">重新分配 ${icon('down')}</button><div class="bc-reassign-menu" hidden>${members.map(bot => `<button type="button" data-shared-action="reassign" data-message="${escape(stopped.id)}" data-bot="${escape(bot.id)}">${botAvatarHtml(bot.avatar, bot.name, 'bc-pick-face', bot.color)}${escape(bot.name)}</button>`).join('')}</div>` : '';
   return stop || stoppedRow ? `<div class="bc-channel-actions" role="group" aria-label="频道活动">${stop}${stoppedRow}</div>` : '';
 }
 
@@ -124,7 +128,7 @@ export function sharedChannelComposerHtml(channel: SharedChannelDetail): string 
 async function editChannel(options: SharedChannelUiOptions, channel: SharedChannelDetail): Promise<void> {
   const selected = new Set(channel.memberIds);
   const fields = options.bots.map(bot => `<label><input type="checkbox" name="member" value="${escape(bot.id)}" ${selected.has(bot.id) ? 'checked' : ''}>${botAvatarHtml(bot.avatar, bot.name, 'bc-pick-face', bot.color)}<span>${escape(bot.name)}</span></label>`).join('');
-  const dialog = options.modal('Channel settings', `<form class="bc-settings-form"><label class="field-label" for="bc-edit-name">名称</label><input id="bc-edit-name" name="name" value="${escape(channel.name)}" maxlength="48" required>
+  const dialog = options.modal('频道设置', `<form class="bc-settings-form"><label class="field-label" for="bc-edit-name">名称</label><input id="bc-edit-name" name="name" value="${escape(channel.name)}" maxlength="48" required>
     <fieldset class="bc-member-list"><legend>成员</legend>${fields || '<p>暂无可用 Bot。</p>'}</fieldset><label class="field-label" for="bc-lead">负责人</label><select id="bc-lead" name="lead">${channel.memberIds.map(id => options.bots.find(bot => bot.id === id)).filter((bot): bot is Bot => Boolean(bot)).map((bot, index) => `<option value="${escape(bot.id)}" ${bot.id === channel.leadBotId || (!channel.leadBotId && index === 0) ? 'selected' : ''}>${escape(bot.name)}</option>`).join('')}</select>
     <div class="dialog-footer"><button type="button" class="secondary-button" data-shared-action="settings-cancel">取消</button><button type="submit" class="primary-button">保存</button></div></form>`, 'bot-shared-dialog');
   const form = dialog.querySelector<HTMLFormElement>('.bc-settings-form')!;

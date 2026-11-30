@@ -169,7 +169,7 @@ export function createThreadFind(host: Host) {
     if (!count || !input) return;
     // Matches not drawn yet are all above the drawn ones.
     const older = olderMatches(), total = ranges.length + older;
-    count.textContent = !input.value ? '' : total ? `${ranges.length ? older + current + 1 : older} of ${total}` : '无结果';
+    count.textContent = !input.value ? '' : total ? `第 ${ranges.length ? older + current + 1 : older} 项，共 ${total} 项` : '无结果';
     bar?.querySelectorAll<HTMLButtonElement>('[data-find-step]').forEach(button => { button.disabled = total < 2; });
     // The query whose count is final (every match above the window counted), for anything waiting on it.
     if (!bar) return;
@@ -245,7 +245,7 @@ export function createThreadFind(host: Host) {
       bar = document.createElement('div');
       bar.className = 'thread-find';
       bar.setAttribute('role', 'search');
-      bar.innerHTML = `${icon('search')}<input type="search" aria-label="Find in thread" placeholder="Find in thread" autocomplete="off" spellcheck="false" maxlength="200"><span class="thread-find-count" aria-live="polite"></span><button type="button" class="icon-button thread-find-previous" data-find-step="-1" aria-label="Previous match" title="Previous match (⇧↩)">${icon('down')}</button><button type="button" class="icon-button" data-find-step="1" aria-label="Next match" title="Next match (↩)">${icon('down')}</button><button type="button" class="icon-button" data-find-close aria-label="Close find" title="Close (Esc)">${icon('close')}</button>`;
+      bar.innerHTML = `${icon('search')}<input type="search" aria-label="在对话中查找" placeholder="在对话中查找" autocomplete="off" spellcheck="false" maxlength="200"><span class="thread-find-count" aria-live="polite"></span><button type="button" class="icon-button thread-find-previous" data-find-step="-1" aria-label="上一个匹配项" title="上一个匹配项（⇧↩）">${icon('down')}</button><button type="button" class="icon-button" data-find-step="1" aria-label="下一个匹配项" title="下一个匹配项（↩）">${icon('down')}</button><button type="button" class="icon-button" data-find-close aria-label="关闭查找" title="关闭（Esc）">${icon('close')}</button>`;
       input = bar.querySelector('input')!; count = bar.querySelector<HTMLElement>('.thread-find-count')!;
       // A keystroke's search waits for typing to pause: each one counts every turn not drawn yet.
       input.addEventListener('input', () => { clearTimeout(typing); typing = window.setTimeout(() => { typing = 0; search(true); }, FIND_TYPING_MS); });

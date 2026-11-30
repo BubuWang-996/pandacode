@@ -174,7 +174,7 @@ export function renderMarkdown(root: MarkdownNode, options: RenderOptions = {}):
       case 'ListItem': {
         if (a.isTask !== 'true') return `<li dir="auto">${kids(node)}</li>\n`;
         const done = a.taskChecked === 'true';
-        return `<li dir="auto" class="md-task${done ? ' md-task-done' : ''}"><span class="md-checkbox" role="img" aria-label="${done ? 'Done' : 'Not done'}"></span>${kids(node)}</li>\n`;
+        return `<li dir="auto" class="md-task${done ? ' md-task-done' : ''}"><span class="md-checkbox" role="img" aria-label="${done ? 'Done' : '未完成'}"></span>${kids(node)}</li>\n`;
       }
       case 'CodeBlock': {
         const language = (a.language ?? '').trim().split(/\s/)[0];

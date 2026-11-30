@@ -27,9 +27,9 @@ export type CouncilHost = {
 
 type Field = keyof CouncilConfig;
 const FIELDS: readonly { key: Field; label: string; options: readonly number[]; name(value: number): string }[] = [
-  { key: 'target', label: 'Target score', options: COUNCIL_TARGETS, name: formatScore },
-  { key: 'maxRounds', label: 'Max rounds', options: COUNCIL_ROUNDS, name: String },
-  { key: 'reviewers', label: 'Reviewers', options: COUNCIL_REVIEWERS, name: value => value ? String(value) : 'Auto' },
+  { key: 'target', label: '目标分数', options: COUNCIL_TARGETS, name: formatScore },
+  { key: 'maxRounds', label: '最多轮数', options: COUNCIL_ROUNDS, name: String },
+  { key: 'reviewers', label: '评审成员', options: COUNCIL_REVIEWERS, name: value => value ? String(value) : '自动' },
 ];
 /** Wide enough that "10.0" keeps clear of its segment's edge. */
 const PANEL_WIDTH = 300;
@@ -37,15 +37,15 @@ const BUTTON = '.composer-council-button';
 /** A balance: reviewers weighing the work. Its own glyph, apart from the sidebar's Agent usage. */
 const COUNCIL_ICON = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M8 20h8M5 7h14M5 7l-3 6.5a3 3 0 0 0 6 0zM19 7l-3 6.5a3 3 0 0 0 6 0z"/></svg>';
 /** The panel's one description, at most two lines: what Council does, then what turning it on means. */
-const ABOUT = 'Reviewers score the work until all reach your target.';
+const ABOUT = '评审成员会给本次工作打分，直到所有评分达标。';
 /** The strip control whose panel is open (`session:field`), so a redraw of the strip keeps its aria-expanded. */
 let expandedOpener = '';
-const NOTE_ON = 'Uses more of your plan.';
-const NOTE_OFF = 'These settings become your defaults.';
-const NOTE_NO_TEAM = 'Starts a team; these become your defaults.';
-const AUTO = 'Auto: the lead picks reviewers for the work';
+const NOTE_ON = '会增加套餐用量。';
+const NOTE_OFF = '此设置将作为默认值。';
+const NOTE_NO_TEAM = '将启动团队，并把此设置作为默认值。';
+const AUTO = '自动：由负责人选择评审成员';
 /** Every refusal reads the same in the panel, the strip and announcements. */
-const notChanged = (reason: string): string => `Council was not changed: ${reason}`;
+const notChanged = (reason: string): string => `未能更改多模型评审：${reason}`;
 
 
 /** The team as the composer shows it: native's snapshot, except that a sent Keep fixing reads as running and fixing at once,
@@ -58,10 +58,10 @@ const settled = (state: string): boolean => state === 'passed' || state === 'acc
 /** The tray button is settings only: on or off, and a cue while asking or once the cycle has settled (not accepted). */
 function face(native: TeamSnapshot | null): { label: string; on: boolean; cue: '' | 'asking' | 'settled' } {
   const team = native && shownTeam(native), progress = team && councilProgress(team);
-  if (!progress) return { label: 'Council: off', on: false, cue: '' };
-  if (councilAsking(progress.status)) return { label: 'Council needs you', on: true, cue: 'asking' };
+  if (!progress) return { label: '多模型评审：关闭', on: false, cue: '' };
+  if (councilAsking(progress.status)) return { label: '多模型评审需要你处理', on: true, cue: 'asking' };
   const ended = (settled(progress.state) && progress.state !== 'accepted') || finishedBelow(progress, team!);
-  return { label: progress.rounds.length ? `Council: ${councilStateText(progress, team!, lowered(team!))}` : `Council: on, target ${formatScore(progress.status.target)}`, on: true, cue: ended ? 'settled' : '' };
+  return { label: progress.rounds.length ? `多模型评审：${councilStateText(progress, team!, lowered(team!))}` : `多模型评审：已开启，目标 ${formatScore(progress.status.target)} 分`, on: true, cue: ended ? 'settled' : '' };
 }
 
 export function createCouncil(host: CouncilHost) {
@@ -86,7 +86,7 @@ export function createCouncil(host: CouncilHost) {
     const before = heard?.sessionId === sessionId && heard.text ? heard : undefined;
     heard = { sessionId, text, scored: new Set(scored.map(seat => seat.id)) };
     if (!before || !progress) return;
-    const news = scored.filter(seat => !before.scored.has(seat.id)).map(seat => `${seat.council.lens.trim() || seat.name} scored ${outOfTen(seatScore(seat)!, progress.status.target)}`);
+    const news = scored.filter(seat => !before.scored.has(seat.id)).map(seat => `${seat.council.lens.trim() || seat.name} 评分 ${outOfTen(seatScore(seat)!, progress.status.target)}`);
     if (text !== before.text) {
       // A new state ends what the strip's last action said (a sent Keep fixing waits for native to leave asking).
       if (!(actions.get(sessionId)?.sent && native!.councilStatus?.state === 'asking')) actions.delete(sessionId);
@@ -105,7 +105,7 @@ export function createCouncil(host: CouncilHost) {
     const { label, on, cue } = face(host.team(sessionId));
     // The composer mounts this markup after it returns.
     faceSoon(sessionId);
-    return `<button type="button" class="composer-council-button" data-action="council" data-session-id="${escape(sessionId)}" aria-haspopup="dialog" aria-expanded="${Boolean(panel) && panelSession === sessionId}" aria-busy="${pending.has(sessionId)}" ${on ? 'data-on' : ''} aria-label="${escape(label)}" data-tip="${escape(label)}"><span class="council-glyph" data-cue="${cue}" aria-hidden="true">${COUNCIL_ICON}</span><span class="sr-only">Council</span></button>`;
+    return `<button type="button" class="composer-council-button" data-action="council" data-session-id="${escape(sessionId)}" aria-haspopup="dialog" aria-expanded="${Boolean(panel) && panelSession === sessionId}" aria-busy="${pending.has(sessionId)}" ${on ? 'data-on' : ''} aria-label="${escape(label)}" data-tip="${escape(label)}"><span class="council-glyph" data-cue="${cue}" aria-hidden="true">${COUNCIL_ICON}</span><span class="sr-only">多模型评审</span></button>`;
   }
   /** The strip's slot inside the prompt box: always there (empty while hidden), so the strip updates in place. */
   function strip(sessionId: string): string {
@@ -125,7 +125,7 @@ export function createCouncil(host: CouncilHost) {
     if (idleLine.hidden === idle) idleLine.hidden = !idle;
     // Raise max rounds: how many this cycle has used, under its title.
     if (panel.dataset.compact === 'maxRounds') {
-      const used = `${roundsUsed(sessionId)} of ${values.maxRounds} rounds used`, usedLine = panel.querySelector<HTMLElement>('#council-maxRounds')!;
+      const used = `已用 ${roundsUsed(sessionId)} 轮，共 ${values.maxRounds} 轮`, usedLine = panel.querySelector<HTMLElement>('#council-maxRounds')!;
       if (usedLine.textContent !== used) usedLine.textContent = used;
     }
     const failure = failures.get(sessionId) ?? '';
@@ -249,19 +249,19 @@ export function createCouncil(host: CouncilHost) {
         if (next && !host.team(sessionId) && !await host.startTeam(sessionId)) {
           // The user moved to another thread while the team started: nothing to report.
           if (document.querySelector<HTMLElement>(BUTTON)?.dataset.sessionId !== sessionId) return;
-          throw new Error('The team could not start. Try again.');
+          throw new Error('无法启动团队，请重试。');
         }
         const was = host.team(sessionId);
         const team = await host.call<TeamSnapshot | null>('architect_set_council', { sessionId, council: next });
         // A lowered target that is still above the lowest score: say so.
         const lowest = was?.councilStatus?.lowest;
-        if (next && was?.config.council && next.target < was.config.council.target && typeof lowest === 'number' && lowest < next.target) host.announce(`Target ${formatScore(next.target)}. Lowest score ${formatScore(lowest)} is still below it.`);
+        if (next && was?.config.council && next.target < was.config.council.target && typeof lowest === 'number' && lowest < next.target) host.announce(`目标 ${formatScore(next.target)} 分。最低评分为 ${formatScore(lowest)} 分，尚未达标。`);
         if (team) host.updated(team);
-        else if (next) throw new Error('This task has no team.');
+        else if (next) throw new Error('此任务没有团队。');
         if (next && remember) saveCouncilDefaults(next);
         // Turning Council on or off is read aloud too (the badge and panel change silently otherwise).
-        if (next && !was?.config.council) host.announce(`Council is on. Target ${formatScore(next.target)}.`);
-        else if (!next && was?.config.council) host.announce('Council is off.');
+        if (next && !was?.config.council) host.announce(`已开启多模型评审，目标 ${formatScore(next.target)} 分。`);
+        else if (!next && was?.config.council) host.announce('已关闭多模型评审。');
       } catch (cause) { reason = cause instanceof Error ? cause.message : String(cause); }
       finally {
         // Only the newest request's outcome is shown; an older one's was overtaken.
@@ -303,13 +303,13 @@ export function createCouncil(host: CouncilHost) {
     if (anchor.closest('.council-strip')) panel.dataset.compact = focusField ?? 'target';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-labelledby', 'council-title');
-    panel.innerHTML = `<div class="council-panel-head"><label id="council-title" for="council-switch">Council</label><input id="council-switch" class="ds-toggle council-switch" type="checkbox" role="switch" tabindex="0" aria-describedby="council-about"></div><p id="council-about">${ABOUT}</p><p class="council-idle" role="status" hidden>No changes to review yet</p>${FIELDS.map(({ key, label, options, name }) => `<div class="council-field" data-field-row="${key}"><span id="council-${key}">${label}${key === 'target' ? '<small class="council-lowest"></small>' : ''}</span><div class="ds-seg" role="group" aria-labelledby="council-${key}" data-field="${key}">${options.map(value => `<button type="button" data-value="${value}" aria-pressed="false"${key === 'reviewers' && !value ? ` aria-label="${AUTO}" data-tip="${AUTO}"` : ''}>${name(value)}</button>`).join('')}</div></div>`).join('')}<p class="council-error" role="alert" hidden></p><div class="council-foot"><label class="council-new"><input type="checkbox" class="council-new-threads" tabindex="0"><span>Start new threads with Council on</span></label></div>`;
+    panel.innerHTML = `<div class="council-panel-head"><label id="council-title" for="council-switch">多模型评审</label><input id="council-switch" class="ds-toggle council-switch" type="checkbox" role="switch" tabindex="0" aria-describedby="council-about"></div><p id="council-about">${ABOUT}</p><p class="council-idle" role="status" hidden>暂无可评审的更改</p>${FIELDS.map(({ key, label, options, name }) => `<div class="council-field" data-field-row="${key}"><span id="council-${key}">${label}${key === 'target' ? '<small class="council-lowest"></small>' : ''}</span><div class="ds-seg" role="group" aria-labelledby="council-${key}" data-field="${key}">${options.map(value => `<button type="button" data-value="${value}" aria-pressed="false"${key === 'reviewers' && !value ? ` aria-label="${AUTO}" data-tip="${AUTO}"` : ''}>${name(value)}</button>`).join('')}</div></div>`).join('')}<p class="council-error" role="alert" hidden></p><div class="council-foot"><label class="council-new"><input type="checkbox" class="council-new-threads" tabindex="0"><span>新对话默认开启多模型评审</span></label></div>`;
     document.body.append(panel);
     // Compact (from the strip): only the row it opened on, titled by what it does (a heading, no longer the switch's label).
     if (panel.dataset.compact) {
       for (const row of panel.querySelectorAll<HTMLElement>('[data-field-row]')) row.hidden = row.dataset.fieldRow !== panel.dataset.compact;
       const title = panel.querySelector<HTMLElement>('#council-title')!;
-      title.removeAttribute('for'); title.textContent = panel.dataset.compact === 'target' ? 'Lower target' : 'Raise max rounds';
+      title.removeAttribute('for'); title.textContent = panel.dataset.compact === 'target' ? '降低目标分数' : '增加最多轮数';
       // Raise max rounds: the title names the row and its line says how many rounds were used (said once each).
       if (panel.dataset.compact === 'maxRounds') {
         const group = panel.querySelector<HTMLElement>('[data-field="maxRounds"]')!;
@@ -409,7 +409,7 @@ export function createCouncil(host: CouncilHost) {
       if (action === 'keep') await host.keepFixing(sessionId);
       else { const team = await host.call<TeamSnapshot | null>('architect_council_accept', { sessionId }); if (team) host.updated(team); }
     } catch (cause) {
-      error = `${action === 'keep' ? 'Keep fixing' : 'Accept and finish'} did not go through: ${cause instanceof Error ? cause.message : String(cause)}`;
+      error = `${action === 'keep' ? '继续修改' : '接受结果并完成'} 失败：${cause instanceof Error ? cause.message : String(cause)}`;
     }
     // A sent follow-up reads as fixing until native's state changes (which clears this entry).
     actions.set(sessionId, { busy: false, error, sent: action === 'keep' && !error }); refresh(sessionId);
@@ -464,8 +464,8 @@ function seatStatus(seat: CouncilSeatWorker, target: number, active: boolean, as
     const mark = passed ? icon('check') : lowest && !accepted ? icon('alert') : '<span class="council-ring" aria-hidden="true"></span>', tone = accepted ? '' : passed ? 'success' : lowest ? 'full' : '';
     return { html, spoken: `${moved ? `first ${formatScore(first!)}, final ` : ''}${formatScore(score)}, ${passed ? 'at target' : 'below target'}`, tone, mark, scored: true, state: passed ? 'passed' : 'below' };
   }
-  const [word, state]: [string, SeatState] = seat.status === 'failed' ? ['Failed', 'failed'] : seat.status === 'stopped' ? ['Stopped', 'stopped'] : seat.status === 'completed' ? ['No score', 'failed']
-    : !active ? ['Paused', 'quiet'] : seat.status === 'waiting' || asking(seat.sessionId) ? ['Needs attention', 'attention'] : seat.status === 'running' ? ['Reviewing', 'reviewing'] : ['Queued', 'quiet'];
+  const [word, state]: [string, SeatState] = seat.status === 'failed' ? ['Failed', 'failed'] : seat.status === 'stopped' ? ['Stopped', 'stopped'] : seat.status === 'completed' ? ['尚未评分', 'failed']
+    : !active ? ['Paused', 'quiet'] : seat.status === 'waiting' || asking(seat.sessionId) ? ['需要处理', 'attention'] : seat.status === 'running' ? ['Reviewing', 'reviewing'] : ['Queued', 'quiet'];
   const marks: Record<SeatState, string> = { passed: '', below: '', failed: icon('close'), stopped: icon('stop'), attention: icon('alert'), reviewing: MARK_PULSE, quiet: icon('clock') };
   return { html: escape(word), spoken: word.toLowerCase(), tone: state === 'reviewing' ? 'team' : state === 'attention' ? 'full' : '', mark: marks[state], scored: false, state };
 }
@@ -503,14 +503,14 @@ function rowsHtml(progress: CouncilProgress, team: TeamSnapshot): string {
 function stateLine(progress: CouncilProgress, team: TeamSnapshot): { text: string; score: string } {
   const round = shownRound(progress, team), lowest = round ? lowestOf(progress, round) : null, target = formatScore(progress.status.target);
   const sofar = round && provisional(progress, round) ? ' <small>so far</small>' : '';
-  return { text: councilStateText(progress, team, lowered(team)), score: lowest === null ? `Target ${target}` : `${formatScore(lowest)} / ${target}${sofar}` };
+  return { text: councilStateText(progress, team, lowered(team)), score: lowest === null ? `目标 ${target} 分` : `${formatScore(lowest)} / ${target}${sofar}` };
 }
 /** The Agents flyout's Council: the state line and the rows, no actions (they live in the composer's strip). */
 export function councilSummaryHtml(native: TeamSnapshot): string {
   const team = shownTeam(native), progress = councilProgress(team);
   if (!progress?.rounds.length) return '';
   const { text, score } = stateLine(progress, team);
-  return `<section class="council-summary" data-session-id="${escape(team.sessionId)}" aria-label="Council"><p class="council-summary-state"><span>${escape(text)}</span><span class="council-strip-score">${score}</span></p><div class="council-rows">${rowsHtml(progress, team)}</div></section>`;
+  return `<section class="council-summary" data-session-id="${escape(team.sessionId)}" aria-label="多模型评审"><p class="council-summary-state"><span>${escape(text)}</span><span class="council-strip-score">${score}</span></p><div class="council-rows">${rowsHtml(progress, team)}</div></section>`;
 }
 /** The composer's strip: shown while Council is on and the cycle has a round or is asking, until a settled strip is
  *  dismissed. One line (glyph, state, lowest / target, disclosure), the reviewers when expanded, and what to do next. */
@@ -527,13 +527,13 @@ function stripHtml(native: TeamSnapshot): string {
   const canLower = COUNCIL_TARGETS.some(target => target < progress.council.target);
   const used = Math.max(progress.status.round, progress.latest?.number ?? 0);
   const canRaise = COUNCIL_ROUNDS.some(rounds => rounds > used);
-  const next = asks ? `<span class="council-strip-actions" role="group" aria-label="Council needs you"><button type="button" class="ds-btn-primary" data-action="council-keep-fixing"${off}>Keep fixing</button>${canLower ? panelButton('target', 'Lower target') : ''}<button type="button" class="ds-btn" data-action="council-accept"${off}>Accept and finish</button></span>`
-    : progress.state === 'limit' && canRaise ? `<span class="council-strip-actions">${panelButton('maxRounds', 'Raise max rounds')}</span>`
-    : finished ? '<span class="council-strip-hint">Send a message to continue, or lower the target.</span>'
-    : halted ? '<span class="council-strip-hint">Send a message to continue.</span>' : '';
-  const close = ended ? '<button type="button" class="icon-button council-strip-dismiss" data-action="council-dismiss" aria-label="Dismiss Council result" data-tip="Dismiss">' + icon('close') + '</button>' : '';
+  const next = asks ? `<span class="council-strip-actions" role="group" aria-label="多模型评审需要你处理"><button type="button" class="ds-btn-primary" data-action="council-keep-fixing"${off}>继续修改</button>${canLower ? panelButton('target', '降低目标分数') : ''}<button type="button" class="ds-btn" data-action="council-accept"${off}>接受结果并完成</button></span>`
+    : progress.state === 'limit' && canRaise ? `<span class="council-strip-actions">${panelButton('maxRounds', '增加最多轮数')}</span>`
+    : finished ? '<span class="council-strip-hint">发送消息继续，或降低目标分数。</span>'
+    : halted ? '<span class="council-strip-hint">发送消息以继续。</span>' : '';
+  const close = ended ? '<button type="button" class="icon-button council-strip-dismiss" data-action="council-dismiss" aria-label="关闭多模型评审结果" data-tip="关闭">' + icon('close') + '</button>' : '';
   const tone = asks || progress.state === 'limit' || finished ? 'full' : progress.state === 'passed' ? 'success' : '';
-  return `<section class="council-strip" data-session-id="${escape(id)}" data-state="${progress.state}" aria-label="Council"><div class="council-strip-head"><button type="button" class="council-strip-toggle" data-action="council-strip-toggle" aria-expanded="${open}" aria-controls="council-rows-${escape(id)}"><span class="council-glyph" aria-hidden="true">${COUNCIL_ICON}</span><span class="council-strip-state"${tone ? ` data-state-tone="${tone}"` : ''}>${escape(text)}</span><span class="council-strip-score">${score}</span>${icon('chevron')}</button>${next || close ? `<span class="council-strip-end">${next}${close}</span>` : ''}</div>${error ? `<p class="council-strip-error" role="alert">${escape(error)}</p>` : ''}<div class="council-rows" id="council-rows-${escape(id)}"${open ? '' : ' hidden'}>${open ? rowsHtml(progress, team) : ''}</div></section>`;
+  return `<section class="council-strip" data-session-id="${escape(id)}" data-state="${progress.state}" aria-label="多模型评审"><div class="council-strip-head"><button type="button" class="council-strip-toggle" data-action="council-strip-toggle" aria-expanded="${open}" aria-controls="council-rows-${escape(id)}"><span class="council-glyph" aria-hidden="true">${COUNCIL_ICON}</span><span class="council-strip-state"${tone ? ` data-state-tone="${tone}"` : ''}>${escape(text)}</span><span class="council-strip-score">${score}</span>${icon('chevron')}</button>${next || close ? `<span class="council-strip-end">${next}${close}</span>` : ''}</div>${error ? `<p class="council-strip-error" role="alert">${escape(error)}</p>` : ''}<div class="council-rows" id="council-rows-${escape(id)}"${open ? '' : ' hidden'}>${open ? rowsHtml(progress, team) : ''}</div></section>`;
 }
 const STRIP_EXIT_MS = 120;
 /** Draws the strip in place (morph keeps focus), with its motion: it enters and leaves with a short fade and a few pixels of

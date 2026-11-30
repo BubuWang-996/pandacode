@@ -5,12 +5,12 @@ import type { CloudConnection } from './cloud-settings';
 
 export type DeployTarget = 'vercel' | 'cloudflare' | 'railway' | 'netlify' | 'aws' | 'gcloud';
 export const TARGETS: { id: DeployTarget; label: string; description: string }[] = [
-  { id: 'vercel', label: 'Deploy to Vercel', description: 'Preview first, then production' },
-  { id: 'cloudflare', label: 'Deploy to Cloudflare', description: 'Workers, static assets or Pages' },
-  { id: 'railway', label: 'Deploy to Railway', description: 'Servers, containers and databases' },
-  { id: 'netlify', label: 'Deploy to Netlify', description: 'Draft first, then production' },
-  { id: 'aws', label: 'Deploy to AWS', description: 'The simplest fitting AWS service' },
-  { id: 'gcloud', label: 'Deploy to Google Cloud', description: 'Cloud Run or Cloud Storage' },
+  { id: 'vercel', label: '部署到 Vercel', description: '先预览，再部署到生产环境' },
+  { id: 'cloudflare', label: '部署到 Cloudflare', description: 'Workers、静态资源或 Pages' },
+  { id: 'railway', label: '部署到 Railway', description: '服务器、容器和数据库' },
+  { id: 'netlify', label: '部署到 Netlify', description: '先部署草稿，再部署到生产环境' },
+  { id: 'aws', label: '部署到 AWS', description: '选择合适且简单的 AWS 服务' },
+  { id: 'gcloud', label: '部署到 Google Cloud', description: 'Cloud Run 或 Cloud Storage' },
 ];
 
 const COMMON = `Work end to end and verify the result yourself. Use the pandacode_cloud_cli tool for the CLI below: it is already signed in to my account, so never ask me for tokens and never print or commit secrets. First read the project to understand how it builds and runs, install dependencies and run the build locally, and fix anything that stops it. If the app needs environment variables, list them and ask me for their values before deploying. When the deploy finishes, open the URL (fetch it, or use the browser) and check the main page and one key route really work; fix and redeploy if not. Finish with the live URL, what you changed in the project, and how to redeploy.`;
@@ -32,6 +32,6 @@ export function deployBrief(target: DeployTarget): string {
 export function deployItems(connections: CloudConnection[]) {
   return TARGETS.map(target => {
     const connected = connections.some(c => c.provider === target.id && c.connected);
-    return { id: target.id, label: target.label, description: connected ? target.description : 'Connect it in Settings → Agents → Cloud sandboxes', icon: 'upload', disabled: !connected };
+    return { id: target.id, label: target.label, description: connected ? target.description : '请在设置 → 连接 → 云端沙盒中连接服务', icon: 'upload', disabled: !connected };
   });
 }

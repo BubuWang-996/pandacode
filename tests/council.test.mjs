@@ -67,7 +67,7 @@ test('a team that is not running never reads as reviewing or fixing', () => {
   assert.equal(text({ state: 'reviewing' }, { status: 'completed' }), 'Finished before any score');
   assert.equal(text({ state: 'passed', lowest: 9.5 }, { status: 'completed' }), 'Passed at 9.5', 'a settled state stays as it is');
   assert.equal(text({ state: 'waiting', round: 0 }, { status: 'running' }), 'Waiting for reviewers');
-  assert.equal(text({ state: 'waiting', round: 0 }, { status: 'completed' }), 'No changes to review yet');
+  assert.equal(text({ state: 'waiting', round: 0 }, { status: 'completed' }), '暂无可评审的更改');
   assert.equal(text({ state: 'waiting', round: 0 }, { status: 'paused' }), 'Paused before the first round');
 });
 
@@ -84,7 +84,7 @@ test("asking is exactly native's state 'asking'; its score lives in native's not
   const notice = 'The lead is asking how to continue: lowest score 8.3, target 9.5, after round 3.';
   const asking = native({ state: 'asking', round: 3, lowest: 8.3, notice });
   assert.equal(councilAsking(asking.status), true);
-  assert.equal(councilStateText(asking, { status: 'ready', error: refusal }), 'Needs you', 'the score is not said twice');
+  assert.equal(councilStateText(asking, { status: 'ready', error: refusal }), '需要你处理', 'the score is not said twice');
   assert.equal(councilNotice({ councilStatus: asking.status }), notice);
   assert.equal(councilNotice({ councilStatus: { ...asking.status, notice: null } }), 'The lead is asking how to continue.', 'a fallback, never the refusal');
   const fixing = native({ state: 'fixing', round: 3, lowest: 8.3 });

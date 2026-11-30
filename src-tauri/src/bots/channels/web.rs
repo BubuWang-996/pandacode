@@ -188,8 +188,8 @@ pub(crate) fn page(channel_id: &str) -> Response {
 }
 
 const PAGE: &str = r#"<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><title>Bot chat</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><title>Bot 聊天</title>
 <style>
 :root{--bg:#f6f4ef;--panel:#fffdf8;--ink:#1d1b16;--muted:#77716a;--line:#e7e1d6;--bubble:#efebe2;--accent:#f5c842;--accent-ink:#3d3000;--ok:#2f8f5b;--danger:#b4432f}
 @media (prefers-color-scheme:dark){:root{--bg:#141310;--panel:#1d1b17;--ink:#f1ede4;--muted:#a39c90;--line:#33302a;--bubble:#2a2722;--accent:#e2b93b;--accent-ink:#2a2000;--ok:#4fb07c;--danger:#e06a52}}
@@ -241,9 +241,9 @@ textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);pad
 @media (prefers-reduced-motion:reduce){body.busy .ring::before,.dots i{animation:none}}
 </style></head>
 <body>
-<header><span class="ring"><span class="avatar" id="avatar">·</span></span><div class="who"><b id="name">Bot</b><small id="status">Connecting…</small></div></header>
+<header><span class="ring"><span class="avatar" id="avatar">·</span></span><div class="who"><b id="name">Bot</b><small id="status">正在连接…</small></div></header>
 <main id="log" aria-live="polite"></main>
-<form id="form"><div class="box"><textarea id="input" rows="1" placeholder="Message" aria-label="Message" autocomplete="off"></textarea><button id="send" class="send" type="submit" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div></form>
+<form id="form"><div class="box"><textarea id="input" rows="1" placeholder="输入消息" aria-label="消息" autocomplete="off"></textarea><button id="send" class="send" type="submit" aria-label="发送"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div></form>
 <script>
 (() => {
   const channel = "__CHANNEL__";
@@ -255,7 +255,7 @@ textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);pad
   const status = document.getElementById("status"), sendButton = document.getElementById("send");
   let cursor = 0, botName = "Bot", glyph = "·", image = "", role = "", typing = null;
   const api = (path, init = {}) => fetch("/api/chat/" + channel + "/" + path, { ...init, headers: { ...(init.headers || {}), Authorization: "Bearer " + token, "Content-Type": "application/json" } })
-    .then(async r => { const body = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(body.error || "Something went wrong."), { revoked: r.status === 401 }); return body; });
+    .then(async r => { const body = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(body.error || "操作出错了。"), { revoked: r.status === 401 }); return body; });
   const escape = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const inline = s => s.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
     .replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s"]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
@@ -265,7 +265,7 @@ textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);pad
     const parse = wasm.cwrap("parseMarkdown", "string", ["string", "number", "number", "number", "number", "number", "number", "number", "number"]);
     parseMarkdown = text => JSON.parse(parse(text, 0, 1, 0, 0, 0, 0, 0, 1));
   }).catch(() => {});
-  const NOTES = { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" };
+  const NOTES = { note: "注释", tip: "提示", important: "重要", warning: "警告", caution: "注意" };
   const plain = n => n.content ?? (n.children || []).map(plain).join("");
   function renderNode(n) {
     const a = n.attributes || {}, kids = () => (n.children || []).map(renderNode).join("");
@@ -282,7 +282,7 @@ textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);pad
       case "Strikethrough": return "<del>" + kids() + "</del>";
       case "Code": return "<code>" + escape(plain(n)) + "</code>";
       case "Link": case "Image": case "Video": {
-        const url = a.url || "", label = n.type === "Link" ? kids() : escape(plain(n) || "Image");
+        const url = a.url || "", label = n.type === "Link" ? kids() : escape(plain(n) || "图片");
         return /^https?:\/\//i.test(url) ? '<a href="' + escape(url) + '" target="_blank" rel="noopener noreferrer">' + label + "</a>" : label;
       }
       case "Blockquote": return "<blockquote>" + kids() + "</blockquote>";
@@ -328,10 +328,13 @@ textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);pad
     row.className = "msg " + (who === "user" ? "me" : "bot");
     if (who !== "user") { const mini = document.createElement("span"); mini.className = "mini"; showAvatar(mini); row.append(mini); }
     const body = document.createElement("div"); body.className = "b";
-    if (who === "user") body.textContent = text; else body.innerHTML = render(text);
-    if (who !== "user" && text.startsWith("Approval needed:")) {
+    const approvalPrefix = "Approval needed:";
+    const approval = who !== "user" && text.startsWith(approvalPrefix);
+    if (who === "user") body.textContent = text;
+    else body.innerHTML = render(approval ? "需要批准：" + text.slice(approvalPrefix.length).trimStart() : text);
+    if (approval) {
       const actions = document.createElement("div"); actions.className = "actions";
-      for (const [label, reply, cls] of [["Allow once", "yes", "yes"], ["Always allow", "always", ""], ["Deny", "no", ""]]) {
+      for (const [label, reply, cls] of [["仅批准本次", "yes", "yes"], ["始终批准", "always", ""], ["拒绝", "no", ""]]) {
         const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (cls) b.className = cls;
         b.onclick = () => { actions.remove(); post(reply); };
         actions.append(b);
@@ -342,7 +345,7 @@ textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);pad
   }
   function setBusy(value) {
     document.body.classList.toggle("busy", Boolean(value));
-    if (value && !typing) { typing = document.createElement("div"); typing.className = "typing"; typing.setAttribute("role", "status"); typing.innerHTML = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>'; typing.append(botName + " is working…"); log.append(typing); scroll(); }
+    if (value && !typing) { typing = document.createElement("div"); typing.className = "typing"; typing.setAttribute("role", "status"); typing.innerHTML = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>'; typing.append(botName + " 正在处理…"); log.append(typing); scroll(); }
     if (!value && typing) { typing.remove(); typing = null; }
   }
   // Uploaded icons are data: URLs, set through .src so they are never parsed as markup.
@@ -353,9 +356,9 @@ textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);pad
   function hello() {
     const box = document.createElement("div"); box.className = "hello";
     box.innerHTML = '<span class="avatar"></span><b></b><span></span><div class="chips"></div>';
-    showAvatar(box.querySelector(".avatar")); box.querySelector("b").textContent = "Say hi to " + botName;
-    box.querySelector("span:not(.avatar)").textContent = (role || "Your always-on assistant") + ". Type /stop to stop work, /new to start over.";
-    for (const text of ["What can you do for me?", "Remember that I like short answers", "What are you working on?"]) {
+    showAvatar(box.querySelector(".avatar")); box.querySelector("b").textContent = "向 " + botName + " 打个招呼";
+    box.querySelector("span:not(.avatar)").textContent = (role || "你的常驻助手") + "。输入 /stop 停止工作，或用 /new 重新开始。";
+    for (const text of ["你能帮我做什么？", "请记住我喜欢简短的回答", "你正在做什么？"]) {
       const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = () => post(text); box.querySelector(".chips").append(b);
     }
     log.append(box);
@@ -371,7 +374,7 @@ textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);pad
       try {
         const r = await api("events?after=" + cursor);
         for (const event of r.events) add("assistant", event.text);
-        cursor = r.cursor; setBusy(r.busy); status.textContent = r.busy ? "Working on it…" : (role || "On your computer");
+        cursor = r.cursor; setBusy(r.busy); status.textContent = r.busy ? "正在处理…" : (role || "在此电脑上运行");
       } catch (e) {
         status.textContent = e.message;
         // A revoked link stays revoked; stop polling instead of retrying forever.
@@ -381,7 +384,7 @@ textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);pad
     }
   }
   async function start() {
-    if (!token) { status.textContent = "Open this page from the link in PandaCode."; sendButton.disabled = true; return; }
+    if (!token) { status.textContent = "请通过 PandaCode 中的链接打开此页面。"; sendButton.disabled = true; return; }
     try {
       // Give the parser a moment so history renders with it; replies never wait on it.
       await Promise.race([engine, new Promise(resolve => setTimeout(resolve, 1500))]);
@@ -389,7 +392,7 @@ textarea{flex:1;resize:none;border:0;background:transparent;color:var(--ink);pad
       if (r.bot) {
         botName = r.bot.name; role = r.bot.role || ""; image = /^data:image\/(png|jpeg|webp|gif);base64,/.test(r.bot.avatar || "") ? r.bot.avatar : ""; glyph = (r.bot.avatar && !image && !r.bot.avatar.startsWith("panda:")) ? r.bot.avatar : r.bot.name.slice(0, 1).toUpperCase();
         document.getElementById("name").textContent = r.bot.name; document.title = r.bot.name; showAvatar(document.getElementById("avatar"));
-        status.textContent = r.bot.paused ? "Paused" : (role || "On your computer");
+        status.textContent = r.bot.paused ? "已暂停" : (role || "在此电脑上运行");
       }
       if (!r.messages.length) hello();
       for (const m of r.messages) add(m.role, m.text);

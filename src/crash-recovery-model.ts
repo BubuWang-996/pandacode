@@ -207,6 +207,8 @@ export interface NoticeContext {
   /** How the crash time is written: the user's locale when unset. Tests pin one, because a clock
    * time's width decides which lines the notice's character limit trims. */
   locale?: string;
+  /** Display language, independent of the time format used by the formatter. */
+  displayLocale?: 'zh-CN';
 }
 
 /** The optional sentences, each '' when it does not apply; `last` is pausedLine, or PAUSED_REPORT_LINE
@@ -246,9 +248,45 @@ const TRIMS: readonly { limit: number; trim: (parts: Parts) => Parts }[] = [
   { limit: MIN_TITLE, trim: parts => ({ ...parts, tail: false }) },
 ];
 
-function compose(lead: string, parts: Parts, heldBack: string | undefined, none: string, notLast: boolean): string {
-  const held = heldBack === undefined ? none : parts.kept ? keptClosedLine(heldBack, parts.noOther && parts.tail) : heldBackLine(heldBack, parts.compact, parts.noOther, notLast);
-  return [parts.timed || lead, parts.cause, parts.off, parts.agents, held, parts.back, parts.last, parts.hint].filter(Boolean).join(' ');
+const RECOVERY_LABELS = new Map([
+  [INTERRUPTED_LINE, '正在运行的 Agent 已停止，对话显示为已中断。'],
+  [INTERRUPTED_SHORT, '已停止的 Agent 显示为已中断。'],
+  [AGENTS_STOPPED_LINE, '正在运行的 Agent 已停止。'],
+  [PAUSED_LEAD, 'PandaCode 多次崩溃，未自动重启。'],
+  [NOTHING_OPENED_LINE, '为避免再次崩溃，未打开对话。'],
+  [REPORT_LINE, '若反复崩溃，请先检查报告中的隐私信息，再附报告提交 GitHub 议题。'],
+  [REPORT_SHORT, '若反复崩溃，可附报告提交 GitHub 议题。'],
+  [PAUSED_REPORT_LINE, '若再次崩溃，请先检查报告中的隐私信息，再附报告提交 GitHub 议题。'],
+  [PAUSED_REPORT_SHORT, '若再次崩溃，可附报告提交 GitHub 议题。'],
+  [RESTARTS_BACK_LINE, '自动重启已恢复。'],
+  [RESTARTS_OFF_LINE, '已在设置中关闭自动重启。'],
+]);
+
+const recoveryClockLabel = (text: string) => text.replace(/^(?:at|by|on) /, '').replace(' at ', ' ');
+
+function recoveryLineLabel(line: string): string {
+  const exact = RECOVERY_LABELS.get(line);
+  if (exact) return exact;
+  const timed = /^PandaCode kept crashing, last (.+), and didn't restart\.$/.exec(line);
+  if (timed) return `PandaCode 多次崩溃，最近一次为 ${recoveryClockLabel(timed[1])}，未自动重启。`;
+  const crashed = /^PandaCode crashed (.+?)( and restarted| and didn't restart)?\.$/.exec(line);
+  if (crashed) return `PandaCode 于 ${recoveryClockLabel(crashed[1])} 崩溃${crashed[2] === ' and restarted' ? '，已重启' : crashed[2] ? '，未自动重启' : ''}。`;
+  if (line.startsWith('Automatic restarts resume ')) return `自动重启最晚在 ${recoveryClockLabel(line.slice(26, -1))} 恢复。`;
+  if (line.startsWith('Cause: ')) return `原因：${line.slice(7, -1)}。`;
+  return line;
+}
+
+function compose(lead: string, parts: Parts, heldBack: string | undefined, none: string, notLast: boolean, chinese = false): string {
+  let held = heldBack === undefined ? none : parts.kept ? keptClosedLine(heldBack, parts.noOther && parts.tail) : heldBackLine(heldBack, parts.compact, parts.noOther, notLast);
+  if (chinese && heldBack !== undefined) {
+    const name = heldBack ? `“${shortTitle(heldBack)}”` : '未命名对话';
+    const which = !heldBack || parts.compact ? name : notLast ? `对话${name}` : `上次的对话${name}`;
+    held = parts.kept ? `${name}未重新打开${parts.noOther && parts.tail ? '，当前没有打开的对话' : ''}。`
+      : parts.noOther ? `未打开对话，因为${which}可能导致了故障。`
+        : `${which}可能导致了故障，因此未重新打开。`;
+  }
+  const lines = [parts.timed || lead, parts.cause, parts.off, parts.agents, held, parts.back, parts.last, parts.hint].filter(Boolean);
+  return chinese ? lines.map(recoveryLineLabel).join(' ') : lines.join(' ');
 }
 
 /** The notice for one recovery: what happened, then only the lines that apply, in at most
@@ -266,8 +304,9 @@ export function crashNotice(recovery: CrashRecovery, now: number, context: Notic
   // Once restarts are on again an unnamed "nothing was opened" leaves nothing to act on: it goes.
   const none = context.nothingOpened && !resumed ? NOTHING_OPENED_LINE : '';
   const notLast = Boolean(context.notLast);
+  const chinese = context.displayLocale === 'zh-CN';
   const max = resumed ? RESUMED_NOTICE_LIMIT : paused ? PAUSED_NOTICE_LIMIT : NOTICE_LIMIT;
-  const fits = (parts: Parts, limit: number) => compose(lead, parts, title && shortTitle(title, limit), none, notLast).length <= max;
+  const fits = (parts: Parts, limit: number) => compose(lead, parts, title && shortTitle(title, limit), none, notLast, chinese).length <= max;
   // Beside a kept-closed thread the short form, which leaves the name room.
   const agents = !context.interrupted ? '' : context.agentsHidden ? AGENTS_STOPPED_LINE : context.heldBack !== undefined ? INTERRUPTED_SHORT : INTERRUPTED_LINE;
   let parts: Parts = {
@@ -299,7 +338,7 @@ export function crashNotice(recovery: CrashRecovery, now: number, context: Notic
   if (hintWhole && fits({ ...parts, hint: hintWhole }, limit)) parts = { ...parts, hint: hintWhole };
   // The paused lead's time went first; it comes back when the settled notice still fits with it.
   if (paused && !parts.timed && fits({ ...parts, timed: pausedLead(when) }, limit)) parts = { ...parts, timed: pausedLead(when) };
-  return { text: compose(lead, parts, title && shortTitle(title, limit), none, notLast), showReport: recovery.hasReport, showSettings: Boolean(off) };
+  return { text: compose(lead, parts, title && shortTitle(title, limit), none, notLast, chinese), showReport: recovery.hasReport, showSettings: Boolean(off) };
 }
 
 /** How far back a task's last activity may be for it to count as possibly cut short by this crash. */

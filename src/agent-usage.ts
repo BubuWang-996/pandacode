@@ -36,7 +36,7 @@ export interface AgentUsage {
   /** What fixes an error, when the backend knows: press Refresh, open Claude Code, unlock the Keychain, wait out a rate limit, update Claude Code, or note a non-subscription connection. */
   action?: UsageAction | null;
 }
-const help = 'Reads account limits from your locally configured agent accounts. Requests go directly to the provider or its CLI, never through PandaCode servers. No prompts are sent. Results are cached for one minute; Refresh asks each provider again at most every ten seconds. It asks right away when the last answer was a locked or blocked Keychain, or a check that took too long. Some providers do not expose their limits. Usage is shared with other apps using the same account.';
+const help = '读取本机配置的 Agent 账号配额。请求直接发送给服务商或其 CLI，不经 PandaCode 服务器，也不发送 Prompt。结果缓存一分钟，手动刷新最多每十秒查询一次。若上次因钥匙串访问受阻或检查超时而失败，刷新会立即检查。部分服务商不提供配额。使用同一账号的其他应用共享用量。';
 /** When a rate-limited provider is asked again: Refresh after `retryAt`, opening the panel after `autoRetryAt`. */
 export function retryText(result: Pick<AgentUsage, 'retryAt' | 'autoRetryAt'> & { action?: UsageAction | null }, now = Date.now()): string {
   const manual = result.retryAt ?? 0;
@@ -45,10 +45,10 @@ export function retryText(result: Pick<AgentUsage, 'retryAt' | 'autoRetryAt'> & 
   if ((manual <= now && automatic <= now) || result.action === 'claude' || result.action === 'settings') return '';
   // An expired login Claude Code couldn't refresh: nothing retries in the background.
   if (result.action === 'expired' && automatic > now) return `Opening this panel after ${clockLabel(automatic, now)} will ask Claude Code again${manual > now ? '' : ', or press Refresh'}.`;
-  const refresh = manual > now ? `Press Refresh after ${clockLabel(manual, now)} to check again` : 'Press Refresh to check again';
-  return automatic > Math.max(manual, now) ? `${refresh}; opening this panel checks on its own after ${clockLabel(automatic, now)}.` : `${refresh}.`;
+  const refresh = manual > now ? `到 ${clockLabel(manual, now)} 后可点击刷新再检查` : '点击刷新重新检查';
+  return automatic > Math.max(manual, now) ? `${refresh}。到 ${clockLabel(automatic, now)} 后重新打开此面板会自动检查。` : `${refresh}.`;
 }
-const RANGES: [Range, string][] = [['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
+const RANGES: [Range, string][] = [['week', '周'], ['month', '月'], ['year', '年']];
 const shortNames: Partial<Record<ProviderId, string>> = { claude: 'Claude', glm: 'GLM', mimo: 'MiMo', alibaba: 'Alibaba', kimi: 'Kimi', grok: 'Grok', pi: 'Pi', deepseek: 'DeepSeek', commandcode: 'Command Code', cline: 'Cline', kilo: 'Kilo', omp: 'omp', 'github-copilot': 'Copilot', muse: 'Muse', devin: 'Devin', zcode: 'ZCode', hermes: 'Hermes', cursor: 'Cursor' };
 type Tab = 'overview' | ProviderId;
 /** Harnesses whose accounts can be pooled; `account_pool_status` reads their login files for the email and plan. */
@@ -71,7 +71,7 @@ function reason(cause: unknown, fallback: string): string {
 function shownWindows(provider: ProviderId, result: AgentUsage | undefined): UsageWindow[] {
   return POOLED.includes(provider) ? accountWindows(result) : validWindows(result);
 }
-const SIGNED_OUT = 'Sign in from Settings → Providers.';
+const SIGNED_OUT = '请在设置 → Agent → 模型服务商中登录。';
 function signedOutResult(provider: ProviderId): AgentUsage {
   return { provider, status: 'signedOut', windows: [], plan: null, message: SIGNED_OUT, checkedAt: 0, stale: false };
 }
@@ -92,7 +92,7 @@ function accountHeading(id: string, name: string): string {
 }
 function pricingNote(ledger: Ledger): string {
   const when = ledger.pricing.fetchedAt ? new Date(ledger.pricing.fetchedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-  return { live: `Prices: LiteLLM public price list, updated ${when}.`, saved: `Prices: saved LiteLLM price list from ${when}.`, bundled: 'Prices: the list bundled with PandaCode (offline).' }[ledger.pricing.source];
+  return { live: `价格来源：LiteLLM 公开价目表，更新于 ${when}。`, saved: `价格来源：${when} 保存的 LiteLLM 价目表。`, bundled: '价格来源：PandaCode 随附的离线价目表。' }[ledger.pricing.source];
 }
 
 /** Keeps keyboard focus on the same control when a section re-renders. */
@@ -117,12 +117,12 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
   let summaryCache: { ledger: Ledger; range: Range; summary: Summary } | null = null;
 
   host.classList.add('agent-usage');
-  const tabs = [{ id: 'overview' as Tab, label: 'Overview', logo: icon('activity') }, ...installed.map(provider => ({ id: provider.id as Tab, label: shortNames[provider.id] ?? provider.name, logo: providerLogo(provider.id) }))];
+  const tabs = [{ id: 'overview' as Tab, label: '总览', logo: icon('activity') }, ...installed.map(provider => ({ id: provider.id as Tab, label: shortNames[provider.id] ?? provider.name, logo: providerLogo(provider.id) }))];
   host.innerHTML = `<div class="usage-toolbar"><div class="usage-tabs" role="tablist" aria-label="用量视图">${tabs.map(entry => `<button type="button" role="tab" id="usage-tab-${entry.id}" aria-controls="usage-panel-${entry.id}" aria-selected="${entry.id === 'overview'}" tabindex="${entry.id === 'overview' ? 0 : -1}" data-tab="${entry.id}" aria-label="${escape(entry.label)}" title="${escape(entry.label)}">${entry.logo}<span>${escape(entry.label)}</span></button>`).join('')}</div>
       <button type="button" class="icon-button usage-refresh" aria-label="刷新用量" title="刷新">${icon('refresh')}</button></div>
     <div class="usage-panel usage-overview" role="tabpanel" id="usage-panel-overview" aria-labelledby="usage-tab-overview">
       <div class="usage-heroes"><div class="usage-hero usage-cost-hero"></div><div class="usage-hero usage-limit-hero"></div></div>
-      <div class="usage-range-row"><span class="usage-caption">Agent ${infoMark(help, 'About agent usage')}</span><div class="usage-segmented usage-range" role="group" aria-label="时间范围">${RANGES.map(([id, label]) => `<button type="button" data-range="${id}" aria-pressed="${id === range}">${label}</button>`).join('')}</div></div>
+      <div class="usage-range-row"><span class="usage-caption">Agent ${infoMark(help, '关于 Agent 用量')}</span><div class="usage-segmented usage-range" role="group" aria-label="时间范围">${RANGES.map(([id, label]) => `<button type="button" data-range="${id}" aria-pressed="${id === range}">${label}</button>`).join('')}</div></div>
       <div class="usage-agents"></div><div class="usage-cost-details"></div>
     </div><p class="usage-footer" role="status"></p>${preview ? '<p class="usage-preview">浏览器预览 · 限额和费用为示例数据</p>' : ''}`;
   const toolbarTabs = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
@@ -137,7 +137,7 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
   for (const provider of installed) {
     const card = document.createElement('section'); card.className = 'usage-panel usage-card'; card.hidden = true;
     card.id = `usage-panel-${provider.id}`; card.setAttribute('role', 'tabpanel'); card.setAttribute('aria-label', provider.name);
-    card.innerHTML = `<header class="usage-card-heading">${providerLogo(provider.id)}<h3>${escape(provider.name)}</h3>${POOLED.includes(provider.id) ? '' : '<span class="usage-plan"></span>'}<span class="usage-card-checked"></span></header>${POOLED.includes(provider.id) ? accountHeading('', 'Default setup') : ''}<div class="usage-card-body" role="status" data-loading="true">正在检查用量上限…</div><div class="usage-card-cost"></div><div class="usage-card-calendar"></div>`;
+    card.innerHTML = `<header class="usage-card-heading">${providerLogo(provider.id)}<h3>${escape(provider.name)}</h3>${POOLED.includes(provider.id) ? '' : '<span class="usage-plan"></span>'}<span class="usage-card-checked"></span></header>${POOLED.includes(provider.id) ? accountHeading('', '默认配置') : ''}<div class="usage-card-body" role="status" data-loading="true">正在检查用量上限…</div><div class="usage-card-cost"></div><div class="usage-card-calendar"></div>`;
     host.insertBefore(card, footer); cards.set(provider.id, card);
   }
   // Named connections (issue #137): each is read through its own config folder and environment.
@@ -147,7 +147,7 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
     const named = snapshot.connections.filter(c => cards.has(c.provider));
     for (const connection of named) {
       const card = cards.get(connection.provider)!;
-      if (!card.querySelector('.usage-account-heading[data-account=""]')) card.querySelector('.usage-card-body')!.insertAdjacentHTML('beforebegin', accountHeading('', 'Default setup'));
+      if (!card.querySelector('.usage-account-heading[data-account=""]')) card.querySelector('.usage-card-body')!.insertAdjacentHTML('beforebegin', accountHeading('', '默认配置'));
       card.querySelector<HTMLElement>('.usage-connection-default')!.hidden = false;
       const section = document.createElement('section'); section.className = 'usage-connection'; section.dataset.connection = connection.id; section.setAttribute('aria-label', connection.name);
       section.innerHTML = `${accountHeading(connection.id, connection.name)}<div class="usage-card-body" role="status" data-loading="true">正在检查用量上限…</div>`;
@@ -222,7 +222,7 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
   function agentLimits(): AgentLimit[] {
     return installed.map(provider => {
       const result = limits.get(provider.id);
-      return { provider: provider.id, name: provider.name, peak: peak(result), state: result ? (statusLabel(result) || 'No limits reported') : 'Checking…' };
+      return { provider: provider.id, name: provider.name, peak: peak(result), state: result ? (statusLabel(result) || '未报告配额') : 'Checking…' };
     });
   }
   function renderLimits(): void {
@@ -245,7 +245,7 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
       const calendar = calendarFor(id, ledger, prompts);
       if (!calendar) { slot.innerHTML = ledger || prompts ? '<p class="usage-calendar-empty">此 Agent 暂无活动记录。</p>' : ''; continue; }
       const heatmap = usageHeatmap(calendar.daily, { unit: calendar.unit, label: `${nameOf(id)} daily ${calendar.unit}` });
-      if (calendar.unit === 'prompts') heatmap.querySelector('.heatmap-heading h3')?.insertAdjacentHTML('beforeend', ` ${infoMark('This agent does not keep token logs PandaCode can read, so the calendar counts prompts you sent from PandaCode.', 'About this calendar')}`);
+      if (calendar.unit === 'prompts') heatmap.querySelector('.heatmap-heading h3')?.insertAdjacentHTML('beforeend', ` ${infoMark('PandaCode 暂无法读取此 Agent 的 Token 日志。日历显示通过 PandaCode 发送的消息数。', '关于用量日历')}`);
       slot.replaceChildren(heatmap);
     }
   }
@@ -290,9 +290,9 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
     let result: AgentUsage;
     try {
       result = await call<AgentUsage>('agent_usage', { provider: provider.id, refresh: force });
-      if (!result || result.provider !== provider.id || !Array.isArray(result.windows)) throw new Error('Invalid usage result');
+      if (!result || result.provider !== provider.id || !Array.isArray(result.windows)) throw new Error('配额信息格式无效');
     } catch (cause) {
-      result = { provider: provider.id, status: 'error', windows: [], checkedAt: Date.now(), stale: false, message: reason(cause, 'Could not read limits. Try Refresh.') };
+      result = { provider: provider.id, status: 'error', windows: [], checkedAt: Date.now(), stale: false, message: reason(cause, '无法读取配额，请点击刷新重试。') };
     } finally { stop(); }
     if (disposed) return;
     limits.set(provider.id, result);
@@ -309,15 +309,15 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
     if (await signedOut(provider.id, connection.id)) { if (!disposed) { renderSignedOut(section); setUsage(provider.id, connection.id, signedOutResult(provider.id)); } return; }
     // A same-login connection is the other account under another name: its usage is shown there, so it is not read twice.
     const twin = (await memberOf(provider.id, connection.id))?.sameAs;
-    if (twin != null) { if (!disposed) renderSameLogin(section, twin ? named.find(other => other.id === twin)?.name ?? twin : 'Default setup'); return; }
+    if (twin != null) { if (!disposed) renderSameLogin(section, twin ? named.find(other => other.id === twin)?.name ?? twin : '默认配置'); return; }
     const dir = (connection as { configDir?: string | null }).configDir ?? undefined;
     const stop = watchAsking({ ...provider, name: connection.name }, section, connection.id, dir);
     let result: AgentUsage;
     try {
       result = await call<AgentUsage>('agent_usage', { provider: provider.id, refresh: force, connection: connection.id });
-      if (!result || !Array.isArray(result.windows)) throw new Error('Invalid usage result');
+      if (!result || !Array.isArray(result.windows)) throw new Error('配额信息格式无效');
     } catch (cause) {
-      result = { provider: provider.id, status: 'error', windows: [], checkedAt: Date.now(), stale: false, message: reason(cause, 'Could not read limits. Try Refresh.') };
+      result = { provider: provider.id, status: 'error', windows: [], checkedAt: Date.now(), stale: false, message: reason(cause, '无法读取配额，请点击刷新重试。') };
     } finally { stop(); }
     const member = await memberOf(provider.id, connection.id);
     if (!disposed) { renderCard(section, { ...provider, name: connection.name }, result, member, dir); setUsage(provider.id, connection.id, result); }
@@ -362,11 +362,11 @@ export function mountAgentUsage(host: HTMLElement, providers: Provider[]): () =>
         call<PromptActivity>('prompt_activity').catch(() => null),
       ]);
       if (disposed) return;
-      if (!nextLedger || !Array.isArray(nextLedger.rows) || !Array.isArray(nextLedger.models)) throw new Error('Invalid usage estimate');
+      if (!nextLedger || !Array.isArray(nextLedger.rows) || !Array.isArray(nextLedger.models)) throw new Error('用量估算格式无效');
       ledger = nextLedger; prompts = nextPrompts; ledgerError = null;
     } catch (cause) {
       if (disposed) return;
-      ledgerError = ledger ? null : reason(cause, 'Could not read local agent logs.');
+      ledgerError = ledger ? null : reason(cause, '无法读取本地 Agent 用量日志。');
     } finally { ledgerPending = false; }
     renderOverview(); renderCalendars();
   }
@@ -434,7 +434,7 @@ interface ClaudeWaiting { asking: boolean; saved: AgentUsage | null }
 /** A Claude card still checking: its saved reading (stale) at once, with "Checking limits…" (or "Asking Claude Code…") under it; a card already showing limits (its own Refresh) keeps them and gets the line. */
 function showWaiting(scope: HTMLElement, body: HTMLElement, provider: Provider, answer: ClaudeWaiting, dir?: string): void {
   if (body.dataset.loading !== 'true') return;
-  const line = answer.asking ? 'Asking Claude Code…' : 'Checking limits…';
+  const line = answer.asking ? '正在向 Claude Code 查询…' : '正在检查配额…';
   const saved = answer.saved && Array.isArray(answer.saved.windows) && answer.saved.windows.length ? answer.saved : null;
   if (saved && !body.querySelector('.usage-windows')) {
     renderCard(scope, provider, { ...saved, stale: true }, undefined, dir);
@@ -454,7 +454,7 @@ function copyCommand(button: HTMLButtonElement): void {
     button.textContent = text;
     dueTimers.add(window.setTimeout(() => { if (button.isConnected) button.textContent = label; }, 1500));
   };
-  void navigator.clipboard.writeText(button.dataset.usageCopy ?? '').then(() => say('Copied'), () => say('Copy failed'));
+  void navigator.clipboard.writeText(button.dataset.usageCopy ?? '').then(() => say('Copied'), () => say('复制失败'));
 }
 
 /** Timers of the open panel's cards (`updateWhenDue`, `copyCommand`), cleared when it closes. */
@@ -468,7 +468,7 @@ function renderCard(card: HTMLElement, provider: Provider, result: AgentUsage, m
   delete body.dataset.loading;
   // One "Checked" time and source per harness, in the card header; account sections leave theirs out.
   const checked = card.querySelector<HTMLElement>(':scope > .usage-card-heading > .usage-card-checked');
-  if (checked) checked.innerHTML = `${result.checkedAt > 0 ? `${result.stale ? 'Last success' : 'Checked'} ${escape(clockLabel(result.checkedAt))}` : ''}${result.source ? infoMark(result.source, `${provider.name} usage source`) : ''}`;
+  if (checked) checked.innerHTML = `${result.checkedAt > 0 ? `${result.stale ? '上次成功时间' : 'Checked'} ${escape(clockLabel(result.checkedAt))}` : ''}${result.source ? infoMark(result.source, `${provider.name} 用量来源`) : ''}`;
   body.removeAttribute('role');
   const status = statusLabel(result);
   const retry = retryText(result);
@@ -504,14 +504,14 @@ function renderWindow(provider: Provider, window: UsageWindow, member?: PoolMemb
   const validReset = reset && Number.isFinite(reset.getTime()) ? reset : null;
   // Without a timestamp, reset text Claude Code printed is shown itself (not repeated in the tooltip).
   const printed = printedReset(window);
-  const detail = printed ? '' : [window.detail, validReset ? `Resets ${validReset.toLocaleString()}` : ''].filter(Boolean).join('. ');
-  return `<div class="usage-window" data-tone="${tone}"><div class="usage-window-heading"><span>${escape(window.label)}</span><strong>已用 ${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)}%</strong></div><div class="usage-track" role="progressbar" aria-label="${escape(`${provider.name} · ${window.label}`)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}" aria-valuetext="已用 ${value}%"><span style="width:${value}%"></span></div><div class="usage-reset"><span${detail ? ` title="${escape(detail)}"` : ''}>${validReset ? resetLabel(validReset) : escape(printed || 'Reset time not reported')}</span>${detail ? `<span class="sr-only">. ${escape(detail)}</span>` : ''}</div></div>`;
+  const detail = printed ? '' : [window.detail, validReset ? `${validReset.toLocaleString()} 重置` : ''].filter(Boolean).join('. ');
+  return `<div class="usage-window" data-tone="${tone}"><div class="usage-window-heading"><span>${escape(window.label)}</span><strong>已用 ${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)}%</strong></div><div class="usage-track" role="progressbar" aria-label="${escape(`${provider.name} · ${window.label}`)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}" aria-valuetext="已用 ${value}%"><span style="width:${value}%"></span></div><div class="usage-reset"><span${detail ? ` title="${escape(detail)}"` : ''}>${validReset ? resetLabel(validReset) : escape(printed || '未报告重置时间')}</span>${detail ? `<span class="sr-only">. ${escape(detail)}</span>` : ''}</div></div>`;
 }
 
 /** 'Resets 1:31 PM' or 'Resets Sat 11:24 AM', as Settings and the pool chip say it. */
 function resetLabel(reset: Date): string {
   const text = resetsAt(reset.getTime());
-  return text === 'reset due' ? 'Reset due · refresh to check' : `R${text.slice(1)}`;
+  return text === 'reset due' ? '已到重置时间 · 刷新以检查' : `R${text.slice(1)}`;
 }
 
 function dashboardLink(value?: string | null): string {

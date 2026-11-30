@@ -35,7 +35,7 @@ type SetupOptions = {
   loadModels: (provider: ProviderId) => Promise<ProviderModel[]>;
   save: (config: TeamConfig | null, architect: ModelSelection, profileId: string | null) => Promise<void>;
 };
-const statusNames: Record<string, string> = { ready: 'Ready', running: 'Working', waiting: 'Waiting', paused: 'Paused', completed: 'Ready for review', failed: 'Needs attention', interrupted: 'Interrupted', queued: 'Queued', stopped: 'Stopped', parked: 'Waiting on sub-workers' };
+const statusNames: Record<string, string> = { ready: 'Ready', running: 'Working', waiting: 'Waiting', paused: 'Paused', completed: '可评审', failed: '需要处理', interrupted: 'Interrupted', queued: 'Queued', stopped: 'Stopped', parked: '等待下级成员' };
 const modelName = (selection: ModelSelection, providers: Provider[]) => providers.find(p => p.id === selection.provider)?.models.find(m => m.id === selection.model)?.name ?? fallbackModel(selection.provider, selection.model || 'default').name;
 const modelMarkup = (selection: ModelSelection, providers: Provider[]) => `<span class="provider-small ${escape(selection.provider)}">${providerLogo(selection.provider)}</span><span>${escape(modelName(selection, providers))}${selection.reasoningEffort ? `<small> · ${escape(selection.reasoningEffort)}</small>` : ''}</span>${icon('down')}`;
 
@@ -49,7 +49,7 @@ export function openArchitectSetup(anchor: HTMLElement, load: () => Promise<Setu
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Architect & workers');
   panel.tabIndex = -1;
-  panel.innerHTML = `<header class="architect-setup-heading"><h2>Architect & workers</h2><button type="button" class="icon-button" aria-label="关闭弹窗">${icon('close')}</button></header><div class="architect-setup-scroll"><div id="architect-setup-host"><p class="architect-loading" role="status">Loading team setup…</p></div></div>`;
+  panel.innerHTML = `<header class="architect-setup-heading"><h2>架构师与成员</h2><button type="button" class="icon-button" aria-label="关闭弹窗">${icon('close')}</button></header><div class="architect-setup-scroll"><div id="architect-setup-host"><p class="architect-loading" role="status">正在加载团队设置…</p></div></div>`;
   const host = panel.querySelector<HTMLElement>('#architect-setup-host')!;
   let closed = false, frame = 0, setup: SetupController | undefined;
   const expanded = anchor.getAttribute('aria-expanded'), controls = anchor.getAttribute('aria-controls');
@@ -144,10 +144,10 @@ export function mountArchitectSetup(host: HTMLElement, options: SetupOptions): S
   const architect: ModelSelection = team?.pendingSetup ? structuredClone(team.pendingSetup.architect) : !team && library.lastSetup && !task.resumeId ? structuredClone(library.lastSetup.architect) : { provider: task.provider, model: task.model, reasoningEffort: task.reasoningEffort ?? null };
   let disposed = false, pending = false, picker: (() => void) | undefined;
   const canDisable = Boolean(team) && !teamActive(team) && !team?.workers.length && !team?.round;
-  const setupHelp = 'Applies to the next architect turn. Existing workers keep their models.';
+  const setupHelp = '将应用于架构师的下一轮。已有成员继续使用当前模型。';
   const parallelHelp = 'Maximum simultaneous assignments. The architect dispatches independent work; overlapping writes or dependencies may wait.';
   const guidanceHelp = 'Extra instructions for the lead, added to the built-in architect rules and sent with them. Leave it empty to use the guidance from Settings → Agent teams, or the built-in rules alone when none is set.';
-  host.innerHTML = `<form class="architect-setup"><section class="architect-config-section"><div class="architect-section-label"><h3>Architect</h3><span>Plans & reviews</span></div><button class="architect-model" type="button" aria-label="Choose architect model" aria-haspopup="dialog" aria-expanded="false">${modelMarkup(architect, providers)}</button><div class="architect-guidance"><label for="team-guidance">Lead guidance</label>${infoMark(guidanceHelp, 'Lead guidance')}<span class="sr-only" id="team-guidance-help">${escape(guidanceHelp)}</span><textarea id="team-guidance" name="leadGuidance" rows="3" aria-describedby="team-guidance-help" placeholder="Extra instructions for the lead, on top of the built-in team rules.">${escape(config.leadGuidance ?? '')}</textarea><button type="button" class="secondary-button architect-guidance-reset">Reset to default</button></div></section><section class="architect-config-section"><div class="architect-section-label"><h3>Workers</h3><button type="button" class="architect-add" aria-label="Add worker profile">${icon('plus')} Add</button></div><div class="architect-profiles"></div></section><section class="architect-parallel"><div class="architect-parallel-controls"><label for="team-parallel">At once</label>${infoMark(parallelHelp, 'How parallel workers run')}<span id="team-parallel-help" class="sr-only">${parallelHelp}</span></div><div class="architect-parallel-controls"><label><input id="team-unlimited" type="checkbox" aria-label="Unlimited workers" aria-describedby="team-parallel-help" ${config.maxParallel === 0 ? 'checked' : ''}>Unlimited</label><input id="team-parallel" name="maxParallel" aria-label="Workers at once" aria-describedby="team-parallel-help" type="number" min="1" step="1" value="${config.maxParallel || 3}" ${config.maxParallel === 0 ? 'hidden' : ''} ${config.maxParallel === 0 ? 'disabled' : ''} required></div></section><p class="architect-workspace-note"><span class="architect-workspace-line">Write scopes decide who edits what; overlaps wait.</span><span class="architect-workspace-line">Workers have full access; approvals are automatic (deploy and scheduling go back to the lead).</span></p>${task.resumeId && !team ? '<p class="architect-workspace-note">A fresh architect context enables delegation. Your saved conversation stays here.</p>' : ''}${team ? `<p class="architect-workspace-note">Next architect turn ${infoMark(setupHelp, 'When team changes apply')}<span class="sr-only">${setupHelp}</span></p>` : ''}<p class="architect-setup-error" role="alert" hidden></p><div class="architect-setup-footer">${canDisable ? '<button class="secondary-button architect-disable" type="button">Use a single agent</button>' : '<span>Remembered for new tasks</span>'}<button class="primary-button" type="submit">${team && !canDisable ? 'Apply setup' : 'Save setup'}</button></div></form>`;
+  host.innerHTML = `<form class="architect-setup"><section class="architect-config-section"><div class="architect-section-label"><h3>架构师</h3><span>规划与评审</span></div><button class="architect-model" type="button" aria-label="选择架构师模型" aria-haspopup="dialog" aria-expanded="false">${modelMarkup(architect, providers)}</button><div class="architect-guidance"><label for="team-guidance">负责人指引</label>${infoMark(guidanceHelp, '负责人指引')}<span class="sr-only" id="team-guidance-help">${escape(guidanceHelp)}</span><textarea id="team-guidance" name="leadGuidance" rows="3" aria-describedby="team-guidance-help" placeholder="Extra instructions for the lead, on top of the built-in team rules.">${escape(config.leadGuidance ?? '')}</textarea><button type="button" class="secondary-button architect-guidance-reset">恢复默认</button></div></section><section class="architect-config-section"><div class="architect-section-label"><h3>团队成员</h3><button type="button" class="architect-add" aria-label="添加成员配置">${icon('plus')} Add</button></div><div class="architect-profiles"></div></section><section class="architect-parallel"><div class="architect-parallel-controls"><label for="team-parallel">并发</label>${infoMark(parallelHelp, '关于成员并行方式')}<span id="team-parallel-help" class="sr-only">${parallelHelp}</span></div><div class="architect-parallel-controls"><label><input id="team-unlimited" type="checkbox" aria-label="Unlimited workers" aria-describedby="team-parallel-help" ${config.maxParallel === 0 ? 'checked' : ''}>不限</label><input id="team-parallel" name="maxParallel" aria-label="并发成员数" aria-describedby="team-parallel-help" type="number" min="1" step="1" value="${config.maxParallel || 3}" ${config.maxParallel === 0 ? 'hidden' : ''} ${config.maxParallel === 0 ? 'disabled' : ''} required></div></section><p class="architect-workspace-note"><span class="architect-workspace-line">可写范围决定成员可以编辑哪些文件。范围重叠时会等待。</span><span class="architect-workspace-line">成员拥有完全访问权限并自动审批。部署和计划任务仍由负责人处理。</span></p>${task.resumeId && !team ? '<p class="architect-workspace-note">A fresh architect context enables delegation. Your saved conversation stays here.</p>' : ''}${team ? `<p class="architect-workspace-note">Next architect turn ${infoMark(setupHelp, '团队设置何时生效')}<span class="sr-only">${setupHelp}</span></p>` : ''}<p class="architect-setup-error" role="alert" hidden></p><div class="architect-setup-footer">${canDisable ? '<button class="secondary-button architect-disable" type="button">使用单个 Agent</button>' : '<span>记为新任务默认值</span>'}<button class="primary-button" type="submit">${team && !canDisable ? '应用配置' : '保存配置'}</button></div></form>`;
   const form = host.querySelector<HTMLFormElement>('form')!;
   const guidanceField = host.querySelector<HTMLTextAreaElement>('#team-guidance')!;
   const profiles = host.querySelector<HTMLElement>('.architect-profiles')!;
@@ -166,7 +166,7 @@ export function mountArchitectSetup(host: HTMLElement, options: SetupOptions): S
   }
   const savedProfiles = mountTeamProfiles(libraryHost, { library, pendingSetup: team?.pendingSetup, read: readSetup, busy: setBusy,
     apply: setup => {
-      if (!team && task.resumeId && setup.architect.provider !== task.provider) throw new Error('Use a new task to switch the architect harness.');
+      if (!team && task.resumeId && setup.architect.provider !== task.provider) throw new Error('请新建任务以切换架构师的 Agent CLI。');
       picker?.(); Object.assign(config, structuredClone(setup.config)); Object.assign(architect, structuredClone(setup.architect));
       renderProfiles(); refreshModelLabels();
       guidanceField.value = config.leadGuidance ?? '';
@@ -185,7 +185,7 @@ export function mountArchitectSetup(host: HTMLElement, options: SetupOptions): S
     });
   }
   function renderProfiles(): void {
-    profiles.innerHTML = config.workers.map((profile, index) => `<div class="architect-profile" data-profile-id="${escape(profile.id)}"><div class="architect-profile-heading"><span class="architect-profile-number">${index + 1}</span><input aria-label="Worker profile ${index + 1} name" maxlength="60" value="${escape(profile.name)}"><button type="button" class="icon-button" aria-label="Remove worker profile ${index + 1}" ${config.workers.length === 1 ? 'disabled' : ''}>${icon('close')}</button></div><button type="button" class="architect-model" aria-label="Choose model for worker ${index + 1}" aria-haspopup="dialog" aria-expanded="false">${modelMarkup(profile, providers)}</button></div>`).join('');
+    profiles.innerHTML = config.workers.map((profile, index) => `<div class="architect-profile" data-profile-id="${escape(profile.id)}"><div class="architect-profile-heading"><span class="architect-profile-number">${index + 1}</span><input aria-label="Worker profile ${index + 1} name" maxlength="60" value="${escape(profile.name)}"><button type="button" class="icon-button" aria-label="Remove worker profile ${index + 1}" ${config.workers.length === 1 ? 'disabled' : ''}>${icon('close')}</button></div><button type="button" class="architect-model" aria-label="为成员 ${index + 1} 选择模型" aria-haspopup="dialog" aria-expanded="false">${modelMarkup(profile, providers)}</button></div>`).join('');
     profiles.querySelectorAll<HTMLElement>('.architect-profile').forEach((row, index) => {
       row.querySelector('input')!.addEventListener('input', event => { config.workers[index].name = (event.target as HTMLInputElement).value; });
       row.querySelector('.icon-button')!.addEventListener('click', () => { picker?.(); config.workers.splice(index, 1); renderProfiles(); savedProfiles.changed(); });
@@ -230,8 +230,8 @@ export function mountArchitectSetup(host: HTMLElement, options: SetupOptions): S
     if (!disable && !form.reportValidity()) return;
     error.hidden = true;
     config.leadGuidance = guidanceField.value.trim() || null;
-    if (!disable && !unlimited.checked && (!Number.isSafeInteger(config.maxParallel) || config.maxParallel < 1)) { error.textContent = 'Choose a whole worker count or Unlimited.'; error.hidden = false; return; }
-    if (!disable && config.workers.some(p => !p.name.trim())) { error.textContent = 'Give each worker profile a name.'; error.hidden = false; return; }
+    if (!disable && !unlimited.checked && (!Number.isSafeInteger(config.maxParallel) || config.maxParallel < 1)) { error.textContent = '请输入整数作为并发成员数，或选择不限。'; error.hidden = false; return; }
+    if (!disable && config.workers.some(p => !p.name.trim())) { error.textContent = '请为每个成员配置输入名称。'; error.hidden = false; return; }
     const profileId = disable ? null : savedProfiles.selectedId();
     setBusy(true);
     try { await options.save(disable ? null : config, architect, profileId); }
@@ -294,7 +294,7 @@ export class ArchitectView {
   private teamMessages?: TeamMessages;
   constructor(private options: { setup: (anchor: HTMLElement) => void; loadModels: (provider: ProviderId) => Promise<ProviderModel[]>; updated: (team: TeamSnapshot) => void; report: (error: unknown) => void; onFork?: (sessionId: string, messageId: number) => Promise<void>; fileContext?: (sessionId: string) => FileLinkContext | undefined; assist?: (sessionId: string, kind: 'review' | 'route') => void; remote?: (sessionId: string) => boolean; leadMode?: (sessionId: string) => string | null }) {
     this.host.className = 'architect-host'; this.host.hidden = true;
-    this.trigger.className = 'architect-trigger'; this.trigger.type = 'button'; this.trigger.setAttribute('aria-label', 'Open workers'); this.trigger.setAttribute('aria-expanded', 'false');
+    this.trigger.className = 'architect-trigger'; this.trigger.type = 'button'; this.trigger.setAttribute('aria-label', '查看团队成员'); this.trigger.setAttribute('aria-expanded', 'false');
     this.trigger.addEventListener('click', () => this.panel ? this.close() : this.open()); this.host.append(this.trigger);
     this.host.addEventListener('keydown', event => { if (event.key === 'Escape' && this.panel) { event.preventDefault(); event.stopPropagation(); this.closeAndReturn(); } });
     bindMessageActions(this.host, {
@@ -307,7 +307,7 @@ export class ArchitectView {
   private paintAssist(): void {
     const button = this.panel?.querySelector<HTMLButtonElement>('.architect-assist'); if (!button) return;
     button.hidden = !this.assistEnabled || !this.options.assist || Boolean(this.options.remote?.(this.taskId));
-    button.textContent = this.selected ? 'Review with Jev' : 'Suggest worker';
+    button.textContent = this.selected ? '用 Jev 评审' : '推荐成员';
   }
   setTask(taskId: string, team: TeamSnapshot | null, providers: Provider[]): void {
     const same = taskId === this.taskId && team;
@@ -384,7 +384,7 @@ export class ArchitectView {
     if (!this.team || this.panel) return;
     this.childAgents?.setTask('', false);
     const panel = document.createElement('section'); panel.className = 'architect-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Workers');
-    panel.innerHTML = `<div class="architect-panel-heading"><button class="icon-button architect-back" aria-label="Back to workers" hidden>${icon('back')}</button><strong class="architect-panel-summary"></strong><small class="architect-panel-count"></small><span class="architect-panel-controls"><button class="icon-button" data-team-control="pause" aria-label="Pause team" title="Pause team">${icon('pause')}</button><button class="icon-button" data-team-control="resume" aria-label="Resume team" title="Resume team">${icon('play')}</button><button class="icon-button" data-team-control="stop" aria-label="Stop team" title="Stop team">${icon('stop')}</button><button class="icon-button architect-configure" aria-label="View team setup" title="Team setup">${icon('settings')}</button></span><button class="icon-button architect-close" aria-label="Close workers" title="关闭">${icon('close')}</button></div><p class="architect-panel-error" role="status" hidden></p><span class="sr-only architect-panel-live" aria-live="polite"></span><div class="architect-panel-tally" hidden><span class="architect-panel-tally-text"></span><span class="sr-only architect-panel-tally-readable"></span><span class="architect-panel-tally-measure" aria-hidden="true" inert></span><span class="architect-progress" role="progressbar" aria-label="Workers done" aria-valuemin="0"><span class="architect-progress-fill"></span></span></div><p class="architect-panel-tally-hidden" id="architect-tally-hidden" hidden></p><p class="architect-panel-access" hidden>${infoMark(ACCESS_EXCEPTION, 'Deploy and scheduling exception', false, true)}<span class="architect-panel-access-text">Workers have full access; approvals are automatic.</span><button type="button" class="icon-button architect-panel-access-dismiss" aria-label="Dismiss the full-access note" title="Dismiss">${icon('close')}</button></p><div class="architect-panel-scroll"><div class="council-slot"></div><div class="architect-worker-list" aria-label="Workers" aria-describedby="architect-workers-hint"></div><p class="architect-worker-keyhint" aria-hidden="true"><span>↑↓ move</span> · <span>→ shows details</span> · <span>← hides</span> · <span>Enter opens</span></p><span class="sr-only" id="architect-workers-hint">Up and down arrows move between workers; Home and End jump to the first and last. Right arrow shows details, left arrow hides them, Enter opens the transcript.</span><div class="architect-worker-detail" hidden><div class="architect-worker-meta"></div><details class="architect-assignment"><summary>Assignment & file scope</summary><p></p><small></small></details><details class="architect-worker-checkpoint" hidden><summary>Latest checkpoint <time></time></summary><dl><div><dt>Progress</dt><dd data-checkpoint="summary"></dd></div><div><dt>下一个</dt><dd data-checkpoint="nextSteps"></dd></div><div class="architect-checkpoint-blocker"><dt>Blocked</dt><dd data-checkpoint="blocker"></dd></div></dl></details><div class="architect-worker-history"></div><div class="architect-worker-live"></div><div class="architect-worker-tools"></div><div class="architect-worker-approvals"></div><div class="architect-worker-inputs"></div><p class="architect-worker-empty" role="status"></p><button class="secondary-button architect-history-retry" hidden>Retry loading worker</button></div></div>`;
+    panel.innerHTML = `<div class="architect-panel-heading"><button class="icon-button architect-back" aria-label="返回成员列表" hidden>${icon('back')}</button><strong class="architect-panel-summary"></strong><small class="architect-panel-count"></small><span class="architect-panel-controls"><button class="icon-button" data-team-control="pause" aria-label="暂停团队" title="暂停团队">${icon('pause')}</button><button class="icon-button" data-team-control="resume" aria-label="恢复团队" title="恢复团队">${icon('play')}</button><button class="icon-button" data-team-control="stop" aria-label="停止团队" title="停止团队">${icon('stop')}</button><button class="icon-button architect-configure" aria-label="查看团队配置" title="团队配置">${icon('settings')}</button></span><button class="icon-button architect-close" aria-label="关闭成员列表" title="关闭">${icon('close')}</button></div><p class="architect-panel-error" role="status" hidden></p><span class="sr-only architect-panel-live" aria-live="polite"></span><div class="architect-panel-tally" hidden><span class="architect-panel-tally-text"></span><span class="sr-only architect-panel-tally-readable"></span><span class="architect-panel-tally-measure" aria-hidden="true" inert></span><span class="architect-progress" role="progressbar" aria-label="已完成的成员数" aria-valuemin="0"><span class="architect-progress-fill"></span></span></div><p class="architect-panel-tally-hidden" id="architect-tally-hidden" hidden></p><p class="architect-panel-access" hidden>${infoMark(ACCESS_EXCEPTION, 'Deploy and scheduling exception', false, true)}<span class="architect-panel-access-text">Workers have full access; approvals are automatic.</span><button type="button" class="icon-button architect-panel-access-dismiss" aria-label="Dismiss the full-access note" title="关闭">${icon('close')}</button></p><div class="architect-panel-scroll"><div class="council-slot"></div><div class="architect-worker-list" aria-label="团队成员" aria-describedby="architect-workers-hint"></div><p class="architect-worker-keyhint" aria-hidden="true"><span>↑↓ move</span> · <span>→ shows details</span> · <span>← hides</span> · <span>Enter opens</span></p><span class="sr-only" id="architect-workers-hint">Up and down arrows move between workers; Home and End jump to the first and last. Right arrow shows details, left arrow hides them, Enter opens the transcript.</span><div class="architect-worker-detail" hidden><div class="architect-worker-meta"></div><details class="architect-assignment"><summary>任务与文件范围</summary><p></p><small></small></details><details class="architect-worker-checkpoint" hidden><summary>最近检查点 <time></time></summary><dl><div><dt>进度</dt><dd data-checkpoint="summary"></dd></div><div><dt>下一个</dt><dd data-checkpoint="nextSteps"></dd></div><div class="architect-checkpoint-blocker"><dt>受阻</dt><dd data-checkpoint="blocker"></dd></div></dl></details><div class="architect-worker-history"></div><div class="architect-worker-live"></div><div class="architect-worker-tools"></div><div class="architect-worker-approvals"></div><div class="architect-worker-inputs"></div><p class="architect-worker-empty" role="status"></p><button class="secondary-button architect-history-retry" hidden>重试加载成员</button></div></div>`;
     this.panel = panel; this.host.append(panel);
     // Tool rows in a worker's history name that worker's files: thumbnails are stamped with the worker shown when
     // they render, load near the viewport and open the viewer instead of toggling the row.
@@ -451,7 +451,7 @@ export class ArchitectView {
   async openWorker(workerId: string, subagentId?: string, from?: HTMLElement): Promise<void> {
     this.returnFocus = from && !this.panel?.contains(from) ? from : this.returnFocus;
     const worker = this.team?.workers.find(worker => worker.id === workerId);
-    if (!worker) throw new Error('This worker is no longer available.');
+    if (!worker) throw new Error('此成员已不可用。');
     if (subagentId) {
       this.close();
       if (!this.childAgents) {
@@ -494,8 +494,8 @@ export class ArchitectView {
     if (!team) { this.close(); return; }
     const done = team.workers.filter(w => w.status === 'completed' || w.abandoned).length;
     const asking = team.workers.some(w => !w.abandoned && this.needsInput(w.sessionId));
-    const progress = asking ? 'Needs you' : team.workers.length ? `${done}/${team.workers.length}` : 'Ready';
-    const trigger = `${icon('team')}<span>Architect & workers</span><small>${progress}</small>${icon('chevron')}`;
+    const progress = asking ? '需要你处理' : team.workers.length ? `${done}/${team.workers.length}` : 'Ready';
+    const trigger = `${icon('team')}<span>架构师与成员</span><small>${progress}</small>${icon('chevron')}`;
     if (this.trigger.dataset.painted !== trigger) { this.trigger.innerHTML = trigger; this.trigger.dataset.painted = trigger; }
     this.trigger.dataset.status = asking ? 'waiting' : team.status;
     if (!this.panel) return;
@@ -506,9 +506,9 @@ export class ArchitectView {
     panel.querySelector<HTMLElement>('.architect-configure')!.hidden = Boolean(team.config.auto) || remote;
     const heldUntil = teamHeldUntil(team);
     // Asking, the header says so generically: the Council card below names Council and its state.
-    panel.querySelector<HTMLElement>('.architect-panel-summary')!.textContent = heldUntil ? `Usage limit, resumes at ${resetTime(heldUntil)}` : team.councilStatus?.state === 'asking' ? 'Waiting for you' : teamActive(team) ? 'Architect is working…' : statusNames[team.status];
+    panel.querySelector<HTMLElement>('.architect-panel-summary')!.textContent = heldUntil ? `达到用量上限，将在 ${resetTime(heldUntil)} 恢复` : team.councilStatus?.state === 'asking' ? '正在等待你处理' : teamActive(team) ? '架构师正在处理…' : statusNames[team.status];
     const count = panel.querySelector<HTMLElement>('.architect-panel-count')!;
-    count.textContent = `${team.workers.length} ${team.workers.length === 1 ? 'worker' : 'workers'}`; count.title = `Round ${team.round}`;
+    count.textContent = `${team.workers.length} ${team.workers.length === 1 ? 'worker' : 'workers'}`; count.title = `第 ${team.round} 轮`;
     // The list's tally already counts the workers.
     count.hidden = Boolean(team.workers.length) && !worker;
     panel.querySelector<HTMLButtonElement>('[data-team-control=pause]')!.hidden = !teamActive(team) || remote;
@@ -522,7 +522,7 @@ export class ArchitectView {
     // A Council refusal is written for the lead: the user reads plain words, as a notice.
     const notice = councilNotice(team);
     // The Council card shows its notice; the error line does not repeat it.
-    const notes = [heldUntil && team.error && LEAD_RETRY.test(team.error) ? '' : notice ? (team.config.council ? '' : notice) : team.error, teamCut(team) && 'Some agent details were left out to fit. Open this task on the other computer to see them.', remote && 'Messages between teammates stay on the other computer.'].filter(Boolean);
+    const notes = [heldUntil && team.error && LEAD_RETRY.test(team.error) ? '' : notice ? (team.config.council ? '' : notice) : team.error, teamCut(team) && '部分 Agent 详情未随任务传输。可在另一台电脑打开此任务查看。', remote && '团队内部消息保留在另一台电脑。'].filter(Boolean);
     const error = panel.querySelector<HTMLElement>('.architect-panel-error')!; error.textContent = notes.join(' '); error.hidden = !notes.length;
     // Pausing or stopping is the user's own choice, and neither a quiet lead nor one retrying is a failure.
     error.classList.toggle('is-notice', !team.error || Boolean(notice) || (team.status === 'paused' && /^Team (paused|stopped)\./.test(team.error)) || /^The lead is quiet:/.test(team.error) || LEAD_RETRY.test(team.error));
@@ -539,8 +539,8 @@ export class ArchitectView {
     // A Plan (read-only) or Standard lead may not edit freely itself, so the note says plainly that its workers can.
     // Worded without picker labels, which differ by harness (Codex calls Plan "Read only").
     // One line at the default 400px panel (the tooltip adds the deploy and scheduling exception).
-    const accessLine = leadMode === 'plan' ? 'Workers can edit files, though this lead is read-only.'
-      : leadMode === 'ask' ? 'Workers have full access; only the lead needs approval.' : 'Workers have full access; approvals are automatic.';
+    const accessLine = leadMode === 'plan' ? '当前负责人为只读权限，成员可以编辑文件。'
+      : leadMode === 'ask' ? '成员拥有完全访问权限，负责人仍需审批。' : 'Workers have full access; approvals are automatic.';
     const accessText = access.querySelector('.architect-panel-access-text')!.firstChild!;
     if (accessText.textContent !== accessLine) accessText.textContent = accessLine;
     panel.querySelector<HTMLElement>('.architect-worker-list')!.hidden = Boolean(worker);
@@ -556,7 +556,7 @@ export class ArchitectView {
     if (worker) {
       const meta = panel.querySelector<HTMLElement>('.architect-worker-meta')!;
       const queueReason = workerQueueReason(worker, team.workers, team.config.maxParallel);
-      const facts = [modelName(worker, this.providers), worker.reasoningEffort ? `${effortLabel(worker.reasoningEffort)}${worker.note ? ' (adjusted)' : ''}` : '', workerWord(worker, workerState(worker, team), this.needsApproval(worker.sessionId), this.needsInput(worker.sessionId)).full, worker.readOnly ? 'Read only' : ''].filter(Boolean).join(' · ');
+      const facts = [modelName(worker, this.providers), worker.reasoningEffort ? `${effortLabel(worker.reasoningEffort)}${worker.note ? ' (adjusted)' : ''}` : '', workerWord(worker, workerState(worker, team), this.needsApproval(worker.sessionId), this.needsInput(worker.sessionId)).full, worker.readOnly ? '只读' : ''].filter(Boolean).join(' · ');
       const head = `${providerLogo(worker.provider)}<div class="architect-worker-copy"><strong>${escape(worker.name)}</strong><small>${escape(facts)}</small><small class="architect-worker-queue" role="status"></small><small class="architect-worker-error" role="status"></small></div>`;
       // The queue reason and error are live: their elements stay and only their text changes, so it is announced.
       if (meta.dataset.head !== head) { meta.innerHTML = head; meta.dataset.head = head; }
@@ -564,7 +564,7 @@ export class ArchitectView {
       if (queue.textContent !== (queueReason ?? '')) { queue.textContent = queueReason ?? ''; queue.dataset.tip = queueReason ?? ''; }
       if (error.textContent !== (worker.error ?? '')) { error.textContent = worker.error ?? ''; error.title = worker.error ?? ''; }
       panel.querySelector<HTMLElement>('.architect-assignment p')!.textContent = worker.assignment;
-      panel.querySelector<HTMLElement>('.architect-assignment small')!.textContent = worker.readOnly ? 'Read only · no writes' : worker.files.length ? `Write scope: ${worker.files.join(', ')}` : 'Write scope: shared checkout';
+      panel.querySelector<HTMLElement>('.architect-assignment small')!.textContent = worker.readOnly ? '只读 · 禁止写入' : worker.files.length ? `可写范围：${worker.files.join(', ')}` : '可写范围：共享项目副本';
       const checkpoint = panel.querySelector<HTMLDetailsElement>('.architect-worker-checkpoint')!;
       checkpoint.hidden = !worker.checkpoint;
       if (checkpoint.dataset.workerId !== worker.id) { checkpoint.open = false; checkpoint.dataset.workerId = worker.id; }
@@ -617,7 +617,7 @@ export class ArchitectView {
       host.remove(); this.paint(); this.paintLive();
     } catch (error) {
       // The reason is for the log; the reader gets a plain sentence.
-      console.error('Could not answer the worker approval', { sessionId, requestId, approved, error });
+      console.error('无法处理成员的审批请求', { sessionId, requestId, approved, error });
       host.querySelector('small')!.textContent = '无法发送回复，成员可能已停止。';
       buttons.forEach(button => { button.disabled = false; });
       focused?.focus({ preventScroll: true });
@@ -696,7 +696,7 @@ export class ArchitectView {
             if (tool.status !== 'running' && current?.tools.get(tool.id)?.status === 'running') current.tools.set(tool.id, tool);
             article.dataset.savedToolId = tool.id; article.innerHTML = renderToolActivity(tool, 'tool:' + tool.id); } else article.textContent = message.content; }
         else {
-          const label = document.createElement('small'); label.textContent = message.role === 'assistant' ? worker.name : message.role === 'user' ? 'Assignment' : 'Activity';
+          const label = document.createElement('small'); label.textContent = message.role === 'assistant' ? worker.name : message.role === 'user' ? '分派任务' : '活动';
           const body = document.createElement('div'); body.className = 'markdown';
           article.append(label, body); bindFileLinkContext(body, fileContext); paints.push(markdown(body, message.content, scroll));
           if (message.role === 'user' || message.role === 'assistant') {
@@ -716,7 +716,7 @@ export class ArchitectView {
         if (live.ended) { live.body.set(''); live.tools.clear(); }
         else if (page.messages.some(message => message.role === 'assistant' && message.content === live.text)) live.body.set('');
       }
-      empty.textContent = !this.historyMessages.size && !live?.text ? worker.error || worker.summary || (worker.status === 'queued' ? '' : 'Waiting for the worker’s first response.') : '';
+      empty.textContent = !this.historyMessages.size && !live?.text ? worker.error || worker.summary || (worker.status === 'queued' ? '' : '正在等待成员首次回复。') : '';
       this.paintLive();
       if (initial) scroll.scrollTop = scroll.scrollHeight; else restore();
       loaded = true;
@@ -782,7 +782,7 @@ export class ArchitectView {
       // Kept for older or unusual hosts, which can still forward a pending worker approval (current
       // hosts auto-grant or clear them); when one arrives, the decision is the user's.
       const card = document.createElement('div'); card.className = 'approval-card architect-needs-approval'; card.dataset.requestId = id;
-      card.innerHTML = `<strong class="architect-worker-alert"><span class="architect-worker-alert-icon" data-state-tone="near">${icon('alert')}</span><span>Needs approval</span></strong><p class="architect-approval-reason">Automatic approval didn’t apply; your decision is needed.</p>${requestHtml(text)}<div><button class="secondary-button" type="button">Deny</button><button class="primary-button" type="button">Approve</button></div><small role="alert"></small>`;
+      card.innerHTML = `<strong class="architect-worker-alert"><span class="architect-worker-alert-icon" data-state-tone="near">${icon('alert')}</span><span>等待批准</span></strong><p class="architect-approval-reason">无法自动批准，请你决定。</p>${requestHtml(text)}<div><button class="secondary-button" type="button">拒绝</button><button class="primary-button" type="button">批准</button></div><small role="alert"></small>`;
       card.tabIndex = -1; card.setAttribute('role', 'group'); card.setAttribute('aria-label', approvalLabel(worker.name, text));
       card.querySelectorAll<HTMLButtonElement>('button').forEach((button, index) => button.addEventListener('click', () => { void this.respondApproval(worker.sessionId, id, index === 1, card); }));
       approvals.append(card); markScrollRegions(card);

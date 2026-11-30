@@ -30,16 +30,16 @@ export type RoutingCatalog = {
   team: ReturnType<typeof teamModels<ProviderModel>>;
 }[];
 
-const MODES: [RoutingMode, string][] = [['cheapest', 'Cheap'], ['balanced', 'Balanced'], ['quality', 'Best']];
+const MODES: [RoutingMode, string][] = [['cheapest', '低成本'], ['balanced', '均衡'], ['quality', '高成功率']];
 const MIN_P = 30, MAX_P = 90, DEFAULT_P = 50;
-const HELP = 'Panda Router runs locally. For each worker it predicts which of your installed models is likely to succeed and picks one by your mode. Balanced weighs success against cost; Cheap takes the lowest cost above the minimum chance of success and moves up only if review fails; Best takes the likeliest to succeed. The Team button in the prompt box sets the same mode. The first use downloads a 35 MB profiler from GitHub.';
+const HELP = 'Panda Router 在本机运行。它会预测已安装模型的成功率，并按所选模式给团队成员分配模型。均衡模式兼顾成功率和费用。低成本模式选用达到最低成功率且费用最低的模型，评审失败时才提高档位。高成功率模式优先选择最可能成功的模型。输入区的团队按钮可设置同一模式。首次使用会从 GitHub 下载 35 MB 的评估模型。';
 const HEALTH_REFRESH_MS = 30_000;
 const money = (usd: number) => usd < 0.01 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(2)}`;
 const percent = (p: number) => `${Math.round(p * 100)}%`;
 
 export function mountModelRouting(host: HTMLElement, options: ModelRoutingOptions): { dispose(): void; refresh(providers: ModelRoutingOptions['providers']): void } {
   host.innerHTML = `<div class="settings-group model-routing">
-    <div class="setting-row"><div><strong>模型路由 ${infoMark(HELP, 'About model routing')}</strong></div></div>
+    <div class="setting-row"><div><strong>模型路由 ${infoMark(HELP, '关于模型路由')}</strong></div></div>
     <div class="setting-row"><div><strong>通过 Panda Router 为成员选择模型</strong></div><input type="checkbox" class="settings-switch routing-enabled" aria-label="通过 Panda Router 为成员选择模型"></div>
     <div class="setting-row"><div><strong>模式</strong></div><div class="routing-modes" role="radiogroup" aria-label="路由模式">${MODES.map(([id, label]) => `<button type="button" role="radio" aria-checked="false" tabindex="-1" data-mode="${id}">${label}</button>`).join('')}</div></div>
     <div class="setting-row routing-minp-row" hidden><div><strong>最低成功概率</strong></div><input type="number" class="routing-minp" aria-label="最低成功概率（百分比）" min="${MIN_P}" max="${MAX_P}" step="1"></div>
@@ -49,11 +49,11 @@ export function mountModelRouting(host: HTMLElement, options: ModelRoutingOption
       <div class="routing-result" role="status" aria-live="polite" hidden></div></div>
   </div>
   <div class="settings-group routing-health" role="group" aria-label="不可用的模型" hidden>
-    <div class="setting-row"><div><strong>不可用模型 ${infoMark('Panda Router skips these models until their cooldown ends because their runs failed, and a team worker on one of them moves to the same model on another harness. Allow now lets the router pick it again.', 'About unavailable models')}</strong></div><button type="button" class="secondary-button routing-health-clear" aria-label="立即放行所有不可用模型">全部放行</button></div>
+    <div class="setting-row"><div><strong>不可用模型 ${infoMark('这些模型运行失败，冷却结束前 Panda Router 会跳过它们。使用其中某个模型的团队成员会切换到另一 Agent CLI 上的同一模型。选择“立即恢复”可让路由再次选用该模型。', '关于暂不可用的模型')}</strong></div><button type="button" class="secondary-button routing-health-clear" aria-label="立即放行所有不可用模型">全部放行</button></div>
     <div class="routing-health-rows"></div>
   </div>
   <div class="settings-group routing-pool" role="group" aria-label="团队可用模型">
-    <div class="setting-row"><div><strong>团队可用模型 ${infoMark('Turned-off harnesses and models are never picked for team workers: Panda Router skips them, profiles and fallbacks never staff them and a failed worker never fails over to them. A model the lead is explicitly asked to use still runs.', 'About models for teams')}</strong><small class="routing-pool-note" role="status" data-live></small></div></div>
+    <div class="setting-row"><div><strong>团队可用模型 ${infoMark('关闭的 Agent CLI 和模型不会在路由、配置和故障切换时分配给团队成员。明确指定给负责人的模型仍可使用。', '关于团队模型')}</strong><small class="routing-pool-note" role="status" data-live></small></div></div>
     <p class="routing-pool-warning" role="alert" hidden>团队尚未启用模型，成员将使用负责人的模型。</p>
     <div class="routing-pool-rows"></div>
   </div>
@@ -99,7 +99,7 @@ export function mountModelRouting(host: HTMLElement, options: ModelRoutingOption
       const model = provider?.models.find(m => m.id === entry.model)?.name ?? entry.model;
       const providerName = provider?.name ?? entry.provider;
       const minutes = Math.max(1, Math.ceil((entry.until - Date.now()) / 60_000));
-      const left = entry.providerDown ? `All ${providerName} models paused ${minutes} min` : `Paused ${minutes} min`;
+      const left = entry.providerDown ? `${providerName} 的所有模型已暂停 ${minutes} 分钟` : `已暂停 ${minutes} 分钟`;
       const existing = [...healthRows.children].find(row => (row as HTMLElement).dataset.key === key);
       if (existing) {
         const small = existing.querySelector('.routing-health-left')!;
@@ -109,7 +109,7 @@ export function mountModelRouting(host: HTMLElement, options: ModelRoutingOption
       const label = `${model} · ${providerName}`;
       const row = document.createElement('div');
       row.className = 'setting-row routing-health-row'; row.dataset.key = key;
-      row.innerHTML = `<div>${providerLogo(entry.provider as ProviderId, 'routing-logo')}<strong>${escape(label)} ${infoMark(entry.reason, `Why ${label} is paused`)}</strong><small class="routing-health-left">${escape(left)}</small></div>`
+      row.innerHTML = `<div>${providerLogo(entry.provider as ProviderId, 'routing-logo')}<strong>${escape(label)} ${infoMark(entry.reason, `查看 ${label} 暂停的原因`)}</strong><small class="routing-health-left">${escape(left)}</small></div>`
         + `<button type="button" class="secondary-button routing-health-retry" data-provider="${escape(entry.provider)}" data-model="${escape(entry.model)}" aria-label="立即放行 ${escape(label)}">立即放行</button>`;
       healthRows.append(row);
     }
@@ -144,7 +144,7 @@ export function mountModelRouting(host: HTMLElement, options: ModelRoutingOption
     if (document.activeElement !== minP) minP.value = String(Math.round(next.minP * 100));
     off.hidden = next.enabled; text.disabled = routeButton.disabled = !next.enabled;
     if (next.profiler === 'downloading') poll();
-    statusText.textContent = { ready: 'Ready', downloading: 'Downloading…', missing: 'Not downloaded', failed: `Failed: ${next.error ?? 'unknown error'}`, unavailable: `Keyword heuristic: ${next.error ?? 'the profiler cannot run here'}` }[next.profiler];
+    statusText.textContent = { ready: 'Ready', downloading: 'Downloading…', missing: '尚未下载', failed: `失败：${next.error ?? 'unknown error'}`, unavailable: `已按关键词估算：${next.error ?? 'the profiler cannot run here'}` }[next.profiler];
     prepare.hidden = next.profiler === 'ready' || next.profiler === 'downloading' || next.profiler === 'unavailable';
     prepare.textContent = next.profiler === 'failed' ? '重试' : '下载';
   };
@@ -184,7 +184,7 @@ export function mountModelRouting(host: HTMLElement, options: ModelRoutingOption
       if (disposed) return;
       const row = (m: RoutedModel, label: string) => `<li><span class="routing-label">${label}</span><span class="routing-name">${escape(m.name)}</span><span>${percent(m.pSuccess)}</span><span>${money(m.estCostUsd)}</span></li>`;
       const alternatives = route.ranking.filter(m => !route.pick || m.cardId !== route.pick.cardId).slice(0, 4);
-      result.innerHTML = `<p class="routing-summary">难度 ${route.difficulty}/10 · ${escape(route.category)} · ${route.profiler === 'onnx' ? 'ONNX profiler' : 'keyword heuristic'} · ${Math.round(route.latencyMs)} ms</p>`
+      result.innerHTML = `<p class="routing-summary">难度 ${route.difficulty}/10 · ${escape(route.category)} · ${route.profiler === 'onnx' ? 'ONNX 评估模型' : 'keyword heuristic'} · ${Math.round(route.latencyMs)} ms</p>`
         + (route.pick ? `<ul class="routing-ranking" aria-label="路由结果">${row(route.pick, 'Pick')}${alternatives.map(m => row(m, 'Also')).join('')}</ul>` : '<p>没有合适的已评级模型，将由负责人选择。</p>');
     } catch (cause) { fail(cause); }
     finally { routeButton.disabled = !status?.enabled; }
@@ -259,7 +259,7 @@ function mountPool(group: HTMLElement, options: ModelRoutingOptions, fail: (caus
     const counts = catalog.filter(p => !providerOff(p.id))
       .map(p => p.full.length ? p.team.models.filter(m => !modelOff(p.id, m.id)).length : 1);
     const on = counts.reduce((sum, n) => sum + n, 0);
-    note.textContent = catalogReady ? `${on} model${on === 1 ? '' : 's'} on` : '';
+    note.textContent = catalogReady ? `已开启 ${on} 个模型` : '';
     warning.hidden = !loaded || !catalogReady || on > 0;
     if (loaded) onChange(shown);
   };

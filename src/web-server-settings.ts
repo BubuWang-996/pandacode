@@ -40,17 +40,17 @@ export type AllowedHostsParse = { ok: true; hosts: string[] } | { ok: false; err
 
 export const MAX_PORT = 65535;
 export const MAX_ALLOWED_HOSTS = 8;
-const PORT_RANGE_ERROR = `Enter a port between 0 and ${MAX_PORT} (0 picks an open port automatically).`;
-const SERVE_TIP = 'Serves this live PandaCode session to a browser with a secret access token. By default it listens only on 127.0.0.1; to reach it from another machine, forward the port over an SSH tunnel or add a trusted host name.';
-const PORT_TIP = 'Any open port from 1 to 65535, or 0 to let the system choose one. A browser tab that applies the change moves to the new port; other connected browsers disconnect and need the new link.';
-const HOST_TIP = 'The IP address the web server binds to. 127.0.0.1 accepts connections from this computer only; 0.0.0.0 or a private Tailscale address lets other machines reach it. The secret access token is still required.';
+const PORT_RANGE_ERROR = `请输入 0 至 ${MAX_PORT} 的端口。填 0 时自动选择可用端口。`;
+const SERVE_TIP = '使用访问 Token 在浏览器中打开当前 PandaCode 会话。默认仅监听 127.0.0.1。若要从其他电脑访问，请使用 SSH 隧道转发端口，或添加受信任的主机名。';
+const PORT_TIP = '可使用 1 至 65535 中空闲的端口，填 0 由系统分配。应用更改的浏览器标签页会切换到新端口，其他浏览器需用新链接重新连接。';
+const HOST_TIP = 'Web 服务的监听地址。127.0.0.1 只接受本机连接。使用 0.0.0.0 或私有 Tailscale 地址时，其他电脑也可访问，但仍需访问 Token。';
 const ALLOWED_HOSTS_TIP = 'Host names the server accepts in a browser address, such as a Tailscale MagicDNS name (my-mac.tail1234.ts.net). Enter up to 8, lowercase, separated by commas. With a loopback bind, the session link uses https://<first name> ，仍需访问 Token。';
-const BROWSER_HOST_NOTE = 'The bind address and trusted host names can only be changed on the PandaCode machine.';
-const MOVE_DETAIL = 'This tab will try to open the new port. If you connected through an SSH tunnel or port forward, update it to point to the new port.';
-const STOP_TITLE = 'Stop the web server?';
+const BROWSER_HOST_NOTE = '只能在运行 PandaCode 的电脑上修改监听地址和受信任的主机名。';
+const MOVE_DETAIL = '此标签页会尝试打开新端口。若通过 SSH 隧道或端口转发连接，请将它指向新端口。';
+const STOP_TITLE = '停止 Web 服务？';
 /** How to get the server back, for the desktop app and headless `pandacode serve` alike. */
-const RECONNECT_HINT = 'You can turn it back on in the PandaCode desktop app or by restarting pandacode serve.';
-const STOP_DETAIL = `This browser tab will disconnect. ${RECONNECT_HINT}`;
+const RECONNECT_HINT = '可在 PandaCode 桌面应用中重新开启，或重新运行 pandacode serve。';
+const STOP_DETAIL = `此浏览器标签页将断开。${RECONNECT_HINT}`;
 const LOOPBACK_HOSTS = new Set(['', '::1', '[::1]', '0:0:0:0:0:0:0:1', 'localhost', '::ffff:127.0.0.1']);
 /** Any address in 127.0.0.0/8, as Rust's `IpAddr::is_loopback()` counts it. */
 const LOOPBACK_V4 = /^127(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
@@ -106,10 +106,10 @@ export function reachableDisplayUrl(url: string, browserOrigin: string, inBrowse
 /** Validates the port field: digits only, 0 through 65535 (0 = automatic). */
 export function parsePortInput(raw: string): PortParse {
   const text = String(raw ?? '').trim();
-  if (!text) return { ok: false, error: 'Enter a port number.' };
-  if (!/^\d+$/.test(text)) return { ok: false, error: `“${text.slice(0, 12)}” is not a port. ${PORT_RANGE_ERROR}` };
+  if (!text) return { ok: false, error: '请输入端口号。' };
+  if (!/^\d+$/.test(text)) return { ok: false, error: `“${text.slice(0, 12)}”不是有效的端口。${PORT_RANGE_ERROR}` };
   const port = Number(text);
-  if (!Number.isSafeInteger(port) || port > MAX_PORT) return { ok: false, error: `Port ${text.slice(0, 12)} is too large. ${PORT_RANGE_ERROR}` };
+  if (!Number.isSafeInteger(port) || port > MAX_PORT) return { ok: false, error: `端口 ${text.slice(0, 12)} 过大。${PORT_RANGE_ERROR}` };
   return { ok: true, port };
 }
 
@@ -127,7 +127,7 @@ function looksLikeIpv6(text: string): boolean {
 /** Validates the bind-address field: an IPv4 or IPv6 literal (brackets around IPv6 are accepted), or
  *  empty for the 127.0.0.1 default. The backend takes an IP, so a host name is rejected here. */
 export function parseHostInput(raw: string): HostParse {
-  if (typeof raw !== 'string') return { ok: false, error: `Enter an IP address (for example ${LOCAL_HOST} or ::1).` };
+  if (typeof raw !== 'string') return { ok: false, error: `请输入 IP 地址（例如 ${LOCAL_HOST} 或 ::1）。` };
   let text = raw.trim();
   if (!text) return { ok: true, host: LOCAL_HOST };
   const original = text;
@@ -158,7 +158,7 @@ function allowedHostProblem(entry: string): string {
 /** Validates the trusted-host-names field: comma/whitespace separated, lowercase, trimmed, de-duplicated
  *  and capped. Empty is allowed (no trusted names). */
 export function parseAllowedHostsInput(raw: string): AllowedHostsParse {
-  if (typeof raw !== 'string') return { ok: false, error: 'Enter trusted host names, separated by commas.' };
+  if (typeof raw !== 'string') return { ok: false, error: '请输入受信任的主机名，用逗号分隔。' };
   const hosts: string[] = [];
   for (const entry of raw.split(/[\s,]+/)) {
     const text = entry.trim().toLowerCase();
@@ -167,7 +167,7 @@ export function parseAllowedHostsInput(raw: string): AllowedHostsParse {
     if (problem) return { ok: false, error: problem };
     if (hosts.includes(text)) continue;
     hosts.push(text);
-    if (hosts.length > MAX_ALLOWED_HOSTS) return { ok: false, error: `Enter at most ${MAX_ALLOWED_HOSTS} trusted host names.` };
+    if (hosts.length > MAX_ALLOWED_HOSTS) return { ok: false, error: `最多输入 ${MAX_ALLOWED_HOSTS} 个受信任的主机名。` };
   }
   return { ok: true, hosts };
 }
@@ -242,17 +242,17 @@ export function mountWebServerSettings(root: HTMLElement, host: WebServerHost): 
     const clients = s.clients > 0 ? ` · ${s.clients} ${s.clients === 1 ? 'browser' : 'browsers'} connected` : '';
     const subtitle = s.running
       ? `<span class="remote-dot" data-online="true" role="img" aria-label="运行中"></span><span>正在监听 ${escape(displayHost)}:${s.port}</span>${clients}`
-      : s.error ? `<span class="web-server-state-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span>${escape(s.error)}</span>` : `Off · binds only to ${LOCAL_HOST}`;
-    return `<div class="setting-row web-server-row" data-row="enabled"><div><strong>在浏览器中使用</strong><small class="web-server-state">${subtitle}</small></div><input type="checkbox" class="settings-switch" id="web-server-enabled" aria-label="在浏览器中使用" ${shownEnabled() ? 'checked' : ''} ${saving ? 'disabled' : ''}>${infoMark(SERVE_TIP, 'About serving in a browser')}</div>`;
+      : s.error ? `<span class="web-server-state-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span>${escape(s.error)}</span>` : `已关闭 · 仅监听 ${LOCAL_HOST}`;
+    return `<div class="setting-row web-server-row" data-row="enabled"><div><strong>在浏览器中使用</strong><small class="web-server-state">${subtitle}</small></div><input type="checkbox" class="settings-switch" id="web-server-enabled" aria-label="在浏览器中使用" ${shownEnabled() ? 'checked' : ''} ${saving ? 'disabled' : ''}>${infoMark(SERVE_TIP, '关于在浏览器中访问')}</div>`;
   }
   function portRow(): string {
-    return `<div class="setting-row web-server-row" data-row="port"><div><strong>端口</strong><small>可用端口（1–65535），填 0 自动选择</small></div><span class="web-server-port-controls"><input type="text" id="web-server-port" class="web-server-port-input" inputmode="numeric" autocomplete="off" maxlength="5" aria-label="Web 服务端口" value="${escape(portDraft)}"${error && errorTarget === 'port' ? ' aria-invalid="true" aria-describedby="web-server-port-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply ${saving || !portDirty ? 'disabled' : ''}>应用</button></span>${infoMark(PORT_TIP, 'About the web server port')}</div>`;
+    return `<div class="setting-row web-server-row" data-row="port"><div><strong>端口</strong><small>可用端口（1–65535），填 0 自动选择</small></div><span class="web-server-port-controls"><input type="text" id="web-server-port" class="web-server-port-input" inputmode="numeric" autocomplete="off" maxlength="5" aria-label="Web 服务端口" value="${escape(portDraft)}"${error && errorTarget === 'port' ? ' aria-invalid="true" aria-describedby="web-server-port-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply ${saving || !portDirty ? 'disabled' : ''}>应用</button></span>${infoMark(PORT_TIP, '关于 Web 服务端口')}</div>`;
   }
   function hostRow(): string {
-    return `<div class="setting-row web-server-row" data-row="host"><div><strong>监听地址</strong><small>要监听的 IP 地址（默认 ${LOCAL_HOST}）</small></div><span class="web-server-port-controls"><input type="text" id="web-server-host" class="web-server-port-input web-server-host-input" inputmode="url" autocomplete="off" spellcheck="false" maxlength="47" aria-label="Web 服务监听地址" placeholder="${LOCAL_HOST}" value="${escape(hostDraft)}"${error && errorTarget === 'host' ? ' aria-invalid="true" aria-describedby="web-server-host-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply-host ${saving || !hostDirty ? 'disabled' : ''}>应用</button></span>${infoMark(HOST_TIP, 'About the web server bind address')}</div>`;
+    return `<div class="setting-row web-server-row" data-row="host"><div><strong>监听地址</strong><small>要监听的 IP 地址（默认 ${LOCAL_HOST}）</small></div><span class="web-server-port-controls"><input type="text" id="web-server-host" class="web-server-port-input web-server-host-input" inputmode="url" autocomplete="off" spellcheck="false" maxlength="47" aria-label="Web 服务监听地址" placeholder="${LOCAL_HOST}" value="${escape(hostDraft)}"${error && errorTarget === 'host' ? ' aria-invalid="true" aria-describedby="web-server-host-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply-host ${saving || !hostDirty ? 'disabled' : ''}>应用</button></span>${infoMark(HOST_TIP, '关于 Web 服务监听地址')}</div>`;
   }
   function allowedHostsRow(): string {
-    return `<div class="setting-row web-server-row" data-row="allowed-hosts"><div><strong>受信任的主机名</strong><small>浏览器可使用的主机名，用逗号分隔，例如 my-mac.tail1234.ts.net</small></div><span class="web-server-port-controls"><input type="text" id="web-server-allowed-hosts" class="web-server-port-input web-server-allowed-hosts-input" inputmode="url" autocomplete="off" spellcheck="false" maxlength="512" aria-label="受信任的主机名" value="${escape(allowedHostsDraft)}"${error && errorTarget === 'hosts' ? ' aria-invalid="true" aria-describedby="web-server-allowed-hosts-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply-hosts ${saving || !allowedHostsDirty ? 'disabled' : ''}>应用</button></span>${infoMark(ALLOWED_HOSTS_TIP, 'About trusted host names')}</div>`;
+    return `<div class="setting-row web-server-row" data-row="allowed-hosts"><div><strong>受信任的主机名</strong><small>浏览器可使用的主机名，用逗号分隔，例如 my-mac.tail1234.ts.net</small></div><span class="web-server-port-controls"><input type="text" id="web-server-allowed-hosts" class="web-server-port-input web-server-allowed-hosts-input" inputmode="url" autocomplete="off" spellcheck="false" maxlength="512" aria-label="受信任的主机名" value="${escape(allowedHostsDraft)}"${error && errorTarget === 'hosts' ? ' aria-invalid="true" aria-describedby="web-server-allowed-hosts-error"' : ''} ${saving ? 'disabled' : ''}><button type="button" class="secondary-button" data-web-apply-hosts ${saving || !allowedHostsDirty ? 'disabled' : ''}>应用</button></span>${infoMark(ALLOWED_HOSTS_TIP, '关于受信任的主机名')}</div>`;
   }
   /** A browser tab cannot edit the bind address or trusted names: show the rule instead of the inputs. */
   function browserHostNote(): string {
@@ -303,7 +303,7 @@ export function mountWebServerSettings(root: HTMLElement, host: WebServerHost): 
   }
   function portConfirm(): string {
     if (confirmingPort === null || !status?.running) return '';
-    const title = confirmingPort === 0 ? 'Switch to an automatic port?' : `Move web server to port ${confirmingPort}?`;
+    const title = confirmingPort === 0 ? '切换为自动分配端口？' : `将 Web 服务切换到端口 ${confirmingPort}？`;
     const others = otherClients(status), noun = others === 1 ? 'browser' : 'browsers';
     const detail = !inWebBrowser() ? movingNote(status) : others > 0 ? `This browser tab will move to the new port. ${others} other connected ${noun} will disconnect and need the new link.` : MOVE_DETAIL;
     return `<div class="setting-row web-server-confirm" role="group" aria-label="${title}"><div><strong>${title}</strong><small>${escape(detail)}</small></div><div class="web-server-confirm-actions"><button type="button" class="secondary-button" data-web-cancel-port>取消</button><button type="button" class="secondary-button" data-web-confirm-port><span class="web-server-confirm-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span>更改端口</button></div></div>`;
@@ -311,7 +311,7 @@ export function mountWebServerSettings(root: HTMLElement, host: WebServerHost): 
   function body(): string {
     if (!status) {
       if (loading) return '<p class="dialog-loading" role="status">加载中…</p>';
-      return `<div class="remote-load-error" role="alert"><span class="web-server-state-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span><strong>无法加载 Web 访问设置。</strong><small>${escape(loadError || 'Try again.')}</small></span><button type="button" class="secondary-button" data-web-retry>重试</button></div>`;
+      return `<div class="remote-load-error" role="alert"><span class="web-server-state-icon" data-state-tone="danger" aria-hidden="true">${icon('alert')}</span><span><strong>无法加载 Web 访问设置。</strong><small>${escape(loadError || '请重试。')}</small></span><button type="button" class="secondary-button" data-web-retry>重试</button></div>`;
     }
     const hostRows = inWebBrowser()
       ? browserHostNote()
@@ -451,7 +451,7 @@ export function mountWebServerSettings(root: HTMLElement, host: WebServerHost): 
   function followPort(before: number, next: WebServerStatus): void {
     if (!inWebBrowser() || !before || !next.running || next.port === before || !next.tokenUrl) return;
     const target = movedSessionUrl(next.port, next.tokenUrl, location);
-    host.notify(`Moving to port ${next.port}…`);
+    host.notify(`正在切换到端口 ${next.port}…`);
     if ((window as any).__webServerTestInWebMode) (window as any).__webServerLastRedirect = target;
     else window.location.assign(target);
   }
@@ -466,8 +466,8 @@ export function mountWebServerSettings(root: HTMLElement, host: WebServerHost): 
     }
     try {
       await save('web_server_rotate_token', undefined, 'link', next => {
-        host.notify('Access token rotated');
-        if (bridge && next.tokenUrl && !bridge.adoptWebToken(next.tokenUrl)) throw new Error('The new access token could not be read. Copy the link from the desktop app.');
+        host.notify('已更换访问 Token');
+        if (bridge && next.tokenUrl && !bridge.adoptWebToken(next.tokenUrl)) throw new Error('无法读取新访问 Token，请在桌面应用中复制链接。');
       });
     } finally { release?.(); }
   }
@@ -499,8 +499,8 @@ export function mountWebServerSettings(root: HTMLElement, host: WebServerHost): 
   function copyLink(): void {
     if (!status?.tokenUrl) return;
     const link = sessionLink(status);
-    const copied = () => host.notify('Session link copied');
-    const failed = () => (host.notifyError ?? host.notify)('Couldn’t copy the link; use Open instead');
+    const copied = () => host.notify('已复制会话链接');
+    const failed = () => (host.notifyError ?? host.notify)('无法复制链接，请使用“打开”。');
     const fallback = () => { if (copyWithSelection(link)) copied(); else failed(); };
     // Plain HTTP on a LAN or Tailscale address is not a secure context, so navigator.clipboard is missing there.
     const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;

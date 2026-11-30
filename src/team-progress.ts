@@ -7,7 +7,7 @@ import { councilProgress, seatScore, seatVerdict, type CouncilSeatWorker } from 
 
 const pending = (worker: TeamWorker): boolean => !worker.abandoned && ['running', 'waiting', 'queued', 'parked'].includes(worker.status);
 const workerLabels: Record<TeamWorker['status'], string> = {
-  running: 'Working', waiting: 'Needs attention', queued: 'Queued', parked: 'Waiting on sub-workers', completed: 'Completed', failed: 'Failed', stopped: 'Stopped',
+  running: 'Working', waiting: '需要处理', queued: 'Queued', parked: '等待下级成员', completed: 'Completed', failed: 'Failed', stopped: 'Stopped',
 };
 
 const signatures = new WeakMap<TeamSnapshot, string>();
@@ -46,7 +46,7 @@ export function updateTeamProgress(host: HTMLElement, team: TeamSnapshot | null 
     list.className = 'team-progress'; list.setAttribute('aria-label', 'Team progress');
     list.dataset.sessionId = team.sessionId;
     // The source's Lineage head: a muted label, a running count and a … that opens the team panel.
-    list.innerHTML = `<div class="team-progress-head"><button type="button" class="team-progress-toggle" aria-expanded="false">${icon('chevron')}<span class="team-progress-label">Workers</span><span class="team-progress-count"></span></button><button type="button" class="icon-button team-progress-menu" data-action="open-team-progress" aria-label="Open team" title="Open team">${icon('more')}</button></div><button type="button" class="team-progress-more" data-action="open-team-progress" hidden></button>`;
+    list.innerHTML = `<div class="team-progress-head"><button type="button" class="team-progress-toggle" aria-expanded="false">${icon('chevron')}<span class="team-progress-label">团队成员</span><span class="team-progress-count"></span></button><button type="button" class="icon-button team-progress-menu" data-action="open-team-progress" aria-label="Open team" title="打开团队">${icon('more')}</button></div><button type="button" class="team-progress-more" data-action="open-team-progress" hidden></button>`;
     host.prepend(list);
     const toggle = list.querySelector<HTMLButtonElement>('.team-progress-toggle')!, own = list;
     toggle.addEventListener('click', () => {
@@ -87,7 +87,7 @@ export function updateTeamProgress(host: HTMLElement, team: TeamSnapshot | null 
     const detail = [...new Set([profile?.name !== worker.name ? profile?.name ?? '' : '', model].flatMap(part => part.split(' · ')).map(part => part.trim()))]
       .filter(part => part && part !== harness && part !== worker.name);
     // An approval or question waits only in the worker's live stream, not in its saved status.
-    const status = worker.abandoned ? 'Skipped' : !teamActive(team) && pending(worker) ? 'Paused' : worker.status === 'running' && needsInput(worker.sessionId) ? 'Needs attention' : workerLabels[worker.status];
+    const status = worker.abandoned ? 'Skipped' : !teamActive(team) && pending(worker) ? 'Paused' : worker.status === 'running' && needsInput(worker.sessionId) ? '需要处理' : workerLabels[worker.status];
     // A reviewer outside the scorecard (an earlier cycle, or council turned off since) says what it reviewed and scored.
     const seat = worker.council ? worker as CouncilSeatWorker : null, score = seat && seatScore(seat);
     text(row, '.team-progress-verb', seat ? 'Reviewed' : 'Spawned');

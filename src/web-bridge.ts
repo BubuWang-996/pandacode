@@ -172,19 +172,19 @@ export function ensureAuth(reason?: string): Promise<void> {
 async function showAuthGate(notice?: string): Promise<void> {
   await openPrompt({
     className: 'web-auth-gate',
-    title: 'Connect to PandaCode',
-    description: 'Paste the access token or link from PandaCode Settings → Connections → Remote access → Web access, or from the output of pandacode --port or pandacode serve --port.',
-    label: 'Access token or link',
-    placeholder: 'Token or http://…/#token=…',
+    title: '连接 PandaCode',
+    description: '粘贴访问 Token 或链接。可在 PandaCode 的设置 → 连接 → 远程访问 → Web 访问中复制，也可从 pandacode --port 或 pandacode serve --port 的输出复制。',
+    label: '访问 Token 或链接',
+    placeholder: 'Token 或 http://…/#token=…',
     value: token ?? '',
     token: true,
-    submitLabel: 'Connect',
+    submitLabel: '连接',
     register: close => { dismissGate = () => close(token); },
     cancellable: false,
     notice,
     submit: async value => {
       const candidate = parseTokenInput(value);
-      if (!candidate) return 'Paste the access token, or the full link that contains #token=.';
+      if (!candidate) return '请粘贴访问 Token，或包含 #token= 的完整链接。';
       const result = await verifyToken(candidate);
       if (result !== 'ok') return authErrorText(result);
       storeToken(candidate);
@@ -279,7 +279,7 @@ async function invokeOnce<T>(command: string, args: Record<string, unknown>, ret
   }
   const text = await res.text();
   if (!text) return undefined as T;
-  try { return JSON.parse(text) as T; } catch { throw new Error(`PandaCode sent an unreadable reply to ${command}.`); }
+  try { return JSON.parse(text) as T; } catch { throw new Error(`PandaCode 对 ${command} 的回复无法读取。`); }
 }
 
 async function readBody(res: Response): Promise<unknown> {
@@ -563,7 +563,7 @@ export async function webChooseFolder(title: string): Promise<string | null> {
 export async function webChoosePath(title: string, placeholder = '/path/to/file', label = 'Path on the PandaCode machine'): Promise<string | null> {
   const value = await openPrompt({
     className: 'web-path-prompt', title, label, placeholder, submitLabel: 'Choose', cancellable: true,
-    description: 'Files live on the computer running PandaCode, so type or paste the full path there.',
+    description: '文件在运行 PandaCode 的电脑上，请输入或粘贴该电脑上的完整路径。',
     submit: async input => (input.trim() ? null : 'Enter a path.'),
   });
   return value === null ? null : value.trim();
@@ -572,9 +572,9 @@ export async function webChoosePath(title: string, placeholder = '/path/to/file'
 export async function webChoosePaths(title: string, multiple: boolean): Promise<string[]> {
   if (!multiple) { const one = await webChoosePath(title); return one ? [one] : []; }
   const value = await openPrompt({
-    className: 'web-path-prompt', title, label: 'Paths on the PandaCode machine, one per line',
+    className: 'web-path-prompt', title, label: 'PandaCode 主机上的路径，每行一条',
     placeholder: '/path/to/file.png\n/path/to/notes.md', submitLabel: 'Attach', cancellable: true, multiline: true,
-    description: `Files live on the computer running PandaCode, so type or paste full paths there. ${submitHint()}`,
+    description: `文件在运行 PandaCode 的电脑上，请输入或粘贴该电脑上的完整路径。${submitHint()}`,
     submit: async input => (splitPaths(input).length ? null : 'Enter at least one path.'),
   });
   return value === null ? [] : splitPaths(value);
@@ -593,7 +593,7 @@ export function webOpenExternalUrl(url: string): void {
   let parsed: URL | null = null;
   try { parsed = new URL(url); } catch { parsed = null; }
   if (!parsed || !(parsed.protocol === 'http:' || parsed.protocol === 'https:') || parsed.username || parsed.password) {
-    throw new Error('Only http and https links without credentials can be opened.');
+    throw new Error('只能打开不含凭据的 HTTP 和 HTTPS 链接。');
   }
   window.open(parsed.href, '_blank', 'noopener,noreferrer');
 }
@@ -766,7 +766,7 @@ async function openPrompt(options: PromptOptions): Promise<string | null> {
         setError(problem);
       } catch (failure) {
         console.warn('PandaCode web: prompt submit failed', failure);
-        setError('Something went wrong. Try again.');
+        setError('操作出错了，请重试。');
       } finally {
         setBusy(false);
       }

@@ -1,5 +1,5 @@
 import type { ContextUsage, Provider, ProviderId, ProviderModel } from './types';
-import { advertisedModelsOnly, fallbackModel, modelChoices, modelEndpointLabels, tokenCount } from './model-catalog';
+import { advertisedModelsOnly, fallbackModel, modelChoices, modelDisplayName, modelEndpointLabels, modelSettingLabel, tokenCount } from './model-catalog';
 import { escape, icon, isImeKey } from './dom';
 import { providerLogo } from './provider-logos';
 import { showPopover, hidePopover } from './popover-motion';
@@ -73,7 +73,7 @@ export function openModelPicker(options: ModelPickerOptions) {
   const panel = document.createElement('section');
   panel.className = 'model-menu floating-menu';
   panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', 'Harness and model');
+  panel.setAttribute('aria-label', 'Agent CLI 和模型');
   panel.innerHTML = `<div class="model-menu-search">${icon('search')}<input type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="${uid}-list" aria-label="搜索 CLI 和模型" autocomplete="off" spellcheck="false" maxlength="200"></div><div class="model-menu-body"><div class="model-menu-rail" role="tablist" aria-orientation="vertical" aria-label="Agent CLI"></div><div class="model-menu-list" id="${uid}-list" role="listbox" aria-label="模型"></div></div><p class="model-menu-error" role="alert" hidden></p><div class="model-menu-settings" hidden></div><p class="model-menu-pending" role="status" hidden>正在应用…</p>`;
   const search = panel.querySelector<HTMLInputElement>('input')!;
   const rail = panel.querySelector<HTMLElement>('.model-menu-rail')!;
@@ -157,7 +157,7 @@ export function openModelPicker(options: ModelPickerOptions) {
   function groups(): Group[] {
     return providers.filter(provider => provider.installed || provider.id === current.provider).map(provider => {
       // A harness whose catalog failed is disabled; hovering it shows why.
-      const failure = catalogErrors.has(provider.id) ? catalogErrors.get(provider.id) || 'Could not load models.' : '';
+      const failure = catalogErrors.has(provider.id) ? catalogErrors.get(provider.id) || '无法加载模型。' : '';
       const models = modelChoices(provider.id, provider.models, provider.id === current.provider ? current.model : '');
       return {
         key: `h:${provider.id}`, provider, name: provider.name,
@@ -210,7 +210,7 @@ export function openModelPicker(options: ModelPickerOptions) {
   }
 
   function teamRow(team: PickerTeam): string {
-    return `<button type="button" role="option" tabindex="-1" class="model-menu-option model-menu-team${team.selected ? ' model-menu-current' : ''}" data-team="${escape(team.id)}" data-provider="team" data-model="${escape(team.id)}" data-available="true" aria-label="${escape(`Agent team · ${team.name}`)}" title="${escape(`${team.name} · ${team.detail}`)}" ${team.selected ? 'aria-current="true"' : ''}>${teamLogos(team)}<span class="model-menu-name">${escape(team.name)}</span><span class="model-menu-meta">${teamDetail(team.detail)}</span>${team.selected ? icon('check', 'model-menu-check') : ''}</button>`;
+    return `<button type="button" role="option" tabindex="-1" class="model-menu-option model-menu-team${team.selected ? ' model-menu-current' : ''}" data-team="${escape(team.id)}" data-provider="team" data-model="${escape(team.id)}" data-available="true" aria-label="${escape(`Agent 团队 · ${team.name}`)}" title="${escape(`${team.name} · ${team.detail}`)}" ${team.selected ? 'aria-current="true"' : ''}>${teamLogos(team)}<span class="model-menu-name">${escape(team.name)}</span><span class="model-menu-meta">${teamDetail(team.detail)}</span>${team.selected ? icon('check', 'model-menu-check') : ''}</button>`;
   }
 
   /** One line: name left, context (or the harness in mixed lists) right, a check on the current model. */
@@ -219,12 +219,12 @@ export function openModelPicker(options: ModelPickerOptions) {
     const disabled = group.locked || group.unavailable;
     const selected = isCurrent(row);
     const endpoint = custom ? '' : group.endpoints.get(model.id) ?? '';
-    const accessible = custom ? `Use "${model.id}" with ${group.name}` : `${endpoint || group.name} · ${model.name}`;
+    const accessible = custom ? `使用模型“${model.id}”，Agent CLI：${group.name}` : `${endpoint || group.name} · ${modelDisplayName(model)}`;
     const context = model.contextWindow ? tokenCount(model.contextWindow) : '';
-    const title = [endpoint, model.contextWindow ? `${context} context` : '', model.description || (model.name !== model.id && model.id !== 'default' ? model.id : '')].filter(Boolean).join(' · ');
+    const title = [endpoint, model.contextWindow ? `${context} 上下文` : '', model.description || (model.name !== model.id && model.id !== 'default' ? model.id : '')].filter(Boolean).join(' · ');
     const meta = endpoint || (mixed ? group.name : context);
-    const name = custom ? `Use “${escape(query)}”` : escape(model.name);
-    return `<button type="button" role="option" tabindex="-1" class="model-menu-option${selected ? ' model-menu-current' : ''}${custom ? ' model-menu-custom' : ''}" data-provider="${group.provider.id}" data-model="${escape(model.id)}" data-available="${!disabled}" aria-label="${escape(accessible)}" title="${escape(custom ? accessible : group.failure || title)}" ${selected ? 'aria-current="true"' : ''} ${disabled ? 'aria-disabled="true" disabled' : ''}>${mixed ? providerLogo(group.provider.id) : ''}<span class="model-menu-name" title="${custom ? escape(query) : escape(model.name)}">${name}</span>${meta ? `<span class="model-menu-meta">${escape(meta)}</span>` : ''}${selected ? icon('check', 'model-menu-check') : custom ? icon('plus', 'model-menu-check') : ''}</button>`;
+    const name = custom ? `使用“${escape(query)}”` : escape(modelDisplayName(model));
+    return `<button type="button" role="option" tabindex="-1" class="model-menu-option${selected ? ' model-menu-current' : ''}${custom ? ' model-menu-custom' : ''}" data-provider="${group.provider.id}" data-model="${escape(model.id)}" data-available="${!disabled}" aria-label="${escape(accessible)}" title="${escape(custom ? accessible : group.failure || title)}" ${selected ? 'aria-current="true"' : ''} ${disabled ? 'aria-disabled="true" disabled' : ''}>${mixed ? providerLogo(group.provider.id) : ''}<span class="model-menu-name" title="${custom ? escape(query) : escape(modelDisplayName(model))}">${name}</span>${meta ? `<span class="model-menu-meta">${escape(meta)}</span>` : ''}${selected ? icon('check', 'model-menu-check') : custom ? icon('plus', 'model-menu-check') : ''}</button>`;
   }
 
   function heading(logo: string, name: string, status = ''): string {
@@ -257,8 +257,8 @@ export function openModelPicker(options: ModelPickerOptions) {
     // Rail: a tab per view; while searching it is a hit map.
     const inUse = (key: string) => !teamSelected && key === `h:${current.provider}`;
     let railHtml = '';
-    if (recent.length) railHtml += railItem('recent', icon('undo'), 'Recent', '', query ? ' is-dim' : '', !query && view === 'recent');
-    if (teams.length) railHtml += railItem('teams', icon('team'), 'Teams', String(query ? matchedTeams.length || '' : teams.length), `${teamSelected ? ' has-current' : ''}${query && !matchedTeams.length ? ' is-dim' : ''}`, !query && view === 'teams', `Teams, ${teams.length}`);
+    if (recent.length) railHtml += railItem('recent', icon('undo'), '最近使用', '', query ? ' is-dim' : '', !query && view === 'recent');
+    if (teams.length) railHtml += railItem('teams', icon('team'), '团队', String(query ? matchedTeams.length || '' : teams.length), `${teamSelected ? ' has-current' : ''}${query && !matchedTeams.length ? ' is-dim' : ''}`, !query && view === 'teams', `团队，${teams.length} 个`);
     if (all.length) railHtml += '<div class="model-menu-rail-heading" role="presentation">Agent CLI</div>';
     railHtml += all.map(group => {
       const count = query ? hits.get(group.key)!.length : 0;
@@ -290,10 +290,10 @@ export function openModelPicker(options: ModelPickerOptions) {
       if (custom) { total++; markup += modelRow({ group: custom, model: fallbackModel(custom.provider.id, query), custom: true }, true, query); }
     } else if (view === 'recent') {
       total = recent.length;
-      markup = heading(icon('undo'), 'Recent') + recent.map(row => modelRow(row, true, '')).join('');
+      markup = heading(icon('undo'), '最近使用') + recent.map(row => modelRow(row, true, '')).join('');
     } else if (view === 'teams') {
       total = teams.length;
-      markup = heading(icon('team'), 'Agent teams', '<span>负责人和成员</span>') + teams.map(teamRow).join('');
+      markup = heading(icon('team'), 'Agent 团队', '<span>负责人和成员</span>') + teams.map(teamRow).join('');
     } else {
       const group = all.find(group => group.key === view);
       if (group) {
@@ -380,7 +380,7 @@ export function openModelPicker(options: ModelPickerOptions) {
   const chosenOf = (kind: Kind) => pendingChoice?.kind === kind ? pendingChoice.id : saved(kind);
 
   function segmentRow(kind: Kind, label: string, choices: Choice[], modelDefault?: string | null): string {
-    return `<div class="model-menu-effort-row"><span class="model-menu-effort-label" id="${uid}-${kind}">${label}</span><div class="model-menu-effort" data-kind="${kind}" role="radiogroup" aria-labelledby="${uid}-${kind}">${choices.map(choice => `<button type="button" role="radio" data-${kind}="${escape(choice.id)}" title="${escape(choice.description || choice.name)}"${choice.id && choice.id === modelDefault ? ' data-model-default=""' : ''}>${escape(choice.name)}</button>`).join('')}</div></div>`;
+    return `<div class="model-menu-effort-row"><span class="model-menu-effort-label" id="${uid}-${kind}">${label}</span><div class="model-menu-effort" data-kind="${kind}" role="radiogroup" aria-labelledby="${uid}-${kind}">${choices.map(choice => `<button type="button" role="radio" data-${kind}="${escape(choice.id)}" title="${escape(choice.description || modelSettingLabel(choice.id, choice.name))}"${choice.id && choice.id === modelDefault ? ' data-model-default=""' : ''}>${escape(modelSettingLabel(choice.id, choice.name))}</button>`).join('')}</div></div>`;
   }
 
   function renderSettings(): void {
@@ -393,12 +393,12 @@ export function openModelPicker(options: ModelPickerOptions) {
     const disabled = pending || !provider?.installed;
     const defaultEffort = efforts.find(effort => effort.id === model.defaultReasoningEffort);
     const choices: Record<Kind, Choice[]> = {
-      effort: [{ id: '', name: 'Default', description: `Use the harness's saved setting.${defaultEffort ? ` Reported model default: ${defaultEffort.name}.` : ''}` }, ...efforts],
-      speed: [{ id: '', name: 'Standard', description: "The model's standard speed." }, ...withSaved(tiers, chosenOf('speed'))],
+      effort: [{ id: '', name: '默认', description: `使用 Agent CLI 已保存的设置。${defaultEffort ? ` 模型默认值：${modelSettingLabel(defaultEffort.id, defaultEffort.name)}。` : ''}` }, ...efforts],
+      speed: [{ id: '', name: '标准', description: "使用此模型的标准速度。" }, ...withSaved(tiers, chosenOf('speed'))],
     };
     const markup = teamSelected
       ? '<div class="model-menu-effort-row"><span class="model-menu-effort-label">推理强度</span><span class="model-menu-effort-note">按成员设置</span></div>'
-      : canSetEffort || canSetSpeed ? `${canSetEffort ? segmentRow('effort', 'Effort', choices.effort, model.defaultReasoningEffort) : ''}${canSetSpeed ? segmentRow('speed', 'Speed', choices.speed) : ''}<p class="model-menu-effort-hint"></p>` : '';
+      : canSetEffort || canSetSpeed ? `${canSetEffort ? segmentRow('effort', '推理强度', choices.effort, model.defaultReasoningEffort) : ''}${canSetSpeed ? segmentRow('speed', '速度', choices.speed) : ''}<p class="model-menu-effort-hint"></p>` : '';
     const focusedRadio = markup !== settingsKey && settings.contains(document.activeElement)
       ? radioChoice(document.activeElement as HTMLElement) : undefined;
     if (markup !== settingsKey) {
@@ -622,7 +622,7 @@ export function openModelPicker(options: ModelPickerOptions) {
     void options.loadProviders().then(found => {
       if (closed) return;
       providers = found.map(provider => ({ ...provider, models: [...provider.models] }));
-      providersStatus = providers.length ? '' : 'No harnesses on this computer';
+      providersStatus = providers.length ? '' : '此电脑未安装 Agent CLI';
       loadCatalogs();
       rail.querySelector('[tabindex="0"]')?.scrollIntoView({ block: 'nearest' });
     }).catch(failure => {

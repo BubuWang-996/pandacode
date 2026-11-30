@@ -13,10 +13,10 @@ const supported = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const captionWrites = new Map<string, Promise<void>>();
 function readData(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
-    if (file.size > MAX_FILE || !supported.has(file.type)) { reject(new Error('Choose PNG, JPEG or WebP images up to 12 MB each.')); return; }
+    if (file.size > MAX_FILE || !supported.has(file.type)) { reject(new Error('请选择 PNG、JPEG 或 WebP 图片，每张不超过 12 MB。')); return; }
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error(`Could not read ${file.name}.`));
+    reader.onerror = () => reject(new Error(`无法读取 ${file.name}。`));
     reader.readAsDataURL(file);
   });
 }
@@ -25,7 +25,7 @@ function readData(file: File): Promise<string> {
  * the view releases image data and listeners without affecting active agents. */
 export function mountMoodboards(host: HTMLElement, options: MoodboardOptions): () => void {
   host.classList.add('moodboards');
-  host.innerHTML = `<div class="moodboard-workspace"><aside class="moodboard-library"><div class="moodboard-library-heading"><span>Boards</span><button type="button" class="icon-button" data-mood-action="new" aria-label="New moodboard" title="New moodboard">${icon('plus')}</button></div><form class="moodboard-create" hidden><input name="name" aria-label="Moodboard name" placeholder="Name your board" maxlength="120" required><button class="icon-button" title="Create moodboard" aria-label="Create moodboard">${icon('check')}</button></form><nav class="moodboard-list" aria-label="Moodboards"></nav></aside><section class="moodboard-content" aria-label="Visual references"><header class="moodboard-toolbar" hidden><input class="moodboard-title" aria-label="Board name" maxlength="120"><button type="button" class="secondary-button" data-mood-action="add">${icon('plus')} Add images</button><button type="button" class="icon-button" data-mood-action="delete" title="Delete moodboard" aria-label="Delete moodboard">${icon('archive')}</button></header><div class="moodboard-delete-confirm" hidden><span>Delete this board and its images?</span><button type="button" class="secondary-button" data-mood-action="cancel-delete">Keep board</button><button type="button" class="secondary-button" data-mood-action="confirm-delete">删除</button></div><div class="moodboard-canvas" tabindex="0" aria-label="Moodboard images. Paste or drop images here."><div class="moodboard-empty">${icon('camera')}<h3>Your visual starting point.</h3><p>Collect screenshots, layouts and ideas for your agents to reference.</p><button type="button" class="secondary-button" data-mood-action="new">Create a moodboard</button></div></div><footer class="moodboard-footer" hidden><span>Drop images or paste a screenshot</span><button type="button" class="primary-button" data-mood-action="attach" ${options.onAttach ? '' : 'hidden'}>${icon('attach')} Attach to task</button></footer></section></div><p class="moodboard-status" role="status" aria-live="polite"></p><input class="moodboard-file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>`;
+  host.innerHTML = `<div class="moodboard-workspace"><aside class="moodboard-library"><div class="moodboard-library-heading"><span>灵感板</span><button type="button" class="icon-button" data-mood-action="new" aria-label="新建灵感板" title="新建灵感板">${icon('plus')}</button></div><form class="moodboard-create" hidden><input name="name" aria-label="灵感板名称" placeholder="输入灵感板名称" maxlength="120" required><button class="icon-button" title="Create moodboard" aria-label="创建灵感板">${icon('check')}</button></form><nav class="moodboard-list" aria-label="灵感板列表"></nav></aside><section class="moodboard-content" aria-label="视觉参考"><header class="moodboard-toolbar" hidden><input class="moodboard-title" aria-label="灵感板名称" maxlength="120"><button type="button" class="secondary-button" data-mood-action="add">${icon('plus')} 添加图片</button><button type="button" class="icon-button" data-mood-action="delete" title="Delete moodboard" aria-label="删除灵感板">${icon('archive')}</button></header><div class="moodboard-delete-confirm" hidden><span>删除此灵感板及其中的图片？</span><button type="button" class="secondary-button" data-mood-action="cancel-delete">保留灵感板</button><button type="button" class="secondary-button" data-mood-action="confirm-delete">删除</button></div><div class="moodboard-canvas" tabindex="0" aria-label="灵感板图片。请粘贴或拖入图片。"><div class="moodboard-empty">${icon('camera')}<h3>收集视觉参考</h3><p>收集截图、布局和创意，供 Agent 参考。</p><button type="button" class="secondary-button" data-mood-action="new">创建灵感板</button></div></div><footer class="moodboard-footer" hidden><span>拖入图片或粘贴截图</span><button type="button" class="primary-button" data-mood-action="attach" ${options.onAttach ? '' : 'hidden'}>${icon('attach')} 添加到任务</button></footer></section></div><p class="moodboard-status" role="status" aria-live="polite"></p><input class="moodboard-file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>`;
   const find = <T extends HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
   const list = find<HTMLElement>('.moodboard-list'), canvas = find<HTMLElement>('.moodboard-canvas');
   const toolbar = find<HTMLElement>('.moodboard-toolbar'), footer = find<HTMLElement>('.moodboard-footer');
@@ -72,7 +72,7 @@ export function mountMoodboards(host: HTMLElement, options: MoodboardOptions): (
     if (!selected) return;
     const board = selected;
     toolbar.hidden = false; footer.hidden = false; confirmDelete.hidden = true; title.value = board.name;
-    canvas.innerHTML = board.images.length ? `<div class="moodboard-image-grid">${board.images.map(image => `<article class="moodboard-image-card" data-mood-image="${escape(image.id)}"><button type="button" class="moodboard-image-preview" data-mood-expand="${escape(image.id)}" aria-label="View ${escape(image.name)}"><img data-image-id="${escape(image.id)}" data-board-id="${escape(board.id)}" alt="${escape(image.name)}" decoding="async"></button><div class="moodboard-image-meta"><span title="${escape(image.name)}">${escape(image.name)}</span><button type="button" class="icon-button" data-mood-remove="${escape(image.id)}" aria-label="Remove ${escape(image.name)}" title="Remove image">${icon('close')}</button></div><textarea rows="2" maxlength="2000" data-mood-caption="${escape(image.id)}" aria-label="Caption for ${escape(image.name)}" placeholder="What should the agent notice?">${escape(image.caption)}</textarea></article>`).join('')}</div>` : `<div class="moodboard-empty">${icon('camera')}<h3>Give your agent a little inspiration.</h3><p>Drop images here, paste a screenshot, or choose files.</p><button type="button" class="secondary-button" data-mood-action="add">${icon('plus')} Add images</button><small>PNG, JPEG, WebP · up to 12 MB each</small></div>`;
+    canvas.innerHTML = board.images.length ? `<div class="moodboard-image-grid">${board.images.map(image => `<article class="moodboard-image-card" data-mood-image="${escape(image.id)}"><button type="button" class="moodboard-image-preview" data-mood-expand="${escape(image.id)}" aria-label="查看 ${escape(image.name)}"><img data-image-id="${escape(image.id)}" data-board-id="${escape(board.id)}" alt="${escape(image.name)}" decoding="async"></button><div class="moodboard-image-meta"><span title="${escape(image.name)}">${escape(image.name)}</span><button type="button" class="icon-button" data-mood-remove="${escape(image.id)}" aria-label="移除 ${escape(image.name)}" title="移除图片">${icon('close')}</button></div><textarea rows="2" maxlength="2000" data-mood-caption="${escape(image.id)}" aria-label="${escape(image.name)} 的说明" placeholder="希望 Agent 注意什么？">${escape(image.caption)}</textarea></article>`).join('')}</div>` : `<div class="moodboard-empty">${icon('camera')}<h3>添加供 Agent 参考的图片。</h3><p>可拖入图片、粘贴截图或选择文件。</p><button type="button" class="secondary-button" data-mood-action="add">${icon('plus')} 添加图片</button><small>PNG、JPEG、WebP · 每张不超过 12 MB</small></div>`;
     canvas.querySelectorAll<HTMLImageElement>('img').forEach(image => observer.observe(image));
     renderList();
   }
@@ -84,14 +84,14 @@ export function mountMoodboards(host: HTMLElement, options: MoodboardOptions): (
       activeThumbnails++;
       void call<{dataUrl: string}>('moodboard_image', { projectId: options.projectId, boardId: image.dataset.boardId, imageId: image.dataset.imageId, thumbnail: true })
         .then(result => { if (!disposed && host.contains(image)) image.src = result.dataUrl; })
-        .catch(() => { if (!disposed && host.contains(image)) image.alt = 'Preview unavailable'; })
+        .catch(() => { if (!disposed && host.contains(image)) image.alt = '无法预览'; })
         .finally(() => { activeThumbnails--; loadThumbnails(); });
     }
   }
   async function select(id: string): Promise<void> {
     if (disposed) return;
     const request = ++loading;
-    report('Loading moodboard…');
+    report('正在加载灵感板…');
     await Promise.all([...captionWrites.values()]);
     if (disposed || request !== loading) return;
     const detail = await call<MoodboardDetail>('read_moodboard', { projectId: options.projectId, boardId: id });
@@ -107,17 +107,17 @@ export function mountMoodboards(host: HTMLElement, options: MoodboardOptions): (
     else {
       selected = undefined; toolbar.hidden = true; footer.hidden = true; confirmDelete.hidden = true;
       observer.disconnect(); thumbnailQueue = [];
-      canvas.innerHTML = `<div class="moodboard-empty">${icon('camera')}<h3>Your visual starting point.</h3><p>Collect screenshots, layouts and ideas for your agents to reference.</p><button type="button" class="secondary-button" data-mood-action="new">Create a moodboard</button></div>`;
+      canvas.innerHTML = `<div class="moodboard-empty">${icon('camera')}<h3>收集视觉参考</h3><p>收集截图、布局和创意，供 Agent 参考。</p><button type="button" class="secondary-button" data-mood-action="new">创建灵感板</button></div>`;
     }
   }
   async function addFiles(files: File[]): Promise<void> {
-    if (!selected) { report('Create a moodboard first.'); return; }
+    if (!selected) { report('创建灵感板 first.'); return; }
     if (!files.length) return;
-    if (files.length > 8) { report('Add up to eight images at a time.', true); return; }
+    if (files.length > 8) { report('一次最多可添加 8 张图片。', true); return; }
     const boardId = selected.id;
     await perform(async () => {
       try { for (let i = 0; i < files.length; i++) {
-        report(`Adding image ${i + 1} of ${files.length}…`);
+        report(`正在添加第 ${i + 1} 张，共 ${files.length} 张…`);
         const dataUrl = await readData(files[i]);
         const detail = await call<MoodboardDetail>('add_moodboard_image', { projectId: options.projectId, boardId, name: files[i].name || `Screenshot ${new Date().toLocaleTimeString()}`, dataUrl });
         if (disposed) return;
@@ -132,7 +132,7 @@ export function mountMoodboards(host: HTMLElement, options: MoodboardOptions): (
     if (!selected || !paths.length) return;
     const boardId = selected.id;
     await perform(async () => {
-      report('Adding images…');
+      report('正在添加图片…');
       const detail = await call<MoodboardDetail>('import_moodboard_images', { projectId: options.projectId, boardId, paths });
       if (disposed) return;
       updateBoard(detail);
@@ -152,9 +152,9 @@ export function mountMoodboards(host: HTMLElement, options: MoodboardOptions): (
     const boardId = selected.id, image = selected.images.find(item => item.id === imageId); if (!image) return;
     host.querySelector('.moodboard-lightbox')?.remove();
     const box = document.createElement('div'); box.className = 'moodboard-lightbox'; box.tabIndex = -1;
-    box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Image preview'); box.setAttribute('aria-modal', 'true');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '图片预览'); box.setAttribute('aria-modal', 'true');
     find<HTMLElement>('.moodboard-workspace').inert = true;
-    box.innerHTML = `<button type="button" class="icon-button" data-mood-action="close-preview" aria-label="Close image preview">${icon('close')}</button><img alt="${escape(image.name)}"><p>${escape(image.caption || image.name)}</p>`;
+    box.innerHTML = `<button type="button" class="icon-button" data-mood-action="close-preview" aria-label="关闭图片预览">${icon('close')}</button><img alt="${escape(image.name)}"><p>${escape(image.caption || image.name)}</p>`;
     host.append(box); box.querySelector<HTMLButtonElement>('button')!.focus();
     try {
       const result = await call<{dataUrl: string}>('moodboard_image', { projectId: options.projectId, boardId, imageId, thumbnail: false });
@@ -194,7 +194,7 @@ export function mountMoodboards(host: HTMLElement, options: MoodboardOptions): (
     if (!name) { title.value = selected.name; return; }
     try {
       const board = await call<Moodboard>('rename_moodboard', { projectId: options.projectId, boardId, name });
-      if (!disposed && selected?.id === boardId) { Object.assign(selected, board); updateBoard(board); report('Board renamed.'); }
+      if (!disposed && selected?.id === boardId) { Object.assign(selected, board); updateBoard(board); report('已重命名灵感板。'); }
     } catch (error) { report(error, true); if (selected?.id === boardId) title.value = selected.name; }
   }
   function saveCaption(boardId: string, imageId: string, caption: string): void {
@@ -206,7 +206,7 @@ export function mountMoodboards(host: HTMLElement, options: MoodboardOptions): (
       if (disposed) return;
       const image = selected?.id === boardId ? selected.images.find(image => image.id === imageId) : undefined;
       if (image) image.caption = caption;
-      report('Caption saved.');
+      report('已保存说明。');
     }).catch(error => report(error, true)).finally(() => { if (captionWrites.get(imageId) === next) captionWrites.delete(imageId); });
     captionWrites.set(imageId, next);
   }

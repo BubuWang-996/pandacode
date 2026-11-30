@@ -135,8 +135,8 @@ export function createFileExplorer(deps: Deps) {
   function edit(context: Context, action: string, path: string, directory: boolean): void {
     const name = path.split('/').pop() ?? '';
     const deleting = action === 'delete', renaming = action === 'rename';
-    const title = deleting ? `Delete ${name}?` : renaming ? 'Rename' : action === 'new-folder' ? 'New folder' : 'New file';
-    const dialog = deps.modal(title, `<form class="explorer-form">${deleting ? `<p class="dialog-description">将永久删除 ${escape(path)}${directory ? ' and all its contents' : ''}。</p>` : `<label class="field-label" for="explorer-name">名称</label><input id="explorer-name" name="name" value="${renaming ? escape(name) : ''}" required autocomplete="off" spellcheck="false" maxlength="255">`}<p role="alert" class="ds-danger" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button${deleting ? ' danger' : ''}">${deleting ? 'Delete permanently' : renaming ? 'Rename' : 'Create'}</button></div></form>`);
+    const title = deleting ? `删除 ${name}？` : renaming ? '重命名' : action === 'new-folder' ? '新建文件夹' : '新建文件';
+    const dialog = deps.modal(title, `<form class="explorer-form">${deleting ? `<p class="dialog-description">将永久删除 ${escape(path)}${directory ? '及其中的所有内容' : ''}。</p>` : `<label class="field-label" for="explorer-name">名称</label><input id="explorer-name" name="name" value="${renaming ? escape(name) : ''}" required autocomplete="off" spellcheck="false" maxlength="255">`}<p role="alert" class="ds-danger" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button type="submit" class="primary-button${deleting ? ' danger' : ''}">${deleting ? '永久删除' : renaming ? '重命名' : '创建'}</button></div></form>`);
     const form = dialog.querySelector<HTMLFormElement>('form')!;
     const input = form.querySelector<HTMLInputElement>('input');
     input?.select();
@@ -148,7 +148,7 @@ export function createFileExplorer(deps: Deps) {
       void (async () => {
         submit.disabled = true;
         try {
-          if ((deleting || renaming) && deps.hasChanges(context, path)) throw new Error('Save or discard unsaved edits in this file or folder first.');
+          if ((deleting || renaming) && deps.hasChanges(context, path)) throw new Error('请先保存或放弃此文件或文件夹中未保存的更改。');
           const value = (input?.value ?? '').trim();
           if (!deleting && (!value || /[/\\:\0]/.test(value) || value === '.' || value === '..' || value.toLowerCase() === '.git')) throw new Error('Enter a single file or folder name.');
           const parent = renaming || deleting ? path : directory ? path : path.split('/').slice(0, -1).join('/');

@@ -39,7 +39,7 @@ function stats(content: string): string {
 function codeLines(content: string): string {
   const lines = content.split('\n', LINE_LIMIT).map((line, i) => `<div class="code-line"><span class="line-number">${i + 1}</span><code>${escape(line) || ' '}</code></div>`).join('');
   const capped = content.split('\n', LINE_LIMIT + 1).length > LINE_LIMIT;
-  return `<div class="code-preview">${lines}</div>${capped ? '<div class="inspector-hint">Preview limited to 2,000 lines.</div>' : ''}`;
+  return `<div class="code-preview">${lines}</div>${capped ? '<div class="inspector-hint">预览最多显示 2,000 行。</div>' : ''}`;
 }
 
 function paragraphs(content: string): string {
@@ -94,7 +94,7 @@ function promoteTaskLists(root: HTMLElement, token: string): void {
     const box = document.createElement('span');
     box.className = 'md-checkbox';
     box.setAttribute('role', 'img');
-    box.setAttribute('aria-label', done ? '完成' : 'Not done');
+    box.setAttribute('aria-label', done ? '完成' : '未完成');
     li.prepend(box);
   }
   for (const list of lists) {
@@ -195,21 +195,21 @@ async function renderHtmlDocument(reader: HTMLElement, path: string, content: st
   for (const img of reader.querySelectorAll<HTMLImageElement>('img[data-src]')) {
     const src = img.dataset.src ?? '';
     img.removeAttribute('data-src');
-    const local = workspaceImagePath(src, path), label = img.alt || 'Image';
+    const local = workspaceImagePath(src, path), label = img.alt || '图片';
     if (/^data:image\//i.test(src)) img.src = src;
     else if (local && image) image(local).then(url => { img.src = url; }, () => img.replaceWith(label));
     else if (!src || img.closest('a')) img.replaceWith(label);
     // Remote images link to their address instead, as in the transcript.
-    else img.replaceWith(Object.assign(document.createElement('a'), { className: 'md-media', href: src, textContent: img.alt || 'Image' }));
+    else img.replaceWith(Object.assign(document.createElement('a'), { className: 'md-media', href: src, textContent: img.alt || '图片' }));
   }
   decorateFileLinks(reader, reader);
 }
 
 function toolbar(kind: Kind, view: DocumentView, wrap: boolean, content: string): string {
   const segment = (value: DocumentView, label: string) => `<button type="button" data-doc-view="${value}" aria-pressed="${view === value}">${label}</button>`;
-  const toggle = kind === 'code' ? '' : `<div class="doc-view-switch" role="group" aria-label="Document view">${segment('rendered', 'Rendered')}${segment('raw', 'Raw')}</div>`;
+  const toggle = kind === 'code' ? '' : `<div class="doc-view-switch" role="group" aria-label="文档视图">${segment('rendered', 'Rendered')}${segment('raw', 'Raw')}</div>`;
   const words = kind === 'code' ? '' : `<span class="doc-stats">${stats(content)}</span>`;
-  const wrapButton = kind !== 'code' && view === 'rendered' ? '' : `<button type="button" class="doc-wrap" data-doc-wrap aria-pressed="${wrap}">Wrap</button>`;
+  const wrapButton = kind !== 'code' && view === 'rendered' ? '' : `<button type="button" class="doc-wrap" data-doc-wrap aria-pressed="${wrap}">自动换行</button>`;
   return `<div class="doc-toolbar">${toggle}${words}${wrapButton}</div>`;
 }
 

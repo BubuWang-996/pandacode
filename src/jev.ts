@@ -40,8 +40,8 @@ export interface JevReport {
 type TestContext = { sessionId: string; url?: string; attach?(text: string): void; settings?(): void; watch?(runId: string): void; onClose?(): void };
 const views = new WeakMap<HTMLDialogElement, () => void>();
 const running = (report: JevReport) => report.status === 'starting' || report.status === 'running';
-const statuses: Record<JevReport['status'], string> = { starting: 'Starting browser', running: 'Testing', done: 'Agent finished', blocked: 'Blocked', failed: 'Run failed', cancelled: 'Cancelled', limit: 'Limit reached' };
-const verificationLabels: Record<JevReport['verification'], string> = { passed: 'Checks passed', failed: 'Checks failed', not_checked: 'Not checked' };
+const statuses: Record<JevReport['status'], string> = { starting: '正在启动浏览器', running: 'Testing', done: 'Agent 已完成', blocked: 'Blocked', failed: '运行失败', cancelled: 'Cancelled', limit: '已达到上限' };
+const verificationLabels: Record<JevReport['verification'], string> = { passed: '检查通过', failed: '检查失败', not_checked: '未检查' };
 const duration = (ms: number) => ms < 60_000 ? `${Math.max(0, Math.round(ms / 1000))}s` : `${Math.floor(ms / 60_000)}m ${Math.round(ms % 60_000 / 1000)}s`;
 
 type JevView = { host: HTMLElement; close(): void; alive(): boolean; cleanup(callback: () => void): void };
@@ -52,8 +52,8 @@ export function showJevTestPopover(anchor: HTMLElement, context: TestContext): (
   panel.className = 'jev-popover floating-menu';
   panel.id = 'jev-test-popover';
   panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', 'Test with Jev');
-  panel.innerHTML = `<div class="jev-view"><div class="dialog-heading"><div class="jev-heading"><h2>Test with Jev</h2>${testInfoButton('jev-test-help', 'About Jev browser tests')}</div><button type="button" class="icon-button" data-jev-close aria-label="Close Test with Jev">${icon('close')}</button></div></div>`;
+  panel.setAttribute('aria-label', '用 Jev 测试');
+  panel.innerHTML = `<div class="jev-view"><div class="dialog-heading"><div class="jev-heading"><h2>用 Jev 测试</h2>${testInfoButton('jev-test-help', '关于 Jev 浏览器测试')}</div><button type="button" class="icon-button" data-jev-close aria-label="关闭 Jev 测试">${icon('close')}</button></div></div>`;
   const host = panel.firstElementChild as HTMLElement;
   const cleanups: (() => void)[] = [];
   const expanded = anchor.getAttribute('aria-expanded'), controls = anchor.getAttribute('aria-controls');
@@ -124,7 +124,7 @@ function createView(dialog: HTMLDialogElement, title: string, variant: string) {
   views.get(dialog)?.();
   const host = document.createElement('div');
   host.className = 'jev-view';
-  host.innerHTML = `<div class="dialog-heading"><div class="jev-heading"><span class="jev-mark">${icon('globe')}</span><h2>${title}</h2><span class="jev-preview-badge">Preview</span></div><button type="button" class="icon-button" data-jev-close aria-label="Close ${title}">${icon('close')}</button></div>`;
+  host.innerHTML = `<div class="dialog-heading"><div class="jev-heading"><span class="jev-mark">${icon('globe')}</span><h2>${title}</h2><span class="jev-preview-badge">预览</span></div><button type="button" class="icon-button" data-jev-close aria-label="Close ${title}">${icon('close')}</button></div>`;
   dialog.className = `settings-dialog jev-dialog ${variant}`;
   dialog.replaceChildren(host);
   let disposed = false;
@@ -147,21 +147,21 @@ function createView(dialog: HTMLDialogElement, title: string, variant: string) {
 }
 
 export async function showJevSettings(dialog: HTMLDialogElement): Promise<void> {
-  const view = createView(dialog, 'Jev add-on', 'jev-settings-dialog');
+  const view = createView(dialog, 'Jev 扩展', 'jev-settings-dialog');
   const { host } = view;
   host.insertAdjacentHTML('beforeend', `<form class="jev-settings-form">
     <fieldset class="jev-fields" disabled>
-      <label class="jev-enable-row" for="jev-enabled"><span><strong>Let your agents test their apps</strong><small>Available to your architect and workers when enabled.</small></span><input class="jev-switch" type="checkbox" id="jev-enabled" role="switch"></label>
-      <label class="jev-enable-row" for="jev-decisions-enabled"><span><strong>Decision assistance</strong><small>Optional reviews, project rules, context search, and worker suggestions.</small></span><input class="jev-switch" type="checkbox" id="jev-decisions-enabled" role="switch"></label>
-      <p class="jev-privacy">Browser tests send your goal and visible page text to your text model provider, and their decision calls to TypeSafe unless Local Laya is selected below. Decision assistance sends selected task text and diffs to the decision provider you choose; Local Laya keeps those inputs on this device. Reports stay on this device.</p>
-      <section class="jev-section"><div class="jev-section-heading"><h3>Connections</h3><span>Usage is billed by your providers</span></div>
+      <label class="jev-enable-row" for="jev-enabled"><span><strong>允许 Agent 测试应用</strong><small>开启后，架构师和团队成员可使用此功能。</small></span><input class="jev-switch" type="checkbox" id="jev-enabled" role="switch"></label>
+      <label class="jev-enable-row" for="jev-decisions-enabled"><span><strong>决策协助</strong><small>可评审工作、检查项目规则、查找上下文和推荐团队成员。</small></span><input class="jev-switch" type="checkbox" id="jev-decisions-enabled" role="switch"></label>
+      <p class="jev-privacy">浏览器测试会将测试目标及可见页面文字发给文本模型服务商。决策请求默认发给 TypeSafe，也可选择 Local Laya。决策协助会发送选定的任务文本及 Diff 给所选服务商。使用 Local Laya 时，这些输入留在本机。所有报告均保存在本机。</p>
+      <section class="jev-section"><div class="jev-section-heading"><h3>连接</h3><span>用量由服务商计费</span></div>
         <div class="jev-field-grid">
-          <label>Decision provider<select id="jev-decision-provider"><option value="typesafe">TypeSafe (default)</option><option value="openrouter">OpenRouter</option><option value="laya">Local Laya</option></select></label>
-          <div class="jev-model-field"><label for="jev-decision-model">Decision model</label><div><select id="jev-decision-model"></select><button type="button" class="jev-text-button" data-jev-models-refresh hidden>刷新</button></div></div>
+          <label>决策服务商<select id="jev-decision-provider"><option value="typesafe">TypeSafe（默认）</option><option value="openrouter">OpenRouter</option><option value="laya">Local Laya</option></select></label>
+          <div class="jev-model-field"><label for="jev-decision-model">决策模型</label><div><select id="jev-decision-model"></select><button type="button" class="jev-text-button" data-jev-models-refresh hidden>刷新</button></div></div>
           <label data-jev-laya-field hidden>Local decision URL<input id="jev-decision-url" type="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="http://127.0.0.1:8000"></label>
         </div>
-        ${keyField('typesafe', 'TypeSafe API key')}${keyField('openrouter', 'OpenRouter API key')}${keyField('text', 'Text model API key')}
-        <p class="jev-hint">PandaCode works without Jev or a TypeSafe key. Optional decision assistance only needs the key for the provider you pick; Local Laya needs no key, it calls your own decision server and fails while it is not running. OpenRouter models are listed only when you open the model menu. Keys are saved privately on this device, outside the keychain. Leave a field empty to keep its saved key.</p>
+        ${keyField('typesafe', 'TypeSafe API 密钥')}${keyField('openrouter', 'OpenRouter API key')}${keyField('text', '文本模型 API 密钥')}
+        <p class="jev-hint">Jev 和 TypeSafe 密钥是选填项。启用决策协助时，只需为所选服务商提供密钥。Local Laya 无需密钥，但需要你的本地决策服务处于运行状态。打开模型菜单后才会列出 OpenRouter 模型。密钥保存在本机，留空可继续使用已保存的密钥。</p>
       </section>
       <details class="jev-section jev-advanced" data-jev-browser-runtime><summary>Browser runtime <span class="jev-runtime-badge" role="status">Checking setup…</span>${icon('down')}</summary>
         <p class="jev-hint">Only browser tests need Python 3.12+, Chrome, and a text model key. Decision assistance works without the browser runtime. Jev is installed separately and only runs when testing.</p>
@@ -177,7 +177,7 @@ export async function showJevSettings(dialog: HTMLDialogElement): Promise<void> 
     </fieldset>
     ${preview ? '<p class="jev-hint">Jev runs in the desktop app. This browser preview does not save keys or contact model providers.</p>' : ''}
     <p class="jev-feedback" role="status">Loading settings…</p>
-    <div class="dialog-footer"><button class="secondary-button" type="button" data-jev-settings-close>关闭</button><button class="primary-button" type="submit" data-jev-save disabled>Save settings</button></div>
+    <div class="dialog-footer"><button class="secondary-button" type="button" data-jev-settings-close>关闭</button><button class="primary-button" type="submit" data-jev-save disabled>保存设置</button></div>
   </form>`);
   const query = <T extends HTMLElement = HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
   const input = (name: string) => query<HTMLInputElement>(`#jev-${name}`);
@@ -227,13 +227,13 @@ export async function showJevSettings(dialog: HTMLDialogElement): Promise<void> 
       const saved = name === 'typesafe' ? config?.typesafeKeySaved : name === 'openrouter' ? config?.openrouterKeySaved : config?.textKeySaved;
       query(`[data-jev-key-status="${name}"]`).textContent = removed.has(name) ? 'Will be removed on save' : saved ? 'Key saved' : '尚未保存密钥';
       query<HTMLButtonElement>(`[data-jev-remove-key="${name}"]`).hidden = !saved || removed.has(name);
-      input(`${name}-key`).placeholder = saved && !removed.has(name) ? 'Replace saved key' : 'Enter API key';
+      input(`${name}-key`).placeholder = saved && !removed.has(name) ? 'Replace saved key' : '输入 API 密钥';
     }
   }
   function renderDoctor(doctor: JevDoctor) {
     if (!view.alive()) return;
     const badge = query('.jev-runtime-badge');
-    badge.textContent = doctor.ready ? 'Ready' : 'Setup needed'; badge.dataset.ready = String(doctor.ready);
+    badge.textContent = doctor.ready ? '就绪' : '需要设置'; badge.dataset.ready = String(doctor.ready);
     query('.jev-doctor-details').innerHTML = `${doctor.issues.length ? `<ul>${doctor.issues.map(issue => `<li>${escape(issue)}</li>`).join('')}</ul>` : ''}<p class="jev-hint">${[doctor.pythonVersion, doctor.jevVersion && `Jev ${doctor.jevVersion}`].filter(Boolean).map(escape).join(' · ')}</p>`;
   }
   async function checkDoctor(command: 'jev_doctor' | 'jev_install_runtime') {
@@ -300,17 +300,17 @@ export async function showJevSettings(dialog: HTMLDialogElement): Promise<void> 
 }
 
 function keyField(id: string, label: string): string {
-  return `<div class="jev-key-field"><label for="jev-${id}-key">${label}<span data-jev-key-status="${id}"></span></label><div><input id="jev-${id}-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="4096" placeholder="Enter API key"><button class="jev-text-button" type="button" data-jev-remove-key="${id}" hidden aria-label="Remove saved ${label}">移除</button></div></div>`;
+  return `<div class="jev-key-field"><label for="jev-${id}-key">${label}<span data-jev-key-status="${id}"></span></label><div><input id="jev-${id}-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="4096" placeholder="输入 API 密钥"><button class="jev-text-button" type="button" data-jev-remove-key="${id}" hidden aria-label="Remove saved ${label}">移除</button></div></div>`;
 }
 
 const presets = {
-  smoke: { label: 'Smoke test', goal: 'Check that this app loads and its main controls work. Try the primary interaction and report any broken or confusing behavior. Do not make purchases or submit real personal data.', viewport: 'desktop' },
-  journey: { label: 'User journey', goal: 'Explore the primary user journey from start to finish using test data. Try navigation, inputs, validation, and recovery from mistakes. Report what you actually observed. Do not make purchases or change real account data.', viewport: 'desktop' },
-  mobile: { label: 'Mobile check', goal: 'Test the main user journey in a narrow mobile viewport. Check that navigation, inputs, and primary controls are visible and usable. Report any clipping or inaccessible controls. Do not make purchases or submit real personal data.', viewport: 'mobile' },
+  smoke: { label: '冒烟测试', goal: 'Check that this app loads and its main controls work. Try the primary interaction and report any broken or confusing behavior. Do not make purchases or submit real personal data.', viewport: 'desktop' },
+  journey: { label: '用户流程', goal: 'Explore the primary user journey from start to finish using test data. Try navigation, inputs, validation, and recovery from mistakes. Report what you actually observed. Do not make purchases or change real account data.', viewport: 'desktop' },
+  mobile: { label: '移动端检查', goal: 'Test the main user journey in a narrow mobile viewport. Check that navigation, inputs, and primary controls are visible and usable. Report any clipping or inaccessible controls. Do not make purchases or submit real personal data.', viewport: 'mobile' },
 } as const;
 
 export async function showJevTests(dialog: HTMLDialogElement, context: TestContext): Promise<void> {
-  const view = createView(dialog, 'Test with Jev', 'jev-tests-dialog');
+  const view = createView(dialog, '用 Jev 测试', 'jev-tests-dialog');
   await mountTests(view, { ...context, settings: context.settings ?? (() => { void showJevSettings(dialog); }) });
 }
 
@@ -321,21 +321,21 @@ function testInfoButton(id: string, label: string): string {
 async function mountTests(view: JevView, context: TestContext, compact = false): Promise<void> {
   const { host } = view;
   host.insertAdjacentHTML('beforeend', `<div class="jev-testing-body"><section class="jev-test-setup">
-    ${compact ? `<p id="jev-test-help" class="jev-help-text" hidden>Give Jev a goal and watch its actions in the sidebar. Tests use a separate Chrome profile and save reports locally. ${preview ? 'This web preview does not run model API calls.' : 'Your configured providers handle model requests.'}</p>` : '<p class="jev-intro">Give the browser a goal. Watch it explore your app.</p>'}
+    ${compact ? `<p id="jev-test-help" class="jev-help-text" hidden>Give Jev a goal and watch its actions in the sidebar. Tests use a separate Chrome profile and save reports locally. ${preview ? 'This web preview does not run model API calls.' : 'Your configured providers handle model requests.'}</p>` : '<p class="jev-intro">填写测试目标，观察 Jev 如何操作你的应用。</p>'}
     <div class="jev-setup-notice" role="status" hidden><span></span><button type="button" class="jev-text-button" data-jev-open-settings>Set up Jev ${icon('forward')}</button></div>
-    <form class="jev-test-form"><label for="jev-test-url">App URL</label><input id="jev-test-url" type="text" inputmode="url" placeholder="http://localhost:3000" autocomplete="off" spellcheck="false" maxlength="2048" required>
-      ${compact ? `<details class="jev-local-options" hidden><summary>Local servers ${icon('down')}</summary>` : ''}<div class="jev-local-servers" aria-label="Available local servers"></div>${compact ? '</details>' : ''}
-      <div class="jev-presets" aria-label="Test presets">${Object.entries(presets).map(([id, preset]) => `<button type="button" data-jev-preset="${id}" aria-pressed="${id === 'smoke'}">${escape(preset.label)}</button>`).join('')}</div>
-      <label for="jev-test-goal">${compact ? 'Test goal' : 'What should it test?'}</label><textarea id="jev-test-goal" rows="3" maxlength="8192" required>${presets.smoke.goal}</textarea>
-      <details class="jev-advanced jev-test-checks"><summary>Verify the result ${compact ? testInfoButton('jev-check-help', 'About result checks') : '<span>Optional checks</span>'}${icon('down')}</summary><p ${compact ? 'id="jev-check-help" class="jev-help-text" hidden' : 'class="jev-hint"'}>Checked independently on the final page. An agent saying it finished is not a verified pass.</p><div class="jev-field-grid">
+    <form class="jev-test-form"><label for="jev-test-url">应用网址</label><input id="jev-test-url" type="text" inputmode="url" placeholder="http://localhost:3000" autocomplete="off" spellcheck="false" maxlength="2048" required>
+      ${compact ? `<details class="jev-local-options" hidden><summary>Local servers ${icon('down')}</summary>` : ''}<div class="jev-local-servers" aria-label="可用的本地服务"></div>${compact ? '</details>' : ''}
+      <div class="jev-presets" aria-label="测试预设">${Object.entries(presets).map(([id, preset]) => `<button type="button" data-jev-preset="${id}" aria-pressed="${id === 'smoke'}">${escape(preset.label)}</button>`).join('')}</div>
+      <label for="jev-test-goal">${compact ? 'Test goal' : '要测试什么？'}</label><textarea id="jev-test-goal" rows="3" maxlength="8192" required>${presets.smoke.goal}</textarea>
+      <details class="jev-advanced jev-test-checks"><summary>Verify the result ${compact ? testInfoButton('jev-check-help', 'About result checks') : '<span>选填检查项</span>'}${icon('down')}</summary><p ${compact ? 'id="jev-check-help" class="jev-help-text" hidden' : 'class="jev-hint"'}>Checked independently on the final page. An agent saying it finished is not a verified pass.</p><div class="jev-field-grid">
         <label>Page contains text<input id="jev-expected-text" placeholder="e.g. Game over" maxlength="2000"></label><label>Title contains<input id="jev-expected-title" placeholder="e.g. Minesweeper" maxlength="500"></label><label>Final URL equals<input id="jev-expected-url" type="url" placeholder="http://localhost:3000/success" maxlength="4096" spellcheck="false"></label>
       </div></details>
       <details class="jev-advanced"><summary>Run options ${icon('down')}</summary><div class="jev-field-grid jev-run-options"><label>Viewport<select id="jev-viewport"><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select></label><label>Maximum steps<input id="jev-max-steps" type="number" min="1" max="60" value="20" required></label><label>Time limit (seconds)<input id="jev-time-limit" type="number" min="30" max="600" value="180" required></label></div></details>
-      <div class="jev-run-row">${compact ? '' : '<span class="jev-hint">Separate Chrome profile · local report</span>'}<button type="submit" class="primary-button" data-jev-run disabled>${icon('play')}Run test</button></div>
+      <div class="jev-run-row">${compact ? '' : '<span class="jev-hint">独立的 Chrome 配置 · 报告保存在本机</span>'}<button type="submit" class="primary-button" data-jev-run disabled>${icon('play')}Run test</button></div>
     </form>
     <p class="jev-feedback" role="status" hidden></p>
     ${preview && !compact ? '<p class="jev-hint">Browser testing runs in the desktop app. No model API calls are made by this preview.</p>' : ''}
-  </section><${compact ? 'details' : 'section'} class="jev-results-section">${compact ? `<summary>Recent tests ${icon('down')}</summary>` : ''}<div class="jev-section-heading"><h3>Test runs</h3><button type="button" class="jev-text-button" data-jev-refresh>${icon('refresh')}Refresh</button></div><div class="jev-run-list" aria-label="Test runs for this task"></div><div class="jev-report" hidden></div><p class="jev-empty">No tests yet. Run a quick check before handing work back to your agent.</p></${compact ? 'details' : 'section'}></div>`);
+  </section><${compact ? 'details' : 'section'} class="jev-results-section">${compact ? `<summary>Recent tests ${icon('down')}</summary>` : ''}<div class="jev-section-heading"><h3>测试记录</h3><button type="button" class="jev-text-button" data-jev-refresh>${icon('refresh')}Refresh</button></div><div class="jev-run-list" aria-label="Test runs for this task"></div><div class="jev-report" hidden></div><p class="jev-empty">暂无测试记录。可先运行一次快速检查。</p></${compact ? 'details' : 'section'}></div>`);
   const query = <T extends HTMLElement = HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
   const reports = new Map<string, JevReport>();
   const reportButtons = new Map<string, HTMLButtonElement>();
@@ -377,7 +377,7 @@ async function mountTests(view: JevView, context: TestContext, compact = false):
   function setConfig(configuration: JevConfiguration) {
     enabled = configuration.enabled; runButton.disabled = !enabled || starting;
     const notice = query('.jev-setup-notice'); notice.hidden = enabled;
-    notice.querySelector('span')!.textContent = 'Enable Jev and connect your providers to run browser tests.';
+    notice.querySelector('span')!.textContent = '开启 Jev 并连接服务商后即可运行浏览器测试。';
   }
   function updateReport(report: JevReport, fromEvent = false) {
     if (!view.alive() || report.sessionId !== context.sessionId) return;
@@ -413,7 +413,7 @@ async function mountTests(view: JevView, context: TestContext, compact = false):
     resultHost.hidden = false;
     if (detailId !== selected) {
       detailId = selected; renderedEvents = 0;
-      resultHost.innerHTML = `<div class="jev-report-heading"><strong class="jev-report-status" role="status"></strong><span class="jev-report-meta"></span><button type="button" class="secondary-button" data-jev-cancel>${icon('stop')}Stop</button></div><p class="jev-report-url"></p><p class="jev-report-summary"></p><div class="jev-verification"><span class="jev-check-badge"></span><ul></ul></div><details class="jev-events"><summary>Browser actions <span></span>${icon('down')}</summary><ol></ol></details><figure class="jev-screenshot" hidden><img alt="Final browser screenshot from this Jev test" loading="lazy"><figcaption>Final browser view</figcaption></figure>${context.watch ? `<button type="button" class="secondary-button" data-jev-watch>${icon('globe')}Watch in browser</button>` : ''}${context.attach ? '<button type="button" class="secondary-button jev-attach-report">' + icon('attach') + 'Use report in prompt</button>' : ''}`;
+      resultHost.innerHTML = `<div class="jev-report-heading"><strong class="jev-report-status" role="status"></strong><span class="jev-report-meta"></span><button type="button" class="secondary-button" data-jev-cancel>${icon('stop')}Stop</button></div><p class="jev-report-url"></p><p class="jev-report-summary"></p><div class="jev-verification"><span class="jev-check-badge"></span><ul></ul></div><details class="jev-events"><summary>浏览器操作 <span></span>${icon('down')}</summary><ol></ol></details><figure class="jev-screenshot" hidden><img alt="Final browser screenshot from this Jev test" loading="lazy"><figcaption>Final browser view</figcaption></figure>${context.watch ? `<button type="button" class="secondary-button" data-jev-watch>${icon('globe')}Watch in browser</button>` : ''}${context.attach ? '<button type="button" class="secondary-button jev-attach-report">' + icon('attach') + 'Use report in prompt</button>' : ''}`;
       resultHost.querySelector('[data-jev-cancel]')!.addEventListener('click', () => { void cancelSelected(); });
       resultHost.querySelector('[data-jev-watch]')?.addEventListener('click', () => { if (selected) { const id = selected; view.close(); context.watch?.(id); } });
       resultHost.querySelector('.jev-attach-report')?.addEventListener('click', () => {
@@ -428,7 +428,7 @@ async function mountTests(view: JevView, context: TestContext, compact = false):
     target('.jev-report-url').textContent = report.url;
     target('.jev-report-summary').textContent = report.summary || (running(report) ? 'The browser is working through your goal.' : '未返回摘要。');
     const cancel = target<HTMLButtonElement>('[data-jev-cancel]'); cancel.hidden = !running(report); cancel.disabled = cancelPending;
-    const badge = target('.jev-check-badge'); badge.textContent = running(report) ? 'Checks pending' : verificationLabels[report.verification]; badge.dataset.verification = running(report) ? 'not_checked' : report.verification;
+    const badge = target('.jev-check-badge'); badge.textContent = running(report) ? '等待检查' : verificationLabels[report.verification]; badge.dataset.verification = running(report) ? 'not_checked' : report.verification;
     target('.jev-verification ul').innerHTML = report.checks.map(check => `<li>${icon(check.passed ? 'check' : 'close')}<span>${escape(check.name)}<small>${escape(check.expected)}</small></span><span>${check.passed ? 'Passed' : 'Failed'}</span></li>`).join('');
     target('.jev-events summary span').textContent = String(report.events.length);
     const events = target<HTMLOListElement>('.jev-events ol');
@@ -457,7 +457,7 @@ async function mountTests(view: JevView, context: TestContext, compact = false):
   async function cancelSelected() {
     if (!selected || cancelPending) return;
     const id = selected; cancelPending = true; selectReport();
-    try { await call('jev_cancel', { sessionId: context.sessionId, runId: id }); if (view.alive()) { tell('Stopping the browser test…'); await readReport(id); } }
+    try { await call('jev_cancel', { sessionId: context.sessionId, runId: id }); if (view.alive()) { tell('正在停止浏览器测试…'); await readReport(id); } }
     catch (error) { tell(errorText(error), true); }
     finally { cancelPending = false; if (view.alive()) selectReport(); }
   }
@@ -523,7 +523,7 @@ async function mountTests(view: JevView, context: TestContext, compact = false):
 }
 
 function operationLabel(value: string): string {
-  const labels: Record<string, string> = { CLICK: 'Click', TYPE_TEXT: 'Type text', SELECT: 'Select', SCROLL_UP: 'Scroll up', SCROLL_DOWN: 'Scroll down', WAIT: 'Wait', DONE: 'Agent finished', BLOCKED: 'Blocked' };
+  const labels: Record<string, string> = { CLICK: 'Click', TYPE_TEXT: 'Type text', SELECT: 'Select', SCROLL_UP: 'Scroll up', SCROLL_DOWN: 'Scroll down', WAIT: 'Wait', DONE: 'Agent 已完成', BLOCKED: 'Blocked' };
   return labels[value.toUpperCase()] || value.replaceAll('_', ' ');
 }
 

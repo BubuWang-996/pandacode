@@ -33,7 +33,7 @@ export type PullHost = {
 
 type Section = 'overview' | 'files' | 'commits';
 type MergeMethod = 'squash' | 'merge' | 'rebase';
-const MERGE_LABEL: Record<MergeMethod, string> = { squash: 'Squash and merge', merge: 'Create a merge commit', rebase: 'Rebase and merge' };
+const MERGE_LABEL: Record<MergeMethod, string> = { squash: '压缩提交并合并', merge: '创建合并提交', rebase: '变基并合并' };
 const FRESH_FOR = 60_000;
 const DETAIL_CACHE_COUNT = 20, PATCH_CACHE_BYTES = 16 * 1024 * 1024;
 /** Map insertion order is recency; the mounted PR remains usable even when oversized. Exported for tests. */
@@ -53,14 +53,14 @@ export function trimPullCaches(details: Map<string, unknown>, diffs: Map<string,
 const MARK: Record<string, string> = { check: 'm8.5 12.2 2.4 2.3 4.6-5', close: 'm9.5 9.5 5 5m0-5-5 5', pending: 'M12 8v4l2.5 1.5', info: 'M12 11v5M12 8v.01', alert: 'M12 7.5v5M12 16v.01' };
 const circled = (glyph: string) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="${MARK[glyph] ?? MARK.info}"/></svg>`;
 const METHOD_WORD: Record<MergeMethod, string> = { squash: 'squash', merge: 'merge commit', rebase: 'rebase' };
-const STATE_LABEL: Record<string, string> = { open: 'Open', draft: 'Draft', merged: 'Merged', closed: 'Closed' };
-const REVIEW_LABEL: Record<string, string> = { approved: 'Approved', changes_requested: 'Changes requested', review_required: 'Review required' };
-const VERDICT_LABEL: Record<string, string> = { approved: 'approved', changes_requested: 'requested changes', commented: 'reviewed', dismissed: 'review dismissed' };
+const STATE_LABEL: Record<string, string> = { open: '开启中', draft: '草稿', merged: '已合并', closed: '已关闭' };
+const REVIEW_LABEL: Record<string, string> = { approved: '已批准', changes_requested: '请求修改', review_required: '需要审查' };
+const VERDICT_LABEL: Record<string, string> = { approved: '已批准', changes_requested: '请求修改', commented: '已审查', dismissed: '审查已撤销' };
 
 function ago(iso: string): string {
   const at = Date.parse(iso); if (!Number.isFinite(at)) return '';
   const minutes = Math.max(0, Math.round((Date.now() - at) / 60_000));
-  if (minutes < 1) return 'just now';
+  if (minutes < 1) return '刚刚';
   if (minutes < 60) return `${minutes}m ago`;
   if (minutes < 60 * 24) return `${Math.round(minutes / 60)}h ago`;
   if (minutes < 60 * 24 * 30) return `${Math.round(minutes / 1440)}d ago`;
@@ -77,9 +77,9 @@ export function fileSection(patch: string, path: string): string {
 function checksSummary(checks: PullCheck[]): { tone: string; text: string } {
   const count = (state: PullCheck['state']) => checks.filter(check => check.state === state).length;
   const failing = count('failure'), pending = count('pending');
-  if (failing) return { tone: 'failure', text: `${failing} failing of ${plural(checks.length, 'check')}` };
-  if (pending) return { tone: 'pending', text: `${pending} running of ${plural(checks.length, 'check')}` };
-  return { tone: 'success', text: `${plural(checks.length, 'check')} passed` };
+  if (failing) return { tone: 'failure', text: `${failing} 项失败，共 ${plural(checks.length, 'check')} 项` };
+  if (pending) return { tone: 'pending', text: `${pending} 项正在运行，共 ${plural(checks.length, 'check')} 项` };
+  return { tone: 'success', text: `${plural(checks.length, 'check')} 项通过` };
 }
 
 export function createPullView(host: PullHost) {
@@ -141,7 +141,7 @@ export function createPullView(host: PullHost) {
     const options = (Object.keys(MERGE_LABEL) as MergeMethod[]).map(method => `<option value="${method}" ${method === view.method ? 'selected' : ''}>${MERGE_LABEL[method]}</option>`).join('');
     return `<div class="pull-merge pull-merge-confirm" role="group" aria-label="合并 PR #${detail.number}">
       <select data-pull-merge-method aria-label="合并方式" ${busy ? 'disabled' : ''}>${options}</select>
-      <div class="ds-btn-split"><button class="ds-btn-primary pull-merge-main" data-pull-action="merge-confirm" ${busy ? 'disabled' : ''}>${icon('merge')}${busy ? 'Merging…' : `Confirm merge`}</button>
+      <div class="ds-btn-split"><button class="ds-btn-primary pull-merge-main" data-pull-action="merge-confirm" ${busy ? 'disabled' : ''}>${icon('merge')}${busy ? 'Merging…' : `确认合并`}</button>
       <button class="ds-btn" data-pull-action="merge-cancel" ${busy ? 'disabled' : ''}>取消</button></div>
     </div>`;
   }
@@ -153,13 +153,13 @@ export function createPullView(host: PullHost) {
     try {
       const saved = await host.call<Session>('github_merge_pull_request', { sessionId: view.session.id, method: view.method });
       if (mounted === view) { view.session = saved; view.merge = 'idle'; }
-      host.notify(`Merged pull request #${detail.number}`);
+      host.notify(`已合并 PR #${detail.number}`);
       host.merged(saved);
       if (mounted === view) await load(true);
     } catch (error) {
       if (mounted !== view) return;
       view.merge = 'confirm'; await render(view, detail);
-      (host.notifyError ?? host.notify)(`Couldn’t merge #${detail.number}: ${errorText(error)}`);
+      (host.notifyError ?? host.notify)(`无法合并 #${detail.number}：${errorText(error)}`);
     }
   }
 
@@ -184,7 +184,7 @@ export function createPullView(host: PullHost) {
     if (detail.checks.length) {
       const summary = checksSummary(detail.checks), passed = detail.checks.filter(check => check.state === 'success').length;
       const glyph = summary.tone === 'success' ? 'check' : summary.tone === 'failure' ? 'close' : 'pending';
-      rows.push(`<button class="ds-row pull-checks-toggle" data-pull-action="checks" aria-expanded="${view.checks}">${mark(summary.tone, glyph)}<span class="ds-row-main"><span class="ds-row-title">${summary.tone === 'success' ? 'All checks passed' : summary.tone === 'failure' ? 'Checks failing' : 'Checks running'}</span>${summary.tone === 'success' ? '' : `<span class="ds-row-sub pull-tone-${summary.tone}">${summary.text}</span>`}</span>${summary.tone === 'success' ? `<span class="ds-row-meta">${passed} / ${detail.checks.length}</span>` : ''}${chevron}</button>`);
+      rows.push(`<button class="ds-row pull-checks-toggle" data-pull-action="checks" aria-expanded="${view.checks}">${mark(summary.tone, glyph)}<span class="ds-row-main"><span class="ds-row-title">${summary.tone === 'success' ? '所有检查已通过' : summary.tone === 'failure' ? '存在失败的检查' : '检查正在运行'}</span>${summary.tone === 'success' ? '' : `<span class="ds-row-sub pull-tone-${summary.tone}">${summary.text}</span>`}</span>${summary.tone === 'success' ? `<span class="ds-row-meta">${passed} / ${detail.checks.length}</span>` : ''}${chevron}</button>`);
       if (view.checks) rows.push(`<ul class="pull-checks">${detail.checks.map(check => {
         const glyph = check.state === 'success' ? 'check' : check.state === 'failure' ? 'close' : check.state === 'pending' ? 'refresh' : 'minimize';
         const inner = `<span class="pull-check-icon pull-tone-${escape(check.state)}">${icon(glyph)}</span><span class="ds-row-title">${escape(check.name)}</span>${check.url ? `<span class="ds-row-trail">${icon('external')}</span>` : ''}`;
@@ -195,12 +195,12 @@ export function createPullView(host: PullHost) {
     if (review) {
       const approver = [...detail.timeline].reverse().find(entry => entry.kind === 'review' && entry.state === detail.reviewDecision)?.author;
       const tone = detail.reviewDecision === 'approved' ? 'success' : detail.reviewDecision === 'changes_requested' ? 'failure' : 'pending';
-      const title = approver && detail.reviewDecision !== 'review_required' ? `${review} by ${approver}` : review;
+      const title = approver && detail.reviewDecision !== 'review_required' ? `${review} · ${approver}` : review;
       rows.push(`<button class="ds-row pull-review-${escape(detail.reviewDecision)}" data-pull-action="open" data-url="${escape(detail.url)}" title="GitHub 上的审查">${mark(tone, tone === 'success' ? 'check' : tone === 'failure' ? 'close' : 'info')}<span class="ds-row-main"><span class="ds-row-title">${escape(title)}</span></span>${chevron}</button>`);
     }
     if (detail.state === 'open') {
       const conflict = detail.mergeable === 'conflicting', known = detail.mergeable === 'mergeable';
-      rows.push(`<button class="ds-row" data-pull-action="section" data-section="commits" title="显示提交记录">${mark(conflict ? 'failure' : known ? 'success' : 'pending', conflict ? 'alert' : known ? 'check' : 'pending')}<span class="ds-row-main"><span class="ds-row-title">${conflict ? 'Merge conflicts' : known ? `No conflicts with ${escape(detail.base)}` : 'Checking for conflicts'}</span></span><span class="ds-row-meta pull-merge-meta">${METHOD_WORD[view.method]} · ${plural(detail.commits.length, 'commit')}</span>${chevron}</button>`);
+      rows.push(`<button class="ds-row" data-pull-action="section" data-section="commits" title="显示提交记录">${mark(conflict ? 'failure' : known ? 'success' : 'pending', conflict ? 'alert' : known ? 'check' : 'pending')}<span class="ds-row-main"><span class="ds-row-title">${conflict ? '有合并冲突' : known ? `与 ${escape(detail.base)} 无冲突` : '正在检查冲突'}</span></span><span class="ds-row-meta pull-merge-meta">${METHOD_WORD[view.method]} · ${plural(detail.commits.length, 'commit')}</span>${chevron}</button>`);
     }
     const merge = mergeControls(detail, view);
     return rows.length || merge ? `<div class="pull-status ds-card">${rows.join('')}${merge}</div>` : '';
@@ -209,9 +209,9 @@ export function createPullView(host: PullHost) {
   async function overview(detail: PullDetail, view: NonNullable<typeof mounted>): Promise<string> {
     const body = detail.body.trim() ? await markdownHtml(detail.body + (detail.bodyTruncated ? '\n\n*Description shortened; the rest is on GitHub.*' : '')) : '<p class="pull-muted">暂无说明。</p>';
     const entries = await Promise.all(detail.timeline.map(async entry => {
-      const verdict = entry.kind === 'review' ? VERDICT_LABEL[entry.state] ?? 'reviewed' : 'commented';
+      const verdict = entry.kind === 'review' ? VERDICT_LABEL[entry.state] ?? '已审查' : 'commented';
       const text = entry.body.trim() ? `<div class="pull-comment-body markdown">${await markdownHtml(entry.body)}</div>` : '';
-      return `<li class="pull-comment pull-verdict-${escape(entry.state || 'comment')}"><p class="pull-comment-meta"><span class="pull-avatar" aria-hidden="true">${escape((entry.author || '?').slice(0, 1).toUpperCase())}</span><span><strong>${escape(entry.author || 'Someone')}</strong> ${verdict} · ${escape(ago(entry.createdAt))}</span></p>${text}</li>`;
+      return `<li class="pull-comment pull-verdict-${escape(entry.state || 'comment')}"><p class="pull-comment-meta"><span class="pull-avatar" aria-hidden="true">${escape((entry.author || '?').slice(0, 1).toUpperCase())}</span><span><strong>${escape(entry.author || '某位用户')}</strong> ${verdict} · ${escape(ago(entry.createdAt))}</span></p>${text}</li>`;
     }));
     const stats = `<span class="pull-added">+${detail.additions}</span> <span class="pull-removed">−${detail.deletions}</span> · ${plural(detail.changedFiles, 'file')}`;
     const conversation = entries.length ? `<section class="pull-section"><div class="pull-section-head"><h4>对话 <span class="pull-count">${entries.length}</span></h4></div><ol class="pull-timeline ds-card">${entries.join('')}</ol></section>` : '';
@@ -255,7 +255,7 @@ export function createPullView(host: PullHost) {
     closeMergeMenu?.(); closeMergeMenu = undefined;
     view.viewers.forEach(viewer => viewer.dispose()); view.viewers.clear();
     const tab = (id: Section, label: string, count?: number) => `<button role="tab" data-pull-action="section" data-section="${id}" aria-selected="${view.section === id}"${count === undefined ? '' : ` title="${escape(`${label}: ${count}`)}"`}>${label}</button>`;
-    view.root.innerHTML = `${header(detail)}<div class="pull-tabs ds-seg" role="tablist" aria-label="PR 分类">${tab('overview', 'Summary')}${tab('commits', 'Commits', detail.commits.length)}${tab('files', 'Files', detail.files.length)}</div><div class="pull-content" role="tabpanel">${content}</div>`;
+    view.root.innerHTML = `${header(detail)}<div class="pull-tabs ds-seg" role="tablist" aria-label="PR 分类">${tab('overview', '概览')}${tab('commits', '提交', detail.commits.length)}${tab('files', '文件', detail.files.length)}</div><div class="pull-content" role="tabpanel">${content}</div>`;
     const tabs = view.root.querySelector<HTMLElement>('.pull-tabs')!;
     trackSegment(tabs, tabs.querySelector<HTMLElement>('[aria-selected="true"]'));
   }
@@ -284,7 +284,7 @@ export function createPullView(host: PullHost) {
       const [{ patch, truncated }, { mountDiffViewer }] = await Promise.all([cached.pending, import('./diff-viewer')]);
       if (mounted !== view || !diffHost.isConnected || button.getAttribute('aria-expanded') !== 'true') return;
       const section = fileSection(patch, path);
-      if (!section) { diffHost.innerHTML = `<p class="pull-muted pull-pad">${truncated ? 'This diff is too large to show here; open it on GitHub.' : 'No textual changes (binary or renamed file).'}</p>`; return; }
+      if (!section) { diffHost.innerHTML = `<p class="pull-muted pull-pad">${truncated ? '此 Diff 太大，请在 GitHub 中查看。' : '没有文本更改（文件为二进制或已重命名）。'}</p>`; return; }
       diffHost.replaceChildren();
       view.viewers.set(path, mountDiffViewer(diffHost, { patch: section, path, layout: 'unified', truncated: false }));
     } catch (error) { if (diffHost.isConnected) diffHost.innerHTML = `<p class="pull-error pull-pad" role="alert">${escape(errorText(error))}</p>`; }
@@ -299,7 +299,7 @@ export function createPullView(host: PullHost) {
       case 'open': if (target.dataset.url) await host.openUrl(target.dataset.url); break;
       case 'unlink': await host.unlink(view.session); break;
       case 'merge-start': if (detail) { view.merge = 'confirm'; await render(view, detail); view.root.querySelector<HTMLElement>('[data-pull-action="merge-cancel"]')?.focus(); } break;
-      case 'merge-method': { if (closeMergeMenu) { closeMergeMenu(); break; } const { openChoiceMenu } = await import('./choice-menu'); if (mounted !== view || !target.isConnected || closeMergeMenu) break; closeMergeMenu = openChoiceMenu({ anchor: target, title: 'Merge method', items: (Object.keys(MERGE_LABEL) as MergeMethod[]).map(method => ({ id: method, label: MERGE_LABEL[method], icon: 'merge', selected: method === view.method })), onSelect: async id => { view.method = id as MergeMethod; if (detail && mounted === view) { await render(view, detail); view.root.querySelector<HTMLElement>('[data-pull-action="merge-method"]')?.focus(); } }, onClose: () => { closeMergeMenu = undefined; } }); break; }
+      case 'merge-method': { if (closeMergeMenu) { closeMergeMenu(); break; } const { openChoiceMenu } = await import('./choice-menu'); if (mounted !== view || !target.isConnected || closeMergeMenu) break; closeMergeMenu = openChoiceMenu({ anchor: target, title: '合并方式', items: (Object.keys(MERGE_LABEL) as MergeMethod[]).map(method => ({ id: method, label: MERGE_LABEL[method], icon: 'merge', selected: method === view.method })), onSelect: async id => { view.method = id as MergeMethod; if (detail && mounted === view) { await render(view, detail); view.root.querySelector<HTMLElement>('[data-pull-action="merge-method"]')?.focus(); } }, onClose: () => { closeMergeMenu = undefined; } }); break; }
       case 'merge-cancel': if (detail) { view.merge = 'idle'; await render(view, detail); view.root.querySelector<HTMLElement>('[data-pull-action="merge-start"]')?.focus(); } break;
       case 'merge-confirm': await merge(view); break;
       case 'section': if (detail && target.dataset.section !== view.section) { view.section = target.dataset.section as Section; await showSection(view, detail); } break;

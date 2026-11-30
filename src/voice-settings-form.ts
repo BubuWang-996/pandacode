@@ -11,7 +11,7 @@ const picker = (label: string, name: string, labelled = '') => `<div class="voic
   + `<span></span>${icon('down')}</button></div>`;
 const KEY = '<div class="voice-field voice-field-wide"><label for="voice-api-key">API 密钥</label><div class="voice-key-controls">'
   + '<input id="voice-api-key" name="key" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" aria-describedby="voice-key-hint">'
-  + '<button type="button" class="secondary-button" data-voice-remove-key hidden>Remove saved key</button></div><small id="voice-key-hint"></small></div>';
+  + '<button type="button" class="secondary-button" data-voice-remove-key hidden>移除已保存的密钥</button></div><small id="voice-key-hint"></small></div>';
 const ENDPOINT = '<div class="voice-field"><label for="voice-endpoint">转录服务端点</label>'
   + '<input id="voice-endpoint" name="endpoint" type="url" maxlength="2048" required spellcheck="false" autocomplete="off" aria-describedby="voice-endpoint-hint">'
   + '<small id="voice-endpoint-hint">填写完整的转录网址。请使用 HTTPS 或本机回环 HTTP 地址。</small></div>';
@@ -34,8 +34,8 @@ export function voiceSettingsHtml(): string {
     <div class="voice-profiles" role="group" aria-label="已保存的语音配置"></div>
     ${HEAD}
     <form class="voice-editor" aria-label="语音配置" autocomplete="off">
-      ${picker('Speech provider', 'provider', ' id="voice-provider-label"')}
-      ${picker('Speech model', 'model')}
+      ${picker('语音服务商', 'provider', ' id="voice-provider-label"')}
+      ${picker('语音模型', 'model')}
       <label class="voice-field voice-field-wide" data-voice-custom hidden>自定义模型 ID<input name="model" maxlength="160" spellcheck="false" autocomplete="off"></label>
       <label class="voice-field voice-field-wide">配置名称<input name="name" maxlength="80" required autocomplete="off"></label>
       ${KEY}
@@ -97,23 +97,23 @@ export function fieldForFailure(detail: string): string | undefined {
 /** Reports a failed action with any typed key redacted; edits are always kept. */
 export function showFailure(ui: VoiceSettingsElements, cause: unknown, action: string, key = ui.field('key').value): void {
   const detail = String(cause instanceof Error ? cause.message : cause);
-  const text = `${action}: ${key ? detail.replaceAll(key, '[key hidden]') : detail} Your edits are kept. Try again.`;
+  const text = `${action}：${key ? detail.replaceAll(key, '[key hidden]') : detail} 已保留你的修改，请重试。`;
   const name = fieldForFailure(detail);
   if (name) markInvalid(ui, ui.field(name), text); else showMessage(ui, text, true);
 }
 
 export interface KeyHintState { removingKey: boolean; typedKey: boolean; changedDestination: boolean; hasKey: boolean; custom: boolean }
 export function keyHintText({ removingKey, typedKey, changedDestination, hasKey, custom }: KeyHintState): string {
-  if (removingKey) return 'The saved key will be removed when you save.';
-  if (typedKey) return 'A new key will be stored securely when you save.';
-  if (changedDestination) return 'Destination changed. Re-enter a key for this server; saving removes the old key.';
-  if (hasKey) return 'Key saved securely. Leave blank to keep it, or enter a replacement.';
-  return custom ? 'Optional if your server accepts requests without authentication.' : 'Enter an API key from this speech provider.';
+  if (removingKey) return '保存时将移除原有密钥。';
+  if (typedKey) return '保存时会安全存储新密钥。';
+  if (changedDestination) return '服务地址已更改。请为新地址输入密钥，保存时将移除旧密钥。';
+  if (hasKey) return '密钥已安全保存。留空可继续使用原密钥，也可输入新密钥。';
+  return custom ? '如果服务器允许匿名请求，可留空。' : '请输入此服务商的 API 密钥。';
 }
 export function destinationText(endpoint: string, custom: boolean): string {
   const local = custom ? 'Local speech requires a running compatible STT service; PandaCode does not install models. ' : '';
-  return `Destination: ${endpoint || 'enter a transcription URL'}. Audio sent only when you stop recording. ${local}`
-    + 'Saving does not contact the service. Corrected settings apply to a new recording; Retry keeps the original settings.';
+  return `转录地址：${endpoint || 'enter a transcription URL'}。停止录音时才会发送音频。${local}`
+    + '保存设置时不会连接服务。新录音使用更新后的设置，重试仍使用原设置。';
 }
 /** Shows a preset model on the picker, or the custom model field for anything else. */
 export function showModelChoice(ui: VoiceSettingsElements, value: string, isCustom: boolean): void {
@@ -127,7 +127,7 @@ export function validateEditor(ui: VoiceSettingsElements): HTMLInputElement | un
     const value = ui.field(name).value.trim();
     if (name === 'model' && ui.custom.hidden) continue;
     const tooLong = !value || new TextEncoder().encode(value).length > max;
-    ui.field(name).setCustomValidity(tooLong ? `Enter a valid ${label} (up to ${max} characters).` : '');
+    ui.field(name).setCustomValidity(tooLong ? `请输入有效的${label}（最多 ${max} 个字符）。` : '');
   }
   return [...ui.form.querySelectorAll('input')].find(input => !input.validity.valid);
 }
@@ -138,14 +138,14 @@ const row = (title: string, description: string, controls: string, id: string) =
 
 /** The id of the hint under the microphone select. */
 export const DEVICE_HINT_ID = 'voice-mic-device-hint';
-const MIC_DESCRIPTION = 'System default follows the OS. Test microphone records a 10-second test and plays it back here. Test audio stays on this device and is never transcribed.';
+const MIC_DESCRIPTION = '系统默认选项跟随操作系统。测试会录制 10 秒音频并在此播放。测试音频保留在本机，不会转录。';
 /** Both labels share one grid cell, so swapping Test microphone for Stop test never changes the button's width (a
  * narrower button let the controls fit beside the description and squeezed it to more lines). */
 const MIC_TEST_BUTTON = '<button type="button" class="ds-btn" data-voice-mic-test aria-describedby="voice-mic-description"><span class="voice-label-swap">'
   + '<span data-voice-mic-test-label="idle">测试麦克风</span><span data-voice-mic-test-label="active" aria-hidden="true">停止测试</span></span></button>';
 const MIC_CONTROLS = MIC_TEST_BUTTON
   + '<select class="settings-select voice-select" data-voice-device aria-labelledby="voice-mic" aria-describedby="voice-mic-description" title="系统默认"><option value="">系统默认</option></select>'
-  + `<button type="button" class="ds-btn ds-btn-icon" data-voice-device-refresh aria-label="刷新麦克风" data-tip="Refresh microphones">${icon('refresh')}</button>`
+  + `<button type="button" class="ds-btn ds-btn-icon" data-voice-device-refresh aria-label="刷新麦克风" data-tip="刷新麦克风">${icon('refresh')}</button>`
   // The fallback for a saved device that is not connected (joins the select's description while shown), and the
   // polite Refresh result, which stays rendered so its text is announced.
   + `<div class="voice-device-notes"><span id="${DEVICE_HINT_ID}" data-voice-device-hint hidden></span>`
@@ -156,24 +156,24 @@ const SHORTCUT_CONTROLS = '<select class="settings-select voice-select" data-voi
 /** Input: microphone choice and test, and how the dictation shortcut records. */
 export function voiceInputCardHtml(): string {
   return `<section class="ds-card voice-card" aria-labelledby="voice-input-title"><h3 class="voice-card-title" id="voice-input-title">输入</h3><div class="ds-card-inner">`
-    + row('Microphone', MIC_DESCRIPTION, MIC_CONTROLS, 'voice-mic')
+    + row('麦克风', MIC_DESCRIPTION, MIC_CONTROLS, 'voice-mic')
     + '<div class="voice-mic-test" data-voice-mic-panel hidden></div>'
-    + row('Dictation shortcut', 'How the dictation shortcut starts and stops recording.', SHORTCUT_CONTROLS, 'voice-shortcut')
+    + row('听写快捷键', '设置如何使用听写快捷键开始和停止录音。', SHORTCUT_CONTROLS, 'voice-shortcut')
     + '<p class="voice-error" role="alert" data-voice-input-error hidden></p></div></section>';
 }
 
-const DESTINATION_DESCRIPTION = 'Microphone audio is sent to this destination to transcribe, then discarded. Choose Off to turn voice input off on this device.';
+const DESTINATION_DESCRIPTION = '麦克风音频会发送到所选位置进行转录，随后删除。选择“关闭”可停用此设备的语音输入。';
 /** Linked like the model licences: external-links.ts opens it in the system browser. */
 const BENCHMARK_LINK = '<a href="https://github.com/handy-computer/models" target="_blank" rel="noopener noreferrer">Handy 模型基准测试</a>';
-const EXPLAINER = 'Pick languages to see models that support all of them. Accuracy is word or character error rate: lower is better. '
-  + `Speed is the time to transcribe 30 seconds of audio, measured on the Handy project’s benchmark GPU. Grades and speeds come from the ${BENCHMARK_LINK}.`;
+const EXPLAINER = '选择语言后，将显示支持全部所选语言的模型。准确度用词或字的错误率表示，越低越好。'
+  + `速度指在 Handy 项目的基准测试 GPU 上转录 30 秒音频所需的时间。评级和速度数据来自${BENCHMARK_LINK}。`;
 const search = (label: string, name: string) => `<label class="voice-search">${icon('search')}<input type="search" data-voice-${name}-search aria-label="${label}" placeholder="${label}" spellcheck="false" autocomplete="off"></label>`;
 
 function browserHtml(): string {
   return '<div class="voice-browser">'
-    + `<div class="ds-card-inset voice-browser-pane"><h4 class="voice-browser-title" id="voice-languages-title">语言</h4>${search('Search languages', 'language')}`
+    + `<div class="ds-card-inset voice-browser-pane"><h4 class="voice-browser-title" id="voice-languages-title">语言</h4>${search('搜索语言', 'language')}`
     + '<div class="voice-browser-list voice-language-list" role="listbox" aria-multiselectable="true" aria-labelledby="voice-languages-title" data-voice-languages></div></div>'
-    + `<div class="ds-card-inset voice-browser-pane"><h4 class="voice-browser-title" id="voice-models-title" data-voice-models-title>支持所有语言的模型</h4>${search('Search models', 'model')}`
+    + `<div class="ds-card-inset voice-browser-pane"><h4 class="voice-browser-title" id="voice-models-title" data-voice-models-title>支持所有语言的模型</h4>${search('搜索模型', 'model')}`
     + '<div class="voice-browser-list voice-model-list" role="list" aria-labelledby="voice-models-title" data-voice-models></div></div></div>';
 }
 
@@ -182,8 +182,8 @@ export function voiceTranscriptionCardHtml(): string {
   const destination = '<select class="settings-select voice-select" data-voice-destination aria-labelledby="voice-destination" aria-describedby="voice-destination-description"></select>';
   const language = '<select class="settings-select voice-select" data-voice-language-select aria-labelledby="voice-language-pick" aria-describedby="voice-language-pick-description"><option value="auto">自动检测</option></select>';
   return `<section class="ds-card voice-card" aria-labelledby="voice-transcription-title"><h3 class="voice-card-title" id="voice-transcription-title">语音转录</h3><div class="ds-card-inner">`
-    + row('Send microphone audio to', DESTINATION_DESCRIPTION, destination, 'voice-destination')
-    + `<div data-voice-language-row>${row('Language', '', language, 'voice-language-pick')}</div>`
+    + row('将麦克风音频发送到', DESTINATION_DESCRIPTION, destination, 'voice-destination')
+    + `<div data-voice-language-row>${row('语言', '', language, 'voice-language-pick')}</div>`
     + `<p class="voice-explainer">${EXPLAINER}</p>${browserHtml()}`
     + '<p class="voice-status" role="status" aria-live="polite" data-voice-local-status hidden></p><p class="voice-error" role="alert" data-voice-local-error hidden></p>'
     // Always present and never hidden, so model test results inserted later are announced.

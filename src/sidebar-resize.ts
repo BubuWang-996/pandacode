@@ -26,9 +26,9 @@ export function initializeSidebarResizing(workspace: HTMLElement, sidebar: HTMLE
   separator.tabIndex = 0;
   separator.setAttribute('role', 'separator');
   separator.setAttribute('aria-orientation', 'vertical');
-  separator.setAttribute('aria-label', right ? 'Resize right sidebar' : 'Resize sidebar');
-  separator.setAttribute('aria-description', 'Use Left and Right arrows to resize. Hold Shift for larger steps. Home and End select the smallest and largest size. Double-click to reset.');
-  separator.title = `${right ? 'Resize right sidebar' : 'Resize sidebar'} · Double-click to reset`;
+  separator.setAttribute('aria-label', right ? '调整右侧栏宽度' : '调整侧栏宽度');
+  separator.setAttribute('aria-description', '按方向键调整宽度，按住 Shift 可加大步幅。Home 和 End 分别切到最窄和最宽。双击恢复默认宽度。');
+  separator.title = `${right ? '调整右侧栏宽度' : '调整侧栏宽度'} · 双击恢复默认`;
   if (!sidebar.id) sidebar.id = 'workspace-sidebar';
   separator.setAttribute('aria-controls', sidebar.id);
   sidebar.append(separator);
@@ -53,7 +53,7 @@ export function initializeSidebarResizing(workspace: HTMLElement, sidebar: HTMLE
     separator.setAttribute('aria-valuemin', String(availableMinimum));
     separator.setAttribute('aria-valuemax', String(availableMaximum));
     separator.setAttribute('aria-valuenow', String(width));
-    separator.setAttribute('aria-valuetext', `${width} pixels`);
+    separator.setAttribute('aria-valuetext', `${width} 像素`);
   }
 
   function persist(): void {

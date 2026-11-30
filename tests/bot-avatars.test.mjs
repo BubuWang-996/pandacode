@@ -25,8 +25,8 @@ test('avatars render pandas, uploaded images, legacy glyphs and escaped initials
 test('the face picker marks one of six faces and shows an uploaded image as its own swatch', () => {
   const html = avatarPicker('panda:2');
   assert.equal(html.match(/data-avatar-choice="panda:/g).length, 6);
-  assert.ok(html.includes('data-avatar-choice="panda:2" aria-pressed="true" aria-label="Wink panda"'));
-  assert.ok(html.includes('role="group" aria-label="Face"') && html.includes('data-avatar-upload'));
+  assert.ok(html.includes('data-avatar-choice="panda:2" aria-pressed="true" aria-label="眨眼熊猫"'));
+  assert.ok(html.includes('role="group" aria-label="表情"') && html.includes('data-avatar-upload'));
   assert.ok(!html.includes('data-avatar-choice="custom"'));
   assert.ok(avatarPicker('data:image/png;base64,AAAA').includes('data-avatar-choice="custom" aria-pressed="true"'));
 });

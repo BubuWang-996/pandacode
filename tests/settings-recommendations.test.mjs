@@ -22,14 +22,14 @@ test('a build that cannot update itself is not told to', () => {
 test('a status that could not be read says nothing, and is not counted', () => {
   const list = recommendations(facts({ telemetryOff: null, routingOn: null }));
   assert.equal(row(list, 'telemetry').done, null);
-  assert.equal(recommendationSummary(list), 'All set');
+  assert.equal(recommendationSummary(list), '已全部设置');
 });
 
 test('the summary counts only what everyone should set', () => {
   // Project checks run with your credentials and Connect needs an account: never counted as unfinished.
-  assert.equal(recommendationSummary(recommendations(facts({}))), 'All set');
-  assert.equal(recommendationSummary(recommendations(facts({ routingOn: false }))), '3 of 4 set');
-  assert.equal(recommendationSummary(recommendations(facts({ agentInstalled: false, updateMode: null, telemetryOff: false, routingOn: false }))), '0 of 3 set');
+  assert.equal(recommendationSummary(recommendations(facts({}))), '已全部设置');
+  assert.equal(recommendationSummary(recommendations(facts({ routingOn: false }))), '已设置 3 项，共 4 项');
+  assert.equal(recommendationSummary(recommendations(facts({ agentInstalled: false, updateMode: null, telemetryOff: false, routingOn: false }))), '已设置 0 项，共 3 项');
 });
 
 test('only settings that can do harm are optional, and every row names a page', () => {

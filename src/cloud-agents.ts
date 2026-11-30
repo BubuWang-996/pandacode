@@ -23,14 +23,14 @@ export const cloudIcon = (): string => CLOUD_ICON;
  * ponytail: the "Cloud · " label prefix stands in for a section heading; choice-menu.ts has none. */
 export function cloudItems(targets: CloudTarget[], chosen: string) {
   return [
-    ...targets.filter(target => target.ready).map(target => ({ id: cloudChoice(target.provider), label: `Cloud · ${target.label}`, leading: toned(CLOUD_ICON, 'remote'), selected: chosen === cloudChoice(target.provider) })),
-    { id: SETUP_CHOICE, label: 'Set up cloud providers…', icon: 'settings' },
+    ...targets.filter(target => target.ready).map(target => ({ id: cloudChoice(target.provider), label: `云端 · ${target.label}`, leading: toned(CLOUD_ICON, 'remote'), selected: chosen === cloudChoice(target.provider) })),
+    { id: SETUP_CHOICE, label: '设置云端服务…', icon: 'settings' },
   ];
 }
 
 /** Why a harness can't run in the cloud, or '' when it can. */
 export function harnessRefusal(harness: ProviderId, name: string): string {
-  return CLOUD_HARNESSES.includes(harness) ? '' : `${name} can’t run on a cloud machine yet. Choose Claude Code, GLM, MiMo, Codex or OpenCode.`;
+  return CLOUD_HARNESSES.includes(harness) ? '' : `${name} 暂不能在云端主机上运行。请选择 Claude Code、GLM、MiMo、Codex 或 OpenCode。`;
 }
 
 function installing(harness: ProviderId): string {
@@ -38,16 +38,16 @@ function installing(harness: ProviderId): string {
 }
 export function stageText(stage: CloudStage, detail: string | null | undefined, harness: ProviderId): string {
   switch (stage) {
-    case 'creating': return 'Creating machine';
-    case 'installing': return `Installing ${installing(harness)}`;
-    case 'credentials': return 'Copying logins';
-    case 'uploading': return 'Uploading checkout';
-    case 'ready': return 'Ready';
-    case 'running': return 'Running';
+    case 'creating': return '正在创建主机';
+    case 'installing': return `正在安装 ${installing(harness)}`;
+    case 'credentials': return '正在复制登录信息';
+    case 'uploading': return '正在上传项目副本';
+    case 'ready': return '就绪';
+    case 'running': return '运行中';
     case 'reconnecting': return 'Reconnecting…';
-    case 'syncing': return 'Syncing changes';
-    case 'stopped': return 'Stopped';
-    case 'error': return `Error: ${detail || 'the machine could not be prepared'}`;
+    case 'syncing': return '正在同步更改';
+    case 'stopped': return '已停止';
+    case 'error': return `错误：${detail || '无法准备主机'}`;
   }
 }
 export const busyStage = (stage: CloudStage): boolean => BUSY.has(stage);
@@ -55,7 +55,7 @@ export const busyStage = (stage: CloudStage): boolean => BUSY.has(stage);
 /** The context bar's computer control for a cloud task: fixed, like a Connect mirror's. */
 export function cloudChip(session: Session): string {
   const cloud = session.cloud!, label = escape(cloud.label), stage = escape(stageText(cloud.stage, cloud.detail, session.provider));
-  return `<span class="composer-computer composer-computer-fixed" data-remote="cloud" role="img" tabindex="0" aria-label="Computer: ${label} cloud machine (fixed for this task) · ${stage}" data-tip="This task runs on a ${label} cloud machine. ${stage}.">${CLOUD_ICON}<span class="sr-only">on ${label}</span></span>`;
+  return `<span class="composer-computer composer-computer-fixed" data-remote="cloud" role="img" tabindex="0" aria-label="运行位置：${label} 云端主机（此任务已固定） · ${stage}" data-tip="此任务在 ${label} 云端主机上运行。${stage}。">${CLOUD_ICON}<span class="sr-only">on ${label}</span></span>`;
 }
 
 /** The status strip above a cloud task's composer. */
@@ -63,20 +63,20 @@ export function cloudStrip(session: Session): string {
   const cloud = session.cloud; if (!cloud) return '';
   const text = stageText(cloud.stage, cloud.detail, session.provider);
   const lead = busyStage(cloud.stage) ? '<span class="support-spinner" aria-hidden="true"></span>' : CLOUD_ICON;
-  return `<div class="cloud-strip" data-stage="${cloud.stage}"><span class="cloud-strip-status" role="status">${lead}<span class="cloud-strip-text">${escape(cloud.label)} · ${escape(text)}</span></span><button type="button" id="cloud-menu" class="cloud-strip-menu" data-action="cloud-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="Cloud machine actions" title="Cloud machine actions">${icon('more')}</button></div>`;
+  return `<div class="cloud-strip" data-stage="${cloud.stage}"><span class="cloud-strip-status" role="status">${lead}<span class="cloud-strip-text">${escape(cloud.label)} · ${escape(text)}</span></span><button type="button" id="cloud-menu" class="cloud-strip-menu" data-action="cloud-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="云端主机操作" title="云端主机操作">${icon('more')}</button></div>`;
 }
 
 export function cloudActionItems(session: Session) {
   const stage = session.cloud?.stage;
   return [
-    { id: 'sync', label: 'Sync changes', icon: 'refresh', disabled: stage === 'syncing' },
-    ...(stage === 'error' ? [{ id: 'retry', label: 'Retry', icon: 'refresh' }] : []),
-    { id: 'open', label: 'Open machine', icon: 'monitor' },
-    { id: 'stop', label: 'Stop machine', icon: 'stop', disabled: stage === 'stopped' },
-    { id: 'delete', label: 'Delete machine…', icon: 'trash', danger: true },
+    { id: 'sync', label: '同步更改', icon: 'refresh', disabled: stage === 'syncing' },
+    ...(stage === 'error' ? [{ id: 'retry', label: '重试', icon: 'refresh' }] : []),
+    { id: 'open', label: '打开主机', icon: 'monitor' },
+    { id: 'stop', label: '停止主机', icon: 'stop', disabled: stage === 'stopped' },
+    { id: 'delete', label: '删除主机…', icon: 'trash', danger: true },
   ];
 }
 
 export function deleteMachineDialog(session: Session): string {
-  return `<form id="cloud-delete-form"><p class="dialog-description">Delete this task’s ${escape(session.cloud?.label ?? 'cloud')} machine? Its files there are lost; the task stays and creates a new machine with your next message.</p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button type="submit" class="secondary-button delete-task-confirm">Delete machine</button></div></form>`;
+  return `<form id="cloud-delete-form"><p class="dialog-description">Delete this task’s ${escape(session.cloud?.label ?? 'cloud')} machine? Its files there are lost; the task stays and creates a new machine with your next message.</p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button type="submit" class="secondary-button delete-task-confirm">删除主机</button></div></form>`;
 }

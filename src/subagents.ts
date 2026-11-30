@@ -61,7 +61,7 @@ export class Subagents {
   private fetching = '';
 
   constructor(private host: HTMLElement, private panelId = 'subagents-panel', private fileContext?: (sessionId: string) => FileLinkContext | undefined) {
-    host.innerHTML = `<button type="button" class="subagents-trigger" aria-label="Subagents" aria-expanded="false" aria-controls="subagents-panel" title="View subagent work" hidden>${icon('branch')}<span></span>${icon('chevron')}</button>`;
+    host.innerHTML = `<button type="button" class="subagents-trigger" aria-label="Subagents" aria-expanded="false" aria-controls="subagents-panel" title="查看子 Agent 工作" hidden>${icon('branch')}<span></span>${icon('chevron')}</button>`;
     this.trigger = host.querySelector('button')!;
     this.trigger.setAttribute('aria-controls', panelId);
     this.trigger.addEventListener('click', () => this.panel ? this.close() : this.open());
@@ -208,7 +208,7 @@ export class Subagents {
     if (!taskId || !this.visible) return;
     await this.load(taskId);
     if (taskId !== this.sessionId || !this.visible) return;
-    if (!this.task(taskId).agents.has(agentId)) throw new Error('This subagent is no longer available.');
+    if (!this.task(taskId).agents.has(agentId)) throw new Error('此子 Agent 已不可用。');
     this.open(); this.select(agentId); this.render();
     this.panel?.querySelector<HTMLButtonElement>('.subagents-back')?.focus();
   }
@@ -222,7 +222,7 @@ export class Subagents {
     this.selected = ''; this.rows.clear();
     const panel = document.createElement('section');
     panel.id = this.panelId; panel.className = 'subagents-panel'; panel.setAttribute('role', 'region'); panel.setAttribute('aria-label', 'Subagents');
-    panel.innerHTML = `<header class="subagents-heading"><button type="button" class="icon-button subagents-back" aria-label="Back to Subagents" hidden>${icon('back')}</button><strong>Subagents</strong><span class="subagents-summary"></span><button type="button" class="icon-button subagents-close" aria-label="Close subagents">${icon('close')}</button></header><div class="subagents-body"><div class="subagents-list"></div><p class="subagents-notice" role="status" hidden></p><button class="secondary-button subagents-retry" hidden>Retry loading subagents</button><div class="subagent-detail" hidden><div class="subagent-detail-meta"><span class="subagent-state"></span><h3 class="subagent-detail-name"></h3><span class="subagent-detail-status"></span></div><p class="subagent-parent" hidden></p><details class="subagent-assignment"><summary>Assignment</summary><p></p></details><div class="subagent-response"></div><p class="subagent-empty muted"></p><p class="subagent-tools-hidden muted" hidden>Earlier tool calls are hidden.</p><div class="subagent-tools"></div></div></div>`;
+    panel.innerHTML = `<header class="subagents-heading"><button type="button" class="icon-button subagents-back" aria-label="Back to Subagents" hidden>${icon('back')}</button><strong>Subagents</strong><span class="subagents-summary"></span><button type="button" class="icon-button subagents-close" aria-label="Close subagents">${icon('close')}</button></header><div class="subagents-body"><div class="subagents-list"></div><p class="subagents-notice" role="status" hidden></p><button class="secondary-button subagents-retry" hidden>Retry loading subagents</button><div class="subagent-detail" hidden><div class="subagent-detail-meta"><span class="subagent-state"></span><h3 class="subagent-detail-name"></h3><span class="subagent-detail-status"></span></div><p class="subagent-parent" hidden></p><details class="subagent-assignment"><summary>分派任务</summary><p></p></details><div class="subagent-response"></div><p class="subagent-empty muted"></p><p class="subagent-tools-hidden muted" hidden>Earlier tool calls are hidden.</p><div class="subagent-tools"></div></div></div>`;
     this.host.append(panel); this.panel = panel;
     panel.querySelector('.subagent-assignment')!.insertAdjacentHTML('beforeend', '<div class="subagent-assignment-actions"></div>');
     panel.querySelector('.subagent-response')!.insertAdjacentHTML('afterend', '<div class="subagent-response-actions"></div><p class="subagent-action-notice" role="status" hidden></p>');
@@ -250,7 +250,7 @@ export class Subagents {
     const text = this.trigger.querySelector('span')!; if (text.textContent !== label) text.textContent = label;
     this.trigger.classList.toggle('has-running', running > 0);
     dispatchEvent(new Event('pandacode:agents'));
-    this.trigger.title = running ? agents.filter(active).map(a => a.name).join('\n') : 'View subagent work';
+    this.trigger.title = running ? agents.filter(active).map(a => a.name).join('\n') : '查看子 Agent 工作';
     const panel = this.panel; if (!panel) return;
     const summary = panel.querySelector('.subagents-summary')!;
     if (summary.textContent !== label) summary.textContent = label;

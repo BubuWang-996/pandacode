@@ -1,4 +1,4 @@
-import { errorText } from './error-text.ts';
+import { errorDisplayText, errorText } from './error-text.ts';
 
 /** `danger`: an error (takes Escape, see escapeClosesToast); `warn`: a caution that is not an error. */
 export type ToastTone = 'danger' | 'warn' | undefined;
@@ -30,11 +30,11 @@ export function isBenignGlobalError(reason: unknown, message: string): boolean {
 }
 
 /** What an uncaught error shows: its own message would be internal ("Cannot read properties of undefined"). */
-export const GLOBAL_ERROR_TEXT = 'Something went wrong. If it keeps happening, restart PandaCode.';
+export const GLOBAL_ERROR_TEXT = '操作出错了。如果反复出现，请重启 PandaCode。';
 /** A rejected IPC call (Tauri rejects with a string, or a plain `{ message }`) is worded for users; anything thrown is not. */
 export function globalErrorText(reason: unknown): string {
   const fromIpc = typeof reason === 'string' || (reason !== null && typeof reason === 'object' && !(reason instanceof Error) && typeof (reason as { message?: unknown }).message === 'string');
-  return fromIpc ? errorText(reason, GLOBAL_ERROR_TEXT) : GLOBAL_ERROR_TEXT;
+  return fromIpc ? errorDisplayText(errorText(reason, GLOBAL_ERROR_TEXT)) : GLOBAL_ERROR_TEXT;
 }
 
 /** An urgent toast (danger tone or Undo) that appeared this recently takes Escape before Stop does: the reader is most

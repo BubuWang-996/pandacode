@@ -11,7 +11,7 @@ export const TOAST_SHORTCUT = 'F6';
 /** Where keyboard focus leaves the toast for when it has no place of its own to go back to. */
 const COMPOSER = '#prompt';
 /** Keys are announced through aria-keyshortcuts (F6, and Escape while it works), never in a tooltip. */
-export const DISMISS_LABEL = 'Dismiss';
+export const DISMISS_LABEL = '关闭提示';
 
 /** Appends the close button; notify() calls it for every toast. */
 export function addToastClose(toast: HTMLElement, close: () => void): void {

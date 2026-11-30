@@ -80,11 +80,11 @@ export class TerminalPanel {
     const groupKey = this.key;
     await this.add(undefined, true, requestId);
     const tab = this.groups.get(groupKey)?.tabs.find(tab => tab.context.runScript);
-    if (!tab?.controller) throw new Error('Run terminal could not be started.');
+    if (!tab?.controller) throw new Error('无法启动运行终端。');
     return () => tab.removed || Boolean(tab.controller?.exited);
   }
   async add(harness?: TerminalContext['harness'], runScript = false, requestId?: string): Promise<void> {
-    if (!this.context) throw new Error('Open a project before starting a terminal.');
+    if (!this.context) throw new Error('请先打开一个项目，再启动终端。');
     this.cancelClose();
     const key = this.key;
     let group = this.group();
@@ -111,7 +111,7 @@ export class TerminalPanel {
     const id = `terminal-tab-${crypto.randomUUID()}`;
     host.id = id; host.setAttribute('role', 'tabpanel'); host.setAttribute('aria-labelledby', `${id}-label`);
     host.textContent = '正在启动终端…'; this.host.append(host);
-    const tab: Tab = { id, title: runScript ? 'Run' : harness ? `${harness.provider} console` : `Terminal ${++group.sequence}`, label: this.label,
+    const tab: Tab = { id, title: runScript ? '运行' : harness ? `${harness.provider} 控制台` : `终端 ${++group.sequence}`, label: this.label,
       context: { ...this.context, ...(harness ? { harness } : {}), ...(runScript ? { runScript: true, runRequestId: requestId } : {}) }, host, removed: false, ready: Promise.resolve() };
     group.tabs.push(tab); group.active = id; group.open = true; this.paint();
     const owner = group;
@@ -155,7 +155,7 @@ export class TerminalPanel {
     host.id = id; host.setAttribute('role', 'tabpanel'); host.setAttribute('aria-labelledby', `${id}-label`);
     host.textContent = '正在连接终端…'; this.host.append(host);
     const context: TerminalContext = { projectId: event.projectId, ...(event.sessionId ? { sessionId: event.sessionId } : {}), attachTerminalId: event.terminalId };
-    const tab: Tab = { id, title: `Terminal ${++group.sequence} (phone)`, label: key === this.key ? this.label : '', context, host, removed: false, ready: Promise.resolve() };
+    const tab: Tab = { id, title: `终端 ${++group.sequence}（手机）`, label: key === this.key ? this.label : '', context, host, removed: false, ready: Promise.resolve() };
     // Never steal the drawer: the tab waits in its task, shown when the user opens terminals.
     group.tabs.push(tab); group.active ??= id; this.paint();
     const owner = group;
@@ -232,7 +232,7 @@ export class TerminalPanel {
     const maximize = this.drawer.querySelector<HTMLButtonElement>('[data-terminal-action="maximize"]');
     // The label names the action (like Minimize beside it), so no aria-pressed: "Restore terminal, pressed" reads as a contradiction.
     if (maximize && maximize.dataset.state !== (this.resizer.maximized ? 'restore' : 'maximize')) {
-      const state = this.resizer.maximized ? 'restore' : 'maximize', label = state === 'restore' ? 'Restore terminal' : 'Maximize terminal';
+      const state = this.resizer.maximized ? 'restore' : 'maximize', label = state === 'restore' ? '还原终端' : '最大化终端';
       maximize.dataset.state = state; maximize.innerHTML = icon(state);
       maximize.setAttribute('aria-label', label); maximize.title = label;
     }
@@ -242,7 +242,7 @@ export class TerminalPanel {
 function closePopover(anchor: HTMLElement, activity: TerminalActivity, choose: (choice: 'minimize' | 'close') => void): () => void {
   const panel = document.createElement('section'); panel.className = 'floating-menu terminal-close-popover';
   panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', '关闭终端？'); panel.tabIndex = -1;
-  const title = activity.uncertain ? 'Keep this terminal running?' : 'Processes are still running';
+  const title = activity.uncertain ? '让此终端继续运行？' : '仍有进程在运行';
   panel.innerHTML = `<strong>${title}</strong><p>关闭可能停止 ${activity.processNames.length ? escape(activity.processNames.slice(0, 3).join(', ')) : 'running processes'}。最小化可以保持运行。</p><div><button class="primary-button" data-choice="minimize">最小化</button><button class="secondary-button" data-choice="close">关闭终端</button></div>`;
   let closed = false;
   const position = () => {

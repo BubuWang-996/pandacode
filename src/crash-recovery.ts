@@ -47,10 +47,10 @@ export interface CrashRecoveryHost {
   hide(): void;
 }
 
-export const SHOW_REPORT = 'Show crash report';
+export const SHOW_REPORT = '查看崩溃报告';
 /** The notice's way to the switch when restarts are off; its accessible name says where it goes. */
-export const CRASH_SETTINGS = 'Crash settings';
-const CRASH_SETTINGS_NAME = 'Crash settings, in Settings › General › Crash recovery';
+export const CRASH_SETTINGS = '崩溃恢复设置';
+const CRASH_SETTINGS_NAME = '崩溃恢复设置，位于设置 › 常规 › 崩溃恢复';
 export { OPEN_THREAD };
 /** The longest wait before the visible notice's date is checked again (a sleeping computer stops timers). */
 const DATE_CHECK = 60 * 60_000;
@@ -116,7 +116,7 @@ export async function showCrashRecovery(host: CrashRecoveryHost, now = Date.now)
   const interrupted = () => Boolean(interruptedAtFirst) && (!watching || anyInterrupted(host.tasks()));
   const write = () => {
     const held = host.heldBack(), nothingOpened = host.nothingOpened();
-    return recovery ? crashNotice(recovery, now(), { restartsOff: off, interrupted: interrupted(), agentsHidden: !watching, heldBack: held?.title, notLast: held?.notLast, nothingOpened }) : { text: reloadNotice(held?.title, death, nothingOpened, held?.notLast), showReport: false, showSettings: false };
+    return recovery ? crashNotice(recovery, now(), { restartsOff: off, interrupted: interrupted(), agentsHidden: !watching, heldBack: held?.title, notLast: held?.notLast, nothingOpened, locale: "zh-CN", displayLocale: "zh-CN" }) : { text: reloadNotice(held?.title, death, nothingOpened, held?.notLast), showReport: false, showSettings: false };
   };
   // A browser tab cannot open the PandaCode machine's file manager (`crash_report_reveal` is desktop-only).
   const report = write().showReport && !webMode;
@@ -126,7 +126,7 @@ export async function showCrashRecovery(host: CrashRecoveryHost, now = Date.now)
   const actions = (): readonly Action[] => {
     const thread = host.heldBack(), settings = write().showSettings;
     return [
-      ...thread ? [{ label: OPEN_THREAD, name: openThreadName(thread.title), keep: remains(), run: () => openHeld(thread.id) }] : [],
+      ...thread ? [{ label: '打开对话', name: openThreadName(thread.title)?.replace(/^Open thread/, '打开对话'), keep: remains(), run: () => openHeld(thread.id) }] : [],
       // Quiet without Open thread too: only Open thread ever takes the accent fill.
       ...report ? [{ label: SHOW_REPORT, keep: true, quiet: !thread, run: () => revealReport(host) }] : [],
       // Settings covers the notice while it is open; it is there again, unannounced, after.
@@ -249,7 +249,7 @@ function keepUntilClosed(notice: Lasting): void {
 function revealReport(host: CrashRecoveryHost): void {
   call('crash_report_reveal').catch(error => {
     console.warn('Could not show the crash report:', error);
-    host.notify(`Could not show the crash report: ${errorMessage(error)}`, [], 6000, undefined, false, 'danger');
+    host.notify(`无法显示崩溃报告：${errorMessage(error)}`, [], 6000, undefined, false, 'danger');
   });
 }
 

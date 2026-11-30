@@ -38,7 +38,7 @@ let collapseTimer = 0;
 function draw(): void {
   const total = snapshot.agents.length;
   const running = snapshot.agents.filter(agent => agent.status === 'running').length;
-  const label = total ? `Running agents, ${total} active. Press to expand.` : 'Running agents. Press to expand.';
+  const label = total ? `当前有 ${total} 个 Agent 在运行，按下可展开。` : '运行中的 Agent，按下可展开。';
   if (orb.getAttribute('aria-label') !== label) orb.setAttribute('aria-label', label);
   orb.classList.toggle('is-working', running > 0);
   orb.setAttribute('aria-expanded', String(expanded));

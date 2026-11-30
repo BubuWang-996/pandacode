@@ -284,19 +284,19 @@ export function mountDiffViewer(host: HTMLElement, input: DiffViewerInput): Diff
   const listeners = new AbortController();
 
   const root = element('section', 'diff-viewer');
-  root.setAttribute('aria-label', input.path ? `Changes to ${input.path}` : 'File changes');
+  root.setAttribute('aria-label', input.path ? `${input.path} 的更改` : '文件更改');
   root.dataset.diffState = 'loading';
   const toolbar = element('div', 'diff-viewer-toolbar');
-  const title = element('span', 'diff-viewer-title', input.path ?? 'Changes');
+  const title = element('span', 'diff-viewer-title', input.path ?? '更改');
   title.title = input.path ?? '更改';
   const controls = element('div', 'diff-viewer-controls');
   const layouts = element('div', 'diff-viewer-layout');
   layouts.setAttribute('role', 'group');
-  layouts.setAttribute('aria-label', 'Diff layout');
+  layouts.setAttribute('aria-label', 'Diff 布局');
   const unified = element('button', 'diff-viewer-button', 'Unified');
   const split = element('button', 'diff-viewer-button', 'Split');
   const wrapping = element('button', 'diff-viewer-button diff-viewer-wrap', 'Wrap');
-  for (const [button, label] of [[unified, 'Unified diff'], [split, 'Split diff'], [wrapping, 'Wrap lines']] as const) {
+  for (const [button, label] of [[unified, '统一 Diff'], [split, '并排 Diff'], [wrapping, '自动换行']] as const) {
     button.type = 'button';
     button.setAttribute('aria-label', label);
     button.title = label;
@@ -305,13 +305,13 @@ export function mountDiffViewer(host: HTMLElement, input: DiffViewerInput): Diff
   layouts.append(unified, split);
   controls.append(layouts, wrapping);
   toolbar.append(title, controls);
-  const status = element('p', 'diff-viewer-status', 'Loading diff…');
+  const status = element('p', 'diff-viewer-status', '正在加载 Diff…');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
   const content = element('div', 'diff-viewer-content');
   content.tabIndex = 0;
   content.setAttribute('role', 'region');
-  content.setAttribute('aria-label', 'Read-only diff');
+  content.setAttribute('aria-label', '只读 Diff');
   content.setAttribute('aria-busy', 'true');
   root.append(toolbar, status, content);
   host.replaceChildren(root);
@@ -410,9 +410,9 @@ export function mountDiffViewer(host: HTMLElement, input: DiffViewerInput): Diff
     if (showPatch && input.patch) {
       const preview = rawPreview(input.patch);
       const pre = element('pre', 'diff-viewer-raw', preview.text);
-      pre.setAttribute('aria-label', 'Plain text patch');
+      pre.setAttribute('aria-label', '纯文本补丁');
       content.append(pre);
-      if (preview.clipped) content.append(element('p', 'diff-viewer-note', 'Preview shortened to keep the app responsive.'));
+      if (preview.clipped) content.append(element('p', 'diff-viewer-note', '为保持响应速度，已缩短预览。'));
     }
   }
 
@@ -424,7 +424,7 @@ export function mountDiffViewer(host: HTMLElement, input: DiffViewerInput): Diff
     root.dataset.diffLayout = layout;
     unified.disabled = false;
     split.disabled = narrow;
-    split.title = narrow ? 'Widen the panel to use a split diff' : 'Split diff';
+    split.title = narrow ? '加宽面板后可使用并排 Diff' : '并排 Diff';
     wrapping.disabled = false;
     unified.setAttribute('aria-pressed', String(layout === 'unified'));
     split.setAttribute('aria-pressed', String(layout === 'split'));
@@ -436,7 +436,7 @@ export function mountDiffViewer(host: HTMLElement, input: DiffViewerInput): Diff
     if (disposed || !renderers.length) return;
     cancelAnimationFrame(rerenderFrame);
     const scrollTop = scroller.scrollTop;
-    const failed = () => showFallback('Unable to format this diff. Showing the recorded patch.');
+    const failed = () => showFallback('无法格式化 Diff，正在显示已记录的补丁。');
     const apply = ({ view, header }: { view: FileDiff; header: boolean }) => { view.setOptions(options(header)); view.rerender(); };
     try {
       updateControls();
@@ -479,19 +479,19 @@ export function mountDiffViewer(host: HTMLElement, input: DiffViewerInput): Diff
   async function initialize(): Promise<void> {
     if (input.error) { showFallback(input.error); return; }
     if (input.binary || /^(?:GIT binary patch|Binary files .+ differ)$/m.test(input.patch)) {
-      showFallback('Binary file changed. A text diff is not available.', false); return;
+      showFallback('二进制文件已更改，无法显示文本 Diff。', false); return;
     }
-    if (!input.patch.trim()) { showFallback('No text changes to display.', false); return; }
+    if (!input.patch.trim()) { showFallback('暂无可显示的文本更改。', false); return; }
     const lines = input.patch.length > MAX_PATCH_LENGTH ? Infinity : lineCount(input.patch);
     if (lines > MAX_PATCH_LINES) {
-      showFallback('Large diff — showing a limited plain text preview.'); return;
+      showFallback('Diff 较大，正在显示部分纯文本预览。'); return;
     }
     const chunks = splitPatch(input.patch);
     const sections = chunks.filter(chunk => !chunk.continued).length;
-    if (sections > MAX_FILES) { showFallback('Large diff — showing a limited plain text preview.'); return; }
+    if (sections > MAX_FILES) { showFallback('Diff 较大，正在显示部分纯文本预览。'); return; }
     const fail = () => showFallback(input.truncated
-      ? 'This patch was shortened when recorded. Showing the available plain text patch.'
-      : 'Unable to format this diff. Showing the recorded patch.');
+      ? '补丁在记录时已截短，正在显示可用的纯文本补丁。'
+      : '无法格式化 Diff，正在显示已记录的补丁。');
     try {
       const loaded = await preloadDiffViewer() as Engine;
       if (disposed) return;
@@ -552,17 +552,17 @@ export function mountDiffViewer(host: HTMLElement, input: DiffViewerInput): Diff
           view.render({ fileDiff: file, containerWrapper: target });
           if (!file.hunks.length) {
             const message = file.type === 'rename-pure'
-              ? `Renamed ${file.prevName ?? 'file'} to ${file.name}. Contents unchanged.`
+              ? `${file.prevName ?? 'file'} 已重命名为 ${file.name}，内容未变。`
               : file.mode !== file.prevMode && file.prevMode
-                ? `File mode changed from ${file.prevMode} to ${file.mode ?? 'unknown'}.`
-                : 'File metadata changed. No line changes.';
+                ? `文件权限从 ${file.prevMode} 改为 ${file.mode ?? 'unknown'}。`
+                : '文件元数据已更改，正文无变化。';
             target.append(element('p', 'diff-viewer-note', message));
           }
         });
       };
       const finish = (): void => {
         content.setAttribute('aria-busy', 'false');
-        if (!mounted.length) { showFallback('No line changes in this patch.'); return; }
+        if (!mounted.length) { showFallback('此补丁没有行内容更改。'); return; }
         schedulePrime();
       };
       // Mount (and parse) the first screen now and the rest in frame-sized slices.
@@ -581,7 +581,7 @@ export function mountDiffViewer(host: HTMLElement, input: DiffViewerInput): Diff
       schedulePrime();
       root.dataset.diffState = 'ready';
       status.hidden = !input.truncated;
-      status.textContent = input.truncated ? 'This patch was shortened when recorded. Only available changes are shown.' : '';
+      status.textContent = input.truncated ? '补丁在记录时已截短，当前仅显示已记录的更改。' : '';
       themeObserver = new MutationObserver(() => {
         if (!disposed) for (const { view } of renderers) view.setThemeType(themeType());
       });

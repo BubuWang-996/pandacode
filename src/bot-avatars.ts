@@ -3,8 +3,8 @@
  *  `panda:N` picks face N % FACES.length on color N; a bot's own color (`#rrggbb`) tints the badge. */
 
 export const PANDAS: { id: string; name: string; color: string }[] = [
-  ['Orange', '#f97316'], ['Amber', '#f59e0b'], ['Coral', '#fb7185'], ['Pink', '#ec4899'], ['Violet', '#8b5cf6'],
-  ['Blue', '#3b82f6'], ['Teal', '#14b8a6'], ['Green', '#22c55e'], ['Slate', '#64748b'], ['Cream', '#e6d2a8'],
+  ['橙色', '#f97316'], ['琥珀色', '#f59e0b'], ['珊瑚色', '#fb7185'], ['粉色', '#ec4899'], ['紫色', '#8b5cf6'],
+  ['蓝色', '#3b82f6'], ['青色', '#14b8a6'], ['绿色', '#22c55e'], ['石板灰', '#64748b'], ['奶油色', '#e6d2a8'],
 ].map(([name, color], i) => ({ id: `panda:${i}`, name, color }));
 
 const IMAGE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/;
@@ -21,12 +21,12 @@ const SMILE = line('M29 45.5q3 2.5 6 0');
 
 /** Eyes and mouth over the shared head; the badge color shows through everything else. */
 export const FACES: { name: string; art: string }[] = [
-  { name: 'Classic', art: PATCHES + PUPILS + NOSE + SMILE },
-  { name: 'Happy', art: PATCHES + line('M22.5 35q2.5-2.6 5 0', '#fff') + line('M36.5 35q2.5-2.6 5 0', '#fff') + NOSE + line('M28 45q4 3.6 8 0') },
-  { name: 'Wink', art: PATCHES + '<circle cx="25" cy="34" r="1.7" fill="#fff"/>' + line('M37.5 35h4', '#fff') + NOSE + SMILE },
-  { name: 'Sleepy', art: PATCHES + line('M22.5 35.5q2.5 2 5 0', '#fff') + line('M36.5 35.5q2.5 2 5 0', '#fff') + NOSE + line('M30.5 46.5h3') },
-  { name: 'Glasses', art: PATCHES + PUPILS + `<circle cx="24.5" cy="34.5" r="6.8" fill="none" stroke="${INK}" stroke-width="1.5"/><circle cx="39.5" cy="34.5" r="6.8" fill="none" stroke="${INK}" stroke-width="1.5"/>` + line('M31.3 34h1.4') + NOSE + SMILE },
-  { name: 'Surprised', art: PATCHES + `<circle cx="25" cy="34.5" r="2.6" fill="#fff"/><circle cx="39" cy="34.5" r="2.6" fill="#fff"/>` + NOSE + `<ellipse cx="32" cy="47" rx="2" ry="2.4" fill="${INK}"/>` },
+  { name: '经典', art: PATCHES + PUPILS + NOSE + SMILE },
+  { name: '开心', art: PATCHES + line('M22.5 35q2.5-2.6 5 0', '#fff') + line('M36.5 35q2.5-2.6 5 0', '#fff') + NOSE + line('M28 45q4 3.6 8 0') },
+  { name: '眨眼', art: PATCHES + '<circle cx="25" cy="34" r="1.7" fill="#fff"/>' + line('M37.5 35h4', '#fff') + NOSE + SMILE },
+  { name: '困倦', art: PATCHES + line('M22.5 35.5q2.5 2 5 0', '#fff') + line('M36.5 35.5q2.5 2 5 0', '#fff') + NOSE + line('M30.5 46.5h3') },
+  { name: '眼镜', art: PATCHES + PUPILS + `<circle cx="24.5" cy="34.5" r="6.8" fill="none" stroke="${INK}" stroke-width="1.5"/><circle cx="39.5" cy="34.5" r="6.8" fill="none" stroke="${INK}" stroke-width="1.5"/>` + line('M31.3 34h1.4') + NOSE + SMILE },
+  { name: '惊讶', art: PATCHES + `<circle cx="25" cy="34.5" r="2.6" fill="#fff"/><circle cx="39" cy="34.5" r="2.6" fill="#fff"/>` + NOSE + `<ellipse cx="32" cy="47" rx="2" ry="2.4" fill="${INK}"/>` },
 ];
 
 const escape = (value: string): string => value.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -52,24 +52,24 @@ export function botAvatarHtml(avatar: string, name: string, cls = '', color = ''
 }
 
 function customSwatch(url: string, pressed: boolean): string {
-  return `<button type="button" class="avatar-swatch" data-avatar-choice="custom" aria-pressed="${pressed}" aria-label="Uploaded image"><img alt="" src="${url}"></button>`;
+  return `<button type="button" class="avatar-swatch" data-avatar-choice="custom" aria-pressed="${pressed}" aria-label="已上传的图片"><img alt="" src="${url}"></button>`;
 }
 
 /** One face per kind, on the current color: picking a face never changes the color. */
 export function avatarPicker(current: string, color = ''): string {
   const index = pandaIndex(current);
   const shown = (face: number) => index >= 0 && index % FACES.length === face ? current : `panda:${face}`;
-  const swatches = FACES.map((face, i) => `<button type="button" class="avatar-swatch" data-avatar-choice="${shown(i)}" aria-pressed="${shown(i) === current}" aria-label="${face.name} panda">${pandaSvg(shown(i))}</button>`).join('');
-  return `<div class="avatar-picker" role="group" aria-label="Face" style="${COLOR.test(color) ? `--panda-bg:${color}` : ''}"><input type="hidden" name="avatar" value="${escape(current)}">${swatches}`
-    + `${IMAGE.test(current) ? customSwatch(current, true) : ''}<button type="button" class="avatar-upload" data-avatar-upload-button>Upload…</button>`
+  const swatches = FACES.map((face, i) => `<button type="button" class="avatar-swatch" data-avatar-choice="${shown(i)}" aria-pressed="${shown(i) === current}" aria-label="${face.name}熊猫">${pandaSvg(shown(i))}</button>`).join('');
+  return `<div class="avatar-picker" role="group" aria-label="表情" style="${COLOR.test(color) ? `--panda-bg:${color}` : ''}"><input type="hidden" name="avatar" value="${escape(current)}">${swatches}`
+    + `${IMAGE.test(current) ? customSwatch(current, true) : ''}<button type="button" class="avatar-upload" data-avatar-upload-button>上传…</button>`
     + `<input type="file" hidden accept="${UPLOAD_TYPES.join(',')}" data-avatar-upload><span class="avatar-error" role="alert" hidden></span></div>`;
 }
 
 /** Automatic (the panda's own color) and each preset hue. */
 export function colorPicker(current: string): string {
   const swatch = (value: string, label: string, fill: string) => `<button type="button" class="color-swatch${value ? '' : ' auto'}" data-color-choice="${value}" aria-pressed="${value === current}" aria-label="${label}" title="${label}" style="${fill}"></button>`;
-  return `<div class="color-picker" role="group" aria-label="Color"><input type="hidden" name="color" value="${escape(COLOR.test(current) ? current : '')}">`
-    + swatch('', 'Automatic', '') + PANDAS.map(p => swatch(p.color, p.name, `background:${p.color}`)).join('') + '</div>';
+  return `<div class="color-picker" role="group" aria-label="颜色"><input type="hidden" name="color" value="${escape(COLOR.test(current) ? current : '')}">`
+    + swatch('', '自动', '') + PANDAS.map(p => swatch(p.color, p.name, `background:${p.color}`)).join('') + '</div>';
 }
 
 function choose(picker: HTMLElement, swatch: HTMLElement, value: string): void {

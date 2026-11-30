@@ -5,6 +5,7 @@ import { failoverCardHtml, modelSwitchMarkerHtml, type Activity, type Bot, type 
 import { botAvatarHtml } from './bot-avatars';
 import { escape, icon } from './dom';
 import { formatDuration } from './turn-activity';
+import { streamStatusLabel } from './status-display';
 
 type SavedMessage = { id: number; role: string; content: string; createdAt: number };
 export type BotMessageMarker = { id: string; kind: 'sent' | 'received' | 'update'; botId: string; botName: string; avatar: string; color: string; text: string; result: string | null; status: string; createdAt: number };
@@ -18,8 +19,8 @@ const ELAPSED_AFTER_MS = 5_000;
 const NEAR_BOTTOM_PX = 80;
 const REACTIONS = ['👍', '❤️', '😂', '🎉', '🤔', '👀'];
 const REACTIONS_KEY = 'pandacode.botReactions', SEEN_KEY = 'pandacode.botSeen';
-export const WORKING_LABELS = ['Working on it…', 'Thinking it through…', 'Connecting the dots…', 'Checking the details…', 'Putting the answer together…', 'Making sense of it…', 'One step at a time…', 'Tiny gears are turning…', 'Consulting the inner council…', 'Cooking up something useful…'];
-/** Statuses that say nothing beyond "working"; anything else is progress worth showing. */
+export const WORKING_LABELS = ['正在处理…', '正在梳理思路…', '正在整理线索…', '正在核对细节…', '正在组织回复…', '正在理解任务…', '正在逐步处理…', '正在运转…', '正在评估方案…', '正在准备结果…'];
+/** Match the raw stream status before applying any display labels. */
 const GENERIC_STATUS = new Set(['', 'running', 'Working…', 'Starting agent', 'Continuing task', 'Generating response']);
 const svg = (paths: string) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const CLOCK = svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>');
@@ -33,31 +34,31 @@ function readJson<T>(key: string, fallback: T): T {
 /** The header: the bot (a button to its settings), where the thread comes from, and compact controls. */
 export function crumbHtml(bot: Bot, options: { where: string; status: string; nextModel?: { running: string; next: string } }): string {
   const id = escape(bot.id), name = escape(bot.name);
-  const next = options.nextModel ? `${escape(options.nextModel.running)} finishes this turn. ${escape(options.nextModel.next)} starts with the next one.` : '';
+  const next = options.nextModel ? `当前由 ${escape(options.nextModel.running)} 完成本轮，下一轮改用 ${escape(options.nextModel.next)}。` : '';
   return `<span class="bot-crumb"><button class="bot-crumb-who" data-action="bot-settings" data-bot="${id}" aria-label="查看 Bot 设置" title="资料、记忆、计划、频道和规则">${botAvatarHtml(bot.avatar, bot.name, 'bot-crumb-avatar', bot.color)}<strong>${name}</strong></button>`
-    + `${options.where ? `<span class="bot-crumb-where">${escape(options.where)}</span>` : ''}<span class="bot-crumb-state sr-only">${escape(options.status)}</span>`
+    + `${options.where ? `<span class="bot-crumb-where">${escape(options.where)}</span>` : ''}<span class="bot-crumb-state sr-only">${escape(streamStatusLabel(options.status))}</span>`
     + `${next ? `<span class="bot-next-model" tabindex="0" role="note" aria-label="${next}" title="${next}">${CLOCK}本轮结束后</span>` : ''}</span>`
-    + `<button class="icon-button bot-crumb-action" data-action="bot-pause" data-bot="${id}" aria-label="${bot.paused ? 'Resume' : 'Pause'} ${name}" title="${bot.paused ? 'Resume: schedules, check-ins and channels continue' : 'Pause: stop work and hold schedules and messages'}" aria-pressed="${bot.paused}">${icon(bot.paused ? 'play' : 'pause')}</button>`
+    + `<button class="icon-button bot-crumb-action" data-action="bot-pause" data-bot="${id}" aria-label="${bot.paused ? '恢复' : '暂停'} ${name}" title="${bot.paused ? '恢复计划、周期巡检和频道' : '暂停 Bot 的工作、计划和消息'}" aria-pressed="${bot.paused}">${icon(bot.paused ? 'play' : 'pause')}</button>`
     + `<button class="icon-button bot-crumb-action" data-action="bot-settings" data-bot="${id}" aria-label="${name} 设置" title="设置">${icon('settings')}</button>`;
 }
 
 /** Three things to ask, matched to what the bot is for. */
 export function suggestions(role: string): string[] {
   const topics: [RegExp, string[]][] = [
-    [/research|scout|investigat|analy/i, ['Research the latest news on a topic I care about.', 'Compare three options and recommend one.']],
-    [/writ|draft|post|blog|content|copy/i, ['Draft a short post about what I shipped this week.', 'Tighten this paragraph for me.']],
-    [/financ|ledger|budget|money|expens|account/i, ['Summarize my spending categories this month.', 'Remind me of bills due this week.']],
-    [/code|review|engineer|dev|bug|test/i, ['Review the latest changes for bugs.', 'Explain how this project is structured.']],
-    [/support|help ?desk|customer|inbox|email/i, ['Draft a friendly reply to a customer question.', 'Sort these messages by urgency.']],
+    [/research|scout|investigat|analy|研究|调查|分析/i, ['查找我关心的话题的最新消息。', '比较三个选项并推荐一个。']],
+    [/writ|draft|post|blog|content|copy|写作|文案/i, ['帮我写一段简短文字，介绍我这周完成的工作。', '帮我把这段文字写得更简洁。']],
+    [/financ|ledger|budget|money|expens|account|财务|预算|账单/i, ['按类别总结我这个月的支出。', '提醒我本周到期的账单。']],
+    [/code|review|engineer|dev|bug|test|代码|评审|开发|测试/i, ['检查最近的改动有没有问题。', '解释这个项目的结构。']],
+    [/support|help ?desk|customer|inbox|email|客服|客户|收件箱|邮件/i, ['起草一份友好的客户问题回复。', '按紧急程度排列这些消息。']],
   ];
-  const matched = topics.find(([pattern]) => pattern.test(role))?.[1] ?? ['Remember that I prefer short, direct answers.', 'Every weekday at 9, send me a summary of what changed.'];
-  return ['What can you help me with?', ...matched];
+  const matched = topics.find(([pattern]) => pattern.test(role))?.[1] ?? ['请记住，我喜欢简短直接的回答。', '在每个工作日早上 9 点发给我一份变更摘要。'];
+  return ['你能帮我做什么？', ...matched];
 }
 
 /** An empty bot conversation: who it is, three things to ask, and small settings shortcuts. */
 export function welcomeHtml(bot: Bot): string {
   const id = escape(bot.id);
-  const setup = ([['profile', 'edit', 'Instructions'], ['memory', 'leaf', 'Memory'], ['schedules', 'refresh', 'Schedules'], ['channels', 'globe', 'Connections']] as const)
+  const setup = ([['profile', 'edit', '指令'], ['memory', 'leaf', '记忆'], ['schedules', 'refresh', '计划'], ['channels', 'globe', '连接']] as const)
     .map(([tab, glyph, label]) => `<button data-action="bot-settings" data-bot="${id}" data-tab="${tab}">${icon(glyph)}${label}</button>`).join('');
   const chips = suggestions(`${bot.role} ${bot.name}`).map(text => `<button class="bot-suggestion" data-action="suggest" data-text="${escape(text)}">${escape(text)}</button>`).join('');
   return `<div class="new-task-welcome bot-welcome">${botAvatarHtml(bot.avatar, bot.name, 'bot-welcome-avatar', bot.color)}<h1>${escape(bot.name)} 已就绪。</h1><p>发送消息开始对话。</p><div class="bot-suggestions" role="group" aria-label="建议">${chips}</div><div class="bot-welcome-setup" role="group" aria-label="设置 ${escape(bot.name)}">${setup}</div></div>`;
@@ -66,11 +67,11 @@ export function welcomeHtml(bot: Bot): string {
 /** "Today 3:04 PM", "Yesterday 9:12 AM", "Tue, Oct 6 3:04 PM". */
 export function dayLabel(at: number, now = Date.now()): string {
   const date = new Date(at), today = new Date(now);
-  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const time = date.toLocaleTimeString('zh-CN', { hour: 'numeric', minute: '2-digit' });
   const days = Math.round((new Date(today.toDateString()).getTime() - new Date(date.toDateString()).getTime()) / 86_400_000);
-  if (days === 0) return `Today ${time}`;
-  if (days === 1) return `Yesterday ${time}`;
-  return `${date.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} ${time}`;
+  if (days === 0) return `今天 ${time}`;
+  if (days === 1) return `昨天 ${time}`;
+  return `${date.toLocaleDateString('zh-CN', { weekday: 'short', month: 'short', day: 'numeric' })} ${time}`;
 }
 
 /** Mostly code blocks or images reads better without the bubble's fill. */
@@ -197,7 +198,7 @@ function collaborationGroupHtml(group: BotMessageMarker[]): string {
 }
 
 function collaborationLabel(marker: BotMessageMarker): string {
-  return marker.kind === 'sent' ? `Messaged ${marker.botName}` : marker.kind === 'received' ? `Message from ${marker.botName}` : `Update from ${marker.botName}`;
+  return marker.kind === 'sent' ? `已发消息给 ${marker.botName}` : marker.kind === 'received' ? `来自 ${marker.botName} 的消息` : `来自 ${marker.botName} 的进度`;
 }
 function collaborationBody(marker: BotMessageMarker): string {
   return `${botAvatarHtml(marker.avatar, marker.botName, 'bot-collab-avatar', marker.color)}<div class="bot-collab-copy">${escape(marker.text)}${marker.result && marker.kind !== 'update' ? `<p>${escape(marker.result)}</p>` : ''}</div>`;
@@ -378,8 +379,8 @@ function tick(): void {
   if (!seen || seen.mark !== mark) activity.set(current, { mark, at: seen ? now : current.startedAt });
   const waiting = current.approvals.size > 0 || current.inputs.size > 0;
   const stalled = !waiting && now - activity.get(current)!.at > STALL_MS;
-  const progress = GENERIC_STATUS.has(current.status) ? '' : current.status;
-  const label = stalled ? `Waiting for ${live.provider}…` : progress || labels.get(current)!;
+  const progress = GENERIC_STATUS.has(current.status) ? '' : streamStatusLabel(current.status);
+  const label = stalled ? `正在等待 ${live.provider}…` : progress || labels.get(current)!;
   indicator.toggleAttribute('data-shimmer', !stalled && !waiting);
   const text = indicator.querySelector<HTMLElement>('.bot-working-label')!, elapsed = indicator.querySelector<HTMLElement>('.bot-working-elapsed')!;
   if (text.textContent !== label) {

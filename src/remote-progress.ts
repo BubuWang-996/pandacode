@@ -23,14 +23,14 @@ let listening: Promise<unknown> | undefined;
 let observer: MutationObserver | undefined;
 
 export function startStageText(start: Pick<RemoteStart, 'stage' | 'repo' | 'percent' | 'detail'>): string {
-  const repo = start.repo ?? 'the repository';
+  const repo = start.repo ?? '仓库';
   switch (start.stage) {
-    case 'connecting': return 'Connecting to computer';
-    case 'finding': return start.repo ? `Finding ${repo}` : 'Finding the project';
+    case 'connecting': return '正在连接电脑';
+    case 'finding': return start.repo ? `正在查找 ${repo}` : '正在查找项目';
     case 'downloading': return `Downloading ${repo}${start.percent == null ? '' : ` · ${Math.round(start.percent)}%`}`;
-    case 'preparing': return 'Preparing checkout';
+    case 'preparing': return '正在准备项目副本';
     case 'starting': return start.detail || 'Starting agent';
-    case 'error': return `Could not start: ${start.detail || 'the other computer did not answer'}`;
+    case 'error': return `无法启动：${start.detail || '另一台电脑没有响应'}`;
   }
 }
 
@@ -43,7 +43,7 @@ export function remoteStartStrip(sessionId: string): string {
   const failed = start.stage === 'error', determinate = start.stage === 'downloading' && start.percent != null;
   const lead = failed ? icon('alert') : '<span class="support-spinner" aria-hidden="true"></span>';
   const step = failed ? '' : ` aria-description="Step ${STAGES.indexOf(start.stage) + 1} of ${STAGES.length - 1}"`;
-  const bar = determinate ? `<progress class="remote-start-bar" max="100" value="${Math.round(start.percent!)}" aria-label="Download progress"></progress>` : '';
+  const bar = determinate ? `<progress class="remote-start-bar" max="100" value="${Math.round(start.percent!)}" aria-label="下载进度"></progress>` : '';
   const actions = failed ? `<button type="button" class="remote-start-retry" data-remote-start="retry">${icon('refresh')}<span>重试</span></button><button type="button" class="remote-start-dismiss" data-remote-start="dismiss" aria-label="Dismiss" title="Dismiss">${icon('close')}</button>` : '';
   return `<div class="remote-start-strip" data-stage="${start.stage}"><span class="remote-start-status" role="${failed ? 'alert' : 'status'}"${step}>${lead}<span class="remote-start-text"><span class="remote-start-device">${escape(start.device)}</span> · ${escape(startStageText(start))}</span></span>${bar}${actions}</div>`;
 }
@@ -80,7 +80,7 @@ export function onRemoteStartProgress(event: RemoteStartProgress): void {
   Object.assign(start, { stage: event.stage, repo: event.repo ?? start.repo, percent: event.stage === 'downloading' ? event.percent ?? null : null, detail: event.stage === 'error' || event.stage === 'starting' ? event.detail ?? null : null });
   start.onStage?.(start);
   // A start being cancelled, or one whose reply was lost, ends with this frame.
-  if (event.stage === 'error' && (start.cancelling || start.waiting)) start.settle?.(new Error(start.detail || 'the other computer did not answer'));
+  if (event.stage === 'error' && (start.cancelling || start.waiting)) start.settle?.(new Error(start.detail || '另一台电脑没有响应'));
   syncRemoteStartStrip();
 }
 const waitingFor = (start: RemoteStart): boolean => start.stage === 'starting' && Boolean(start.detail?.startsWith('Waiting for'));
@@ -90,7 +90,7 @@ function listen(): Promise<unknown> {
   return listening ??= (subscribe as unknown as (name: string, callback: typeof onRemoteStartProgress) => Promise<() => void>)(EVENT, onRemoteStartProgress).catch(() => { listening = undefined; });
 }
 
-const message = (error: unknown): string => error instanceof Error ? error.message : typeof error === 'string' ? error : 'the other computer did not answer';
+const message = (error: unknown): string => error instanceof Error ? error.message : typeof error === 'string' ? error : '另一台电脑没有响应';
 
 /** Runs `start` (the `remote_start_task` call, given the start id to pass as `startId`)
  * with progress shown for `sessionId`. Resolves or rejects like `start`; a failure stays

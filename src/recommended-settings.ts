@@ -2,7 +2,7 @@ import { escape, icon, showsHtml } from './dom';
 import { recommendations, recommendationSummary, type Recommendation, type RecommendationFacts } from './settings-recommendations';
 
 function rowHtml(item: Recommendation): string {
-  const verb = item.done === null ? 'Open' : item.done ? 'Review' : 'Set up';
+  const verb = item.done === null ? '打开' : item.done ? '查看' : '设置';
   const state = item.done === null ? '' : item.done
     ? `<span class="recommended-state ds-success">${icon('check')}已设置</span>`
     : '<span class="recommended-state">未设置</span>';

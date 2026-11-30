@@ -30,7 +30,7 @@ const checkbox = (name: string, value: string, label: string, checked: boolean, 
   `<label class="skill-add-check"><input type="checkbox" name="${name}" value="${escape(value)}"${checked ? ' checked' : ''}><span>${label}</span>${extra}</label>`;
 
 /** Shown for a found skill whose name can't be switched off; native's longer reason is its tooltip. */
-export const UNSWITCHABLE_NAME = 'Its name isn’t supported.';
+export const UNSWITCHABLE_NAME = '不支持此名称。';
 
 /** One found skill: its name (and 'Installed', once marked) on the first line, the description under it (two lines
  * before it ellipsizes), or, for a name that can't be switched off, the short reason. */
@@ -52,8 +52,8 @@ function skillsHtml(preview: SkillPreview): string {
 
 /** Where a target installs: agents' home folders for All projects, the project's own folders, or PandaCode's
  * library for bots only. */
-const targetHint = (target: string): string => target === BOT_LIBRARY ? 'For bots; agents won’t see it.'
-  : target ? 'Into the project’s folders, like .claude/skills.' : 'Into each agent’s home folder, like ~/.claude/skills.';
+const targetHint = (target: string): string => target === BOT_LIBRARY ? '此资料库供 Bot 使用。'
+  : target ? '安装到项目目录，例如 .claude/skills。' : '安装到各 Agent 的用户目录，例如 ~/.claude/skills。';
 
 /** 'Install to': All projects, each project, and the bot library only for someone with a bot. `selected` is the
  * user's choice so far (kept when the source changes), else the project being viewed. */
@@ -61,7 +61,7 @@ function targetHtml(options: AddSkillOptions, selected: string, bots: boolean): 
   const valid = [...options.projects.map(p => p.id), ...(bots ? [BOT_LIBRARY] : [])];
   const chosen = valid.includes(selected) ? selected : '';
   const option = (value: string, label: string) => `<option value="${escape(value)}"${value === chosen ? ' selected' : ''}>${escape(label)}</option>`;
-  return `<div class="skill-add-target"><label class="skill-add-field"><span>安装到</span><select class="settings-select" name="target" aria-describedby="skill-add-target-hint">${option('', 'All projects')}${options.projects.map(p => option(p.id, p.name)).join('')}${bots ? option(BOT_LIBRARY, 'Bot library') : ''}</select></label>
+  return `<div class="skill-add-target"><label class="skill-add-field"><span>安装到</span><select class="settings-select" name="target" aria-describedby="skill-add-target-hint">${option('', '所有项目')}${options.projects.map(p => option(p.id, p.name)).join('')}${bots ? option(BOT_LIBRARY, 'Bot 资料库') : ''}</select></label>
     <p class="skill-add-hint" id="skill-add-target-hint">${escape(targetHint(chosen))}</p></div>`;
 }
 
@@ -109,7 +109,7 @@ const flaggedHeadHtml = (count: number): string => count
 /** After a bot library add that left something out: the flagged skills (not added), what was added, what failed. */
 function libraryReviewHtml(result: LibraryAdd): string {
   const names = [...new Set(result.findings.map(f => f.skill))];
-  return `${flaggedHeadHtml(names.length)}${names.map(name => flaggedHtml(name, result.findings, 'Not added: the safety check flagged it.')).join('')}
+  return `${flaggedHeadHtml(names.length)}${names.map(name => flaggedHtml(name, result.findings, '安全检查发现风险，未添加此技能。')).join('')}
     <p class="skill-add-summary">${escape(libraryNote(result))}</p>${failuresHtml(result.failures)}`;
 }
 
@@ -120,16 +120,16 @@ function reviewHtml(after: SkillInventory, where: string, requested: readonly st
   const findings = after.findings ?? [];
   const { quarantined, off } = flaggedNames(findings);
   const outcomes: Record<FlaggedOutcome, (name: string) => string> = {
-    quarantined: name => flaggedHtml(name, findings, 'Quarantined until you restore it. Agents can’t load it in any project.', `<button type="button" class="ds-btn" data-add-enable="${escape(name)}" data-add-restore>仍然恢复</button>`),
-    unconfirmed: name => flaggedHtml(name, findings, 'Review these findings. PandaCode could not confirm this skill was turned off.'),
+    quarantined: name => flaggedHtml(name, findings, '此技能已隔离。恢复前，任何项目中的 Agent 都不能加载它。', `<button type="button" class="ds-btn" data-add-enable="${escape(name)}" data-add-restore>仍然恢复</button>`),
+    unconfirmed: name => flaggedHtml(name, findings, '请查看检查结果。PandaCode 未能确认此技能已关闭。'),
     // Only names native says this add switched off get a button: it undoes that switch and nothing else.
-    switched: name => flaggedHtml(name, findings, `Off in ${where} until you review it.`, `<button type="button" class="ds-btn" data-add-enable="${escape(name)}">仍然启用</button>`),
-    stayed: name => flaggedHtml(name, findings, `Stays off in ${where}, as it was before.`),
+    switched: name => flaggedHtml(name, findings, `已在 ${where} 中关闭，等待你复核。`, `<button type="button" class="ds-btn" data-add-enable="${escape(name)}">仍然启用</button>`),
+    stayed: name => flaggedHtml(name, findings, `此技能在 ${where} 中仍为关闭状态。`),
   };
   const flagged = [...quarantined, ...off].map(name => outcomes[flaggedOutcome(after, name)](name)).join('');
   const failed = new Set([...quarantined, ...off, ...(after.failures ?? []).map(f => f.skill)]);
   const clean = after.error ? [] : requested.filter(name => !failed.has(name));
-  const installed = clean.length ? `<p class="skill-add-installed-line">${escape(`Installed: ${listText(clean)}.`)}</p>` : '';
+  const installed = clean.length ? `<p class="skill-add-installed-line">${escape(`已安装：${listText(clean)}。`)}</p>` : '';
   return `${flaggedHeadHtml(quarantined.length + off.length)}${flagged}${installed}${failuresHtml(after.failures)}`;
 }
 
@@ -172,7 +172,7 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
   const sync = () => {
     // The bot library needs no agents: its skills reach bots only.
     const count = checkedValues(form, 'skill').length, agents = target() === BOT_LIBRARY ? 1 : checkedValues(form, 'agent').length;
-    const label = busy ? (preview ? 'Installing…' : 'Finding…') : preview ? `Install ${plural(count, 'skill')}` : 'Find skills';
+    const label = busy ? (preview ? 'Installing…' : 'Finding…') : preview ? `安装 ${plural(count, 'skill')}` : '查找技能';
     // A source blur fires change during mousedown. Replacing unchanged button text cancels WebKit's click.
     if (submit.textContent !== label) submit.textContent = label;
     submit.disabled = busy || (preview ? !count || !agents : !source.value.trim());
@@ -226,7 +226,7 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
 
   async function find(): Promise<void> {
     error.textContent = '';
-    setBusy(true, 'Fetching skills… the first run can take a minute.');
+    setBusy(true, '正在获取技能，首次运行可能需要约一分钟。');
     try {
       if (!harnesses.length) {
         const inventory = await options.call<SkillInventory>('skill_manager_list');
@@ -264,7 +264,7 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
   /** Bot library: native installs into a private staging folder, scans, and imports the clean skills into
    * PandaCode's library; agents' folders are never touched. */
   async function installLibrary(chosen: SkillPreview, skills: string[]): Promise<void> {
-    const working = `Adding ${plural(skills.length, 'skill')} to the bot library…`;
+    const working = `正在将 ${plural(skills.length, 'skill')} 添加到 Bot 资料库…`;
     error.textContent = '';
     setBusy(true, working);
     options.onProgress(working);
@@ -277,7 +277,7 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
       setBusy(false, '');
       showReview(libraryReviewHtml(result));
     } catch (e) {
-      options.onProgress(`Couldn’t add skills to the bot library: ${errorText(e)}`);
+      options.onProgress(`无法将技能添加到 Bot 资料库：${errorText(e)}`);
       if (!current()) return;
       setBusy(false, '');
       error.textContent = errorText(e);
@@ -290,10 +290,10 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
     const chosenHarnesses = installTargets(harnesses).filter(h => targets.includes(h.installAs)).map(h => h.id);
     const projectId = form.querySelector<HTMLSelectElement>('select[name=target]')?.value ?? '';
     error.textContent = '';
-    setBusy(true, `Installing ${plural(skills.length, 'skill')}…`);
-    options.onProgress(`Installing ${plural(skills.length, 'skill')}…`);
+    setBusy(true, `正在安装 ${plural(skills.length, 'skill')}…`);
+    options.onProgress(`正在安装 ${plural(skills.length, 'skill')}…`);
     const scope = projectId ? { projectId } : {};
-    const where = scopeLabel(options.projects.find(p => p.id === projectId)?.name ?? (projectId ? 'this project' : ''));
+    const where = scopeLabel(options.projects.find(p => p.id === projectId)?.name ?? (projectId ? '此项目' : ''));
     // The list already read for this target (the page's, or markInstalled's) words the note; no second scan.
     const before = inventories.find(i => coversTarget(i, projectId));
     try {
@@ -302,7 +302,7 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
       const flagged = new Set((after.findings ?? []).map(f => f.skill));
       const done = before ? installNote(before, after) : addedNote(skills.filter(name => !flagged.has(name)).length, chosenHarnesses.map(harnessName), after.findings);
       // The page refreshes even when this dialog is gone; only its own dialog closes.
-      options.onInstalled(after.error ? `Couldn’t finish installing skills: ${after.error}` : done, after);
+      options.onInstalled(after.error ? `无法完成技能安装：${after.error}` : done, after);
       if (!current()) return;
       if (!after.error && !after.findings?.length && !after.failures?.length) { dialog!.close(); return; }
       setBusy(false, '');
@@ -317,7 +317,7 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
           const next = restore
             ? await options.call<SkillInventory>('skill_manager_restore', { name, ...scope })
             : await options.call<SkillInventory>('skill_manager_set', { name, enabled: true, ...scope });
-          options.onInstalled(restore ? `Restored ${name}.` : `Turned ${name} on in ${where}.`, next);
+          options.onInstalled(restore ? `已恢复 ${name}。` : `已为 ${name} 开启，范围：${where}。`, next);
           if (current()) {
             button.textContent = restore ? '已恢复' : '已启用';
             const outcome = button.closest('.skill-add-review')?.querySelector('.skill-add-outcome');
@@ -326,7 +326,7 @@ export async function openAddSkill(options: AddSkillOptions): Promise<void> {
         } catch (e) { if (current()) { error.textContent = errorText(e); button.disabled = false; } }
       }));
     } catch (e) {
-      options.onProgress(`Couldn’t install skills: ${errorText(e)}`);
+      options.onProgress(`无法安装技能：${errorText(e)}`);
       if (!current()) return;
       setBusy(false, '');
       error.textContent = errorText(e);

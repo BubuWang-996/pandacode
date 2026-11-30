@@ -13,8 +13,8 @@ test('cloud choices round-trip and never collide with this computer or Connect d
 test('the Cloud section lists connected providers only, then setup', () => {
   const items = cloudItems([{ provider: 'e2b', label: 'E2B', ready: true }, { provider: 'modal', label: 'Modal', ready: false }], cloudChoice('e2b'));
   assert.deepEqual(items.map(item => [item.id, item.label, Boolean(item.selected)]), [
-    ['cloud:e2b', 'Cloud · E2B', true],
-    [SETUP_CHOICE, 'Set up cloud providers…', false],
+    ['cloud:e2b', '云端 · E2B', true],
+    [SETUP_CHOICE, '设置云端服务…', false],
   ]);
   // Nothing connected: setup alone.
   assert.deepEqual(cloudItems([{ provider: 'modal', label: 'Modal', ready: false }], 'local').map(item => item.id), [SETUP_CHOICE]);
@@ -23,13 +23,13 @@ test('the Cloud section lists connected providers only, then setup', () => {
 
 test('only Claude Code relays, Codex and OpenCode run in the cloud', () => {
   for (const id of ['claude', 'glm', 'mimo', 'codex', 'opencode']) assert.equal(harnessRefusal(id, id), '');
-  assert.match(harnessRefusal('kimi', 'Kimi'), /^Kimi can’t run on a cloud machine yet\. Choose Claude Code, GLM, MiMo, Codex or OpenCode\.$/);
+  assert.match(harnessRefusal('kimi', 'Kimi'), /^Kimi 暂不能在云端主机上运行。请选择 Claude Code、GLM、MiMo、Codex 或 OpenCode。$/);
 });
 
 test('stages read as short phrases; busy ones spin', () => {
-  assert.equal(stageText('installing', null, 'codex'), 'Installing Codex');
-  assert.equal(stageText('installing', null, 'glm'), 'Installing Claude Code');
-  assert.equal(stageText('error', 'E2B refused the key', 'claude'), 'Error: E2B refused the key');
+  assert.equal(stageText('installing', null, 'codex'), '正在安装 Codex');
+  assert.equal(stageText('installing', null, 'glm'), '正在安装 Claude Code');
+  assert.equal(stageText('error', 'E2B refused the key', 'claude'), '错误：E2B refused the key');
   assert.equal(stageText('reconnecting', null, 'claude'), 'Reconnecting…');
   assert.equal(busyStage('uploading'), true);
   assert.equal(busyStage('ready'), false);

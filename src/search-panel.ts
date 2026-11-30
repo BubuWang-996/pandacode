@@ -4,7 +4,7 @@
 import './search-panel.css';
 import { escape, fileIcon, icon } from './dom';
 import type { FileEntry } from './types';
-import { errorText } from './error-text';
+import { errorDisplayText, errorText } from './error-text';
 
 type Context = { projectId: string; sessionId?: string };
 type TextMatch = { line: number; text: string; ranges: [number, number][] };
@@ -18,7 +18,7 @@ type Toggle = 'matchCase' | 'wholeWord' | 'regex';
 
 const FILE_LIMIT = 8;
 const DEBOUNCE_MS = 250;
-const TOGGLES: [Toggle, string, string][] = [['matchCase', 'Match case', 'Aa'], ['wholeWord', 'Match whole word', 'ab'], ['regex', 'Use regular expression', '.*']];
+const TOGGLES: [Toggle, string, string][] = [['matchCase', '区分大小写', 'Aa'], ['wholeWord', '全词匹配', 'ab'], ['regex', '使用正则表达式', '.*']];
 
 /** Escaped line text with each UTF-16 range wrapped in <mark>. */
 export function highlight(text: string, ranges: [number, number][]): string {
@@ -94,13 +94,13 @@ export function createSearchPanel(deps: Deps) {
     const fileRows = state.files.map(file => { const { name, folder } = split(file.path); return `<button type="button" class="search-row search-file" data-search-open="${escape(file.path)}" title="${escape(file.path)}">${fileIcon(name, false)}<span class="search-name">${escape(name)}</span><small>${escape(folder)}</small></button>`; }).join('');
     const groups = state.text?.files ?? [];
     const total = groups.reduce((sum, group) => sum + group.matches.reduce((n, match) => n + Math.max(1, match.ranges.length), 0), 0);
-    const summary = state.text ? `${total.toLocaleString()} ${total === 1 ? 'result' : 'results'} in ${groups.length.toLocaleString()} ${groups.length === 1 ? 'file' : 'files'}${state.text.truncated ? ' · showing the first 2,000' : ''}` : '';
+    const summary = state.text ? `${total.toLocaleString()} 个匹配，分布在 ${groups.length.toLocaleString()} 个文件中${state.text.truncated ? ' · 仅显示前 2,000 项' : ''}` : '';
     const textRows = groups.map(group => {
       const { name, folder } = split(group.path), open = !state.collapsed.has(group.path);
       return `<div class="search-group"><button type="button" class="search-row search-group-title" data-search-group="${escape(group.path)}" aria-expanded="${open}" title="${escape(group.path)}">${icon('chevron')}${fileIcon(name, false)}<span class="search-name">${escape(name)}</span><small>${escape(folder)}</small><span class="search-count">${group.matches.length}</span></button>${open ? group.matches.map(match => `<button type="button" class="search-row search-line" data-search-open="${escape(group.path)}" title="${escape(group.path)}:${match.line}"><span class="search-text">${highlight(match.text, match.ranges)}</span><small>${match.line}</small></button>`).join('') : ''}</div>`;
     }).join('');
     results.innerHTML = (state.files.length ? `<section class="search-section" aria-label="匹配的文件名"><h3>文件</h3>${fileRows}</section>` : '')
-      + `<section class="search-section" aria-label="内容匹配"><h3>文本${summary ? ` <span class="search-summary">${summary}</span>` : ''}</h3>${state.error ? `<p class="search-error" role="alert">${escape(state.error)}</p>` : groups.length ? textRows : state.text ? '<p class="search-hint">没有匹配的内容。</p>' : ''}</section>`;
+      + `<section class="search-section" aria-label="内容匹配"><h3>文本${summary ? ` <span class="search-summary">${summary}</span>` : ''}</h3>${state.error ? `<p class="search-error" role="alert">${escape(errorDisplayText(state.error))}</p>` : groups.length ? textRows : state.text ? '<p class="search-hint">没有匹配的内容。</p>' : ''}</section>`;
   }
 
   return { show, refresh: () => { if (state.query) schedule(0); } };

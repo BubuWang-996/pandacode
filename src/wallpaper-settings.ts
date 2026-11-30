@@ -34,14 +34,14 @@ export function mountWallpaperSettings(host: HTMLElement, controller: WallpaperC
     </div>
     </div>
     <section aria-labelledby="wallpaper-set-heading">
-      <div class="wallpaper-section-heading"><h3 id="wallpaper-set-heading">壁纸套装</h3>${infoMark('每套壁纸每天切换三个场景：早晨、下午和夜晚。', 'About wallpaper sets')}<span class="sr-only">每套壁纸每天切换三个场景：早晨、下午和夜晚。</span></div>
+      <div class="wallpaper-section-heading"><h3 id="wallpaper-set-heading">壁纸套装</h3>${infoMark('每套壁纸每天切换三个场景：早晨、下午和夜晚。', '关于壁纸套组')}<span class="sr-only">每套壁纸每天切换三个场景：早晨、下午和夜晚。</span></div>
       <div class="wallpaper-set-grid" role="group" aria-label="壁纸套装">
         <button type="button" class="wallpaper-set-card wallpaper-set-automatic" data-wallpaper-set="automatic" aria-label="每周自动轮换" aria-pressed="false"><span class="wallpaper-set-art">${icon('refresh')}<small>7 天 · 21 个场景</small></span><span class="wallpaper-set-label">自动<span class="wallpaper-selection-check">${icon('check')}</span></span></button>
         ${wallpaperSets.map(set => `<button type="button" class="wallpaper-set-card" data-wallpaper-set="${escape(set.id)}" aria-label="${escape(set.label)} 壁纸套装" aria-pressed="false"><span class="wallpaper-set-art"><img src="${thumbnail(`${set.id}-morning`)}" alt="" loading="lazy" decoding="async"></span><span class="wallpaper-set-label">${escape(set.label)}<span class="wallpaper-selection-check">${icon('check')}</span></span></button>`).join('')}
       </div>
     </section>
     <section aria-labelledby="wallpaper-default-heading">
-      <div class="wallpaper-section-heading"><h3 id="wallpaper-default-heading">固定喜欢的壁纸</h3>${infoMark('选择一个每日使用的场景。', 'About a favorite wallpaper')}<span class="sr-only">选择一个每日使用的场景。</span><button type="button" class="wallpaper-resume" hidden>恢复轮换</button></div>
+      <div class="wallpaper-section-heading"><h3 id="wallpaper-default-heading">固定喜欢的壁纸</h3>${infoMark('选择一个每日使用的场景。', '关于固定壁纸')}<span class="sr-only">选择一个每日使用的场景。</span><button type="button" class="wallpaper-resume" hidden>恢复轮换</button></div>
       <div class="wallpaper-period-grid" role="group" aria-label="默认壁纸">
         ${wallpaperPeriods.map(period => `<button type="button" class="wallpaper-period-card" data-wallpaper-period="${escape(period.id)}" aria-pressed="false"><span class="wallpaper-period-art"><img alt="" loading="lazy" decoding="async"><span class="wallpaper-default-badge">${icon('check')} 默认</span></span><span class="wallpaper-period-label">${escape(period.label)}<small>${period.id === 'morning' ? '6 am – noon' : period.id === 'afternoon' ? 'Noon – 6 pm' : '6 pm – 6 am'}</small></span></button>`).join('')}
       </div>
@@ -116,9 +116,9 @@ export function mountWallpaperSettings(host: HTMLElement, controller: WallpaperC
     }
     resume.hidden = !preferences.pinned;
     const pinnedPeriod = preferences.pinned?.split('-')[1];
-    const description = preferences.pinned ? `${shownName} ${pinnedPeriod} is your default. It stays until you change it.`
-      : preferences.set === 'automatic' ? 'Follows the day of the week and your local time.'
-      : `${shownName} scenes follow your local time, every day.`;
+    const description = preferences.pinned ? `${shownName}${pinnedPeriod}为当前默认壁纸，手动更改后生效。`
+      : preferences.set === 'automatic' ? '根据星期和本地时间切换。'
+      : `每天按本地时间切换 ${shownName} 个场景。`;
     if (schedule.textContent !== description) schedule.textContent = description;
   }
 

@@ -19,7 +19,7 @@ export class TeamMessages {
   constructor(team: TeamSnapshot) {
     this.team = team;
     this.host.className = 'team-messages';
-    const summary = document.createElement('summary'); summary.textContent = 'Team messages';
+    const summary = document.createElement('summary'); summary.textContent = '团队消息';
     this.list.setAttribute('aria-label', 'Messages between teammates');
     this.status.className = 'team-messages-status'; this.status.setAttribute('role', 'status');
     this.more.type = 'button'; this.more.className = 'secondary-button'; this.more.hidden = true;
@@ -37,9 +37,9 @@ export class TeamMessages {
   destroy(): void { this.disposed = true; }
 
   private name(id: string): string {
-    if (id === 'architect') return 'Architect';
+    if (id === 'architect') return '架构师';
     const index = this.team.workers.findIndex(worker => worker.id === id);
-    return index < 0 ? 'Worker' : this.team.workers[index].name || `Worker ${index + 1}`;
+    return index < 0 ? '成员' : this.team.workers[index].name || `Worker ${index + 1}`;
   }
 
   private async load(force = false): Promise<void> {
@@ -64,7 +64,7 @@ export class TeamMessages {
       this.list.append(fragment);
       this.cursor = page.nextCursor; this.hasMore = page.hasMore; this.loadedRevision = revision;
       this.status.textContent = this.cursor ? '' : '暂无消息。团队成员可在此提问和交接。';
-      this.more.hidden = !this.hasMore; this.more.textContent = 'More messages';
+      this.more.hidden = !this.hasMore; this.more.textContent = '更多消息';
     } catch {
       if (this.disposed) return;
       this.failed = true;

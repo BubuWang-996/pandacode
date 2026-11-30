@@ -29,7 +29,7 @@ test('global errors: internal messages stay in the console, IPC strings may show
   assert.equal(globalErrorText('Project folder is missing'), 'Project folder is missing');
   assert.equal(globalErrorText({ message: 'Disk is full' }), 'Disk is full');
   assert.equal(globalErrorText('   '), GLOBAL_ERROR_TEXT);
-  assert.match(GLOBAL_ERROR_TEXT, /restart PandaCode/);
+  assert.match(GLOBAL_ERROR_TEXT, /重启 PandaCode/);
 });
 test('Escape closes the toast first only when focus is in it or an urgent one just appeared', () => {
   const base = { visible: true, focusInToast: false, urgent: true, shownAt: 1000, now: 1000 + TOAST_ESCAPE_GRACE_MS - 1, blocked: false };

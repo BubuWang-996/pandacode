@@ -14,9 +14,9 @@ test('every documented type validates, and unknown types fall back instead of fa
   for (const type of VIEW_TYPES) assert.equal(normalize({ type, ...samples[type] }).type, type, type);
   assert.deepEqual(normalize({ type: 'hologram', x: 1 }).type, 'unknown');
   const followups = normalize({ type: 'followups', items: [{ label: 'Run tests', prompt: 'Run the tests' }] });
-  assert.deepEqual([followups.type, followups.label, followups.options[0].prompt], ['chips', 'Suggested follow-ups', 'Run the tests']);
-  assert.throws(() => normalize({}), /needs a "type"/);
-  assert.throws(() => parseSpec('{"type":'), /not valid JSON/);
+  assert.deepEqual([followups.type, followups.label, followups.options[0].prompt], ['chips', '建议的后续操作', 'Run the tests']);
+  assert.throws(() => normalize({}), /需要 "type" 字段/);
+  assert.throws(() => parseSpec('{"type":'), /JSON 格式无效/);
 });
 
 test('specs are clipped to their limits and coerced to safe values', () => {
@@ -38,10 +38,10 @@ test('specs are clipped to their limits and coerced to safe values', () => {
 test('nesting and size are bounded', () => {
   let deep = { type: 'markdown', text: 'leaf' };
   for (let i = 0; i < 8; i++) deep = { type: 'stack', children: [deep] };
-  assert.throws(() => normalize(deep), /nest at most/);
+  assert.throws(() => normalize(deep), /最多嵌套/);
   const wide = { type: 'grid', children: Array.from({ length: 24 }, () => ({ type: 'grid', children: Array.from({ length: 24 }, () => ({ type: 'markdown', text: 'x' })) })) };
-  assert.throws(() => normalize(wide), /at most \d+ parts/);
-  assert.throws(() => parseSpec(' '.repeat(LIMITS.source + 1)), /larger than 64 KB/);
+  assert.throws(() => normalize(wide), /最多包含 \d+ 个部分/);
+  assert.throws(() => parseSpec(' '.repeat(LIMITS.source + 1)), /超过 64 KB/);
   assert.throws(() => normalize({ type: 'custom', html: 'x'.repeat(LIMITS.source + 1) }), /64 KB/);
 });
 

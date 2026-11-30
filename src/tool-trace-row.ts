@@ -1,4 +1,5 @@
 import { escape } from './dom.ts';
+import { toolTraceLocale, toolVerbLabel } from './tool-trace-labels.ts';
 import { toolImageThumbHtml } from './tool-images.ts';
 import { basename } from './tool-text.ts';
 import type { Trace, TraceChip } from './tool-trace.ts';
@@ -155,7 +156,7 @@ export function traceRowHtml(trace: Trace): string {
   const delta = trace.added !== undefined ? deltaHtml(trace.added, trace.removed) : '';
   const title = trace.title ? ` title="${escape(trace.title)}"` : '';
   // `is-lead`: the lead step succeeded and a later one failed, so the verb stays neutral on a failed row.
-  const verb = `<span class="tool-trace-verb${trace.then ? ' is-lead' : ''}"${title}>${escape(trace.verb)}</span>`;
+  const verb = `<span class="tool-trace-verb${trace.then ? ' is-lead' : ''}"${title}>${escape(toolTraceLocale() ? toolVerbLabel(trace.verb) : trace.verb)}</span>`;
   return `${verb}${sentenceHtml(trace, produced)}${quoteHtml(trace.note ?? '')}${reasonHtml(trace.reason)}${tail}${more}${delta}${exitHtml(trace)}${dangerHtml(trace)}`;
 }
 

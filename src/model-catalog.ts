@@ -16,6 +16,21 @@ export function advertisedModelsOnly(provider: ProviderId): boolean {
   return provider === 'github-copilot' || provider === 'devin' || provider === 'antigravity';
 }
 
+const MODEL_SETTING_NAMES = new Map([
+  ['default', '默认'], ['none', '无'], ['off', '关闭'], ['auto', '自动'],
+  ['minimal', '最低'], ['low', '低'], ['medium', '中'], ['high', '高'],
+  ['xhigh', '很高'], ['max', '最高'], ['ultra', '极高'],
+  ['standard', '标准'], ['fast', '快速'], ['priority', '优先'], ['flex', '弹性'],
+]);
+
+export function modelSettingLabel(id: string, name: string): string {
+  return MODEL_SETTING_NAMES.get(id) ?? name;
+}
+
+export function modelDisplayName(model: Pick<ProviderModel, 'id' | 'name'>): string {
+  return model.id === 'default' && model.name === 'Default' ? '默认' : model.name;
+}
+
 export function modelChoices(provider: ProviderId, catalog: ProviderModel[], current = ''): ProviderModel[] {
   const models = new Map<string, ProviderModel>([['default', fallbackModel(provider)]]);
   for (const model of catalog) if (model.id) models.set(model.id, model);

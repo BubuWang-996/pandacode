@@ -1,6 +1,7 @@
 import type { ToolActivity } from './types';
 import { escape, icon } from './dom.ts';
 import { machineResult, pandacodeTool } from './tool-trace-pandacode.ts';
+import { toolTallyLabel, toolTraceLocale } from './tool-trace-labels.ts';
 import {
   PARTIAL, describeTool, groupTallies, toolBlocked, toolFailed, summarizeGroup, summaryIcons, toolPreview, traceIcon, traceRowHtml,
 } from './tool-trace.ts';
@@ -136,10 +137,11 @@ export function renderToolGroup(entries: { key: string; content: string | ToolAc
   if (!entries.length) return '';
   const tools = entries.map(entry => typeof entry.content === 'string' ? decodeToolActivity(entry.content) : entry.content);
   const running = tools.some(tool => tool?.status === 'running');
-  const summary = summarizeGroup(tools, { live });
+  const locale = toolTraceLocale();
+  const summary = summarizeGroup(tools, { live, locale });
   const failed = summary.failed > 0 || Boolean(summary.allFailed) || Boolean(summary.editsFailed);
   const stack = toolStackHtml(tools);
-  const status = groupTallies(summary).map(([count, word]) => `<span class="tool-group-status ${TALLY_TONES[word] ?? 'is-blocked'}"> · ${count} ${word}</span>`).join('');
+  const status = groupTallies(summary).map(([count, word]) => `<span class="tool-group-status ${TALLY_TONES[word] ?? 'is-blocked'}"> · ${locale ? escape(toolTallyLabel(count, word)) : `${count} ${word}`}</span>`).join('');
   const sentence = summary.sentence;
   return `<details class="tool-group" data-tool-group-key="${escape('group:' + entries[0].key)}"${running ? ' data-running' : ''}${expanded ? ' open' : ''}><summary class="tool-group-summary">${failed ? icon('alert') : ''}<span class="tool-group-label">${escape(sentence)}</span>${stack}${status}${icon('chevron')}</summary><div class="tool-group-body">${entries.map(entry => renderToolActivity(entry.content, entry.key, lazy ? entry.id ?? '' : undefined)).join('')}</div></details>`;
 }

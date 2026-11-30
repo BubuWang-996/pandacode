@@ -12,7 +12,7 @@ export function readinessText(configuration: VoiceConfiguration | undefined, loa
   if (!configuration) return loading ? 'Loading voice input…' : 'Voice input unavailable';
   const selected = selectedProfile(configuration);
   if (!selected && localInUse) return 'Transcribing on this device. Saved services are kept.';
-  if (!selected) return 'Voice input is off';
+  if (!selected) return '语音输入已关闭';
   if (selected.provider !== 'custom' && !selected.hasKey) return `${selected.name}: API key needed`;
   return `Ready to dictate: ${selected.name}`;
 }
@@ -26,7 +26,7 @@ function confirmControls(profile: VoiceProfile, deleting: boolean): string {
   const id = escape(profile.id), name = escape(profile.name), disabled = deleting ? 'disabled' : '';
   return `<button type="button" class="secondary-button" data-voice-keep="${id}" aria-label="取消删除 ${name}" ${disabled}>取消</button>`
     + `<button type="button" class="secondary-button" data-voice-confirm-delete="${id}" aria-label="确认删除 ${name}" ${disabled}>`
-    + `${deleting ? 'Deleting…' : 'Delete profile'}</button>`;
+    + `${deleting ? 'Deleting…' : '删除配置'}</button>`;
 }
 
 function rowControls(profile: VoiceProfile, active: boolean, selecting: boolean): string {
@@ -34,7 +34,7 @@ function rowControls(profile: VoiceProfile, active: boolean, selecting: boolean)
   const useLabel = selecting ? 'Switching…' : active ? 'In use' : 'Use';
   return `<button type="button" class="secondary-button" data-voice-edit="${id}" aria-label="Edit ${name}">编辑</button>`
     + `<button type="button" class="secondary-button" data-voice-use="${id}" aria-label="使用 ${name}" ${active || selecting ? 'disabled' : ''}>${useLabel}</button>`
-    + `<button type="button" class="ds-btn ds-btn-icon" data-voice-delete="${id}" aria-label="Delete ${name}" data-tip="Delete">${icon('trash')}</button>`;
+    + `<button type="button" class="ds-btn ds-btn-icon" data-voice-delete="${id}" aria-label="删除 ${name}" data-tip="删除">${icon('trash')}</button>`;
 }
 
 function profileRow(profile: VoiceProfile, active: boolean, confirming: boolean, pending: PendingActions): string {

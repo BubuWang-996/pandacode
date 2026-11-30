@@ -8,16 +8,16 @@ type Status = 'off' | 'partial' | 'manual' | 'unknown';
 interface Harness { provider: ProviderId; name: string; status: Status; detail: string }
 interface Privacy { off: boolean; harnesses: Harness[] }
 
-const TITLE = 'Turn off agent telemetry';
-const ABOUT = 'Agents started by PandaCode get each vendor’s own opt-outs for usage analytics, error reports and feedback uploads, plus DO_NOT_TRACK=1, which tools the agents run may also honor. Your agent config files are not changed, though an agent may save the choice with its account (agy can), and agents already running keep their setting until they restart.';
+const TITLE = '关闭 Agent 遥测';
+const ABOUT = 'PandaCode 启动 Agent 时，会使用各服务商提供的选项关闭使用统计、错误上报和反馈上传，并传入 DO_NOT_TRACK=1。Agent 使用的工具也可能遵循该变量。应用不修改 Agent 配置文件，部分 Agent 可能将此选择保存到账号。正在运行的 Agent 重启后才会应用新设置。';
 
 /** What the switch does for one harness right now. */
 function stateLabel(h: Harness, off: boolean): string {
-  if (h.status === 'off') return off ? 'Turned off' : 'Vendor default';
+  if (h.status === 'off') return off ? '已关闭' : '服务商默认';
   // `partial`: the opt-out reaches only some of what PandaCode launches; the detail says which.
   // The label doesn't wrap, so it stays short enough for a 460 px window at 160% text.
-  if (h.status === 'partial') return off ? 'Off for task sessions' : 'Vendor default';
-  return h.status === 'manual' ? `Turn off in ${h.name}` : 'No verified switch';
+  if (h.status === 'partial') return off ? '任务会话中已关闭' : '服务商默认';
+  return h.status === 'manual' ? `请在 ${h.name} 中关闭` : '暂无已确认的开关';
 }
 
 /** Settings → Agents → Privacy: one switch for every harness's own telemetry opt-outs (`providers/privacy.rs`). */
@@ -25,7 +25,7 @@ export function mountHarnessPrivacy(host: HTMLElement): () => void {
   let disposed = false, saving = false, loaded = false;
   let retry: (() => void) | undefined;
   host.innerHTML = `<div class="settings-group">
-      <div class="setting-row"><div><strong>${TITLE}</strong><small>遵循各 Agent 的遥测退出设置。</small><span class="sr-only" id="harness-telemetry-about" aria-hidden="true">${escape(ABOUT)}</span></div><input type="checkbox" class="settings-switch" id="harness-telemetry-off" aria-label="${TITLE}" aria-describedby="harness-telemetry-about harness-telemetry-status" disabled>${infoMark(ABOUT, 'About agent telemetry')}</div>
+      <div class="setting-row"><div><strong>${TITLE}</strong><small>遵循各 Agent 的遥测退出设置。</small><span class="sr-only" id="harness-telemetry-about" aria-hidden="true">${escape(ABOUT)}</span></div><input type="checkbox" class="settings-switch" id="harness-telemetry-off" aria-label="${TITLE}" aria-describedby="harness-telemetry-about harness-telemetry-status" disabled>${infoMark(ABOUT, '关于 Agent 遥测')}</div>
     </div>
     <div class="harness-privacy-feedback"><p class="harness-privacy-status" id="harness-telemetry-status" role="status"></p><button type="button" class="secondary-button" data-privacy-retry hidden>重试</button></div>
     <ul class="settings-group harness-privacy-list" aria-label="各 Agent 的遥测设置"></ul>`;
@@ -48,14 +48,14 @@ export function mountHarnessPrivacy(host: HTMLElement): () => void {
   const load = () => {
     say('');
     call<Privacy>('harness_privacy').then(p => { if (!disposed) render(p); })
-      .catch(() => { if (!disposed) say('Agent telemetry settings couldn’t load.', load); });
+      .catch(() => { if (!disposed) say('无法加载 Agent 遥测设置。', load); });
   };
   retryButton.addEventListener('click', () => retry?.());
   const save = (wanted: boolean) => {
     saving = true; toggle.setAttribute('aria-busy', 'true'); say('');
     call<Privacy>('harness_privacy_set', { off: wanted })
-      .then(p => { if (disposed) return; render(p); say(wanted ? 'Agents started from now on have telemetry turned off.' : 'Agents started from now on use their own telemetry settings.'); })
-      .catch(() => { if (disposed) return; toggle.checked = !wanted; say('Couldn’t save this setting.', () => { toggle.checked = wanted; save(wanted); }); })
+      .then(p => { if (disposed) return; render(p); say(wanted ? '接下来启动的 Agent 将关闭遥测。' : '接下来启动的 Agent 将使用各自的遥测设置。'); })
+      .catch(() => { if (disposed) return; toggle.checked = !wanted; say('无法保存此设置。', () => { toggle.checked = wanted; save(wanted); }); })
       .finally(() => { saving = false; toggle.removeAttribute('aria-busy'); });
   };
   // The switch stays enabled while saving so keyboard focus stays on it; extra changes wait.

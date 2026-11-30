@@ -48,7 +48,7 @@ export function toolbarHtml(scope: string): string {
  * hovering, at any width and whatever data-names says: a dashed chip with its name over
  * 'missing' and no logo (CSS hides it; the tooltip and accessible name say 'Kimi Code app missing'), never 'not installed', which would read as if the
  * skill weren't. */
-const CHIP_MISSING = 'missing';
+const CHIP_MISSING = '缺失';
 const chip = (label: string, content: string, missing = false, name = '') =>
   `<span class="ds-chip skill-chip"${missing ? ' data-missing' : ''} role="img" aria-label="${escape(label)}" data-tip="${escape(label)}">${content}${name ? `<span class="skill-chip-name">${escape(name)}</span>` : ''}${missing ? `<span class="skill-chip-missing">${CHIP_MISSING}</span>` : ''}</span>`;
 
@@ -69,9 +69,9 @@ function chipsHtml(skill: ManagedSkill, state: RowState): string {
   // also installed in agents' home folders is 'Also installed in orbit', never 'only'.
   const labels = projectId ? [] : [...new Set(loadingAgents(skill).filter(a => a.projectId).map(a => projects.find(p => p.id === a.projectId)?.name ?? 'Project'))];
   const installed = loadingAgents(skill).some(a => a.scope === 'user') ? 'Also installed' : 'Installed';
-  const project = inProject(skill, projectId) ? [projectChip('This project', `${installed} in ${state.projectName || 'this project'}`)]
-    : labels.slice(0, MAX_PROJECT_CHIPS).map(label => projectChip(label, `${installed} in ${label}`));
-  if (labels.length > MAX_PROJECT_CHIPS) project.push(projectChip(`+${labels.length - MAX_PROJECT_CHIPS}`, `${installed} in ${listText(labels)}`, labels.join(', ')));
+  const project = inProject(skill, projectId) ? [projectChip('此项目', `${installed}（${state.projectName || '此项目'}）`)]
+    : labels.slice(0, MAX_PROJECT_CHIPS).map(label => projectChip(label, `${installed}（${label}）`));
+  if (labels.length > MAX_PROJECT_CHIPS) project.push(projectChip(`+${labels.length - MAX_PROJECT_CHIPS}`, `${installed}（${listText(labels)}）`, labels.join(', ')));
   return `<span class="skill-row-tags">${[...project, ...logos, ...more].join('')}</span>`;
 }
 
@@ -79,8 +79,8 @@ function chipsHtml(skill: ManagedSkill, state: RowState): string {
  * why is in the tooltip and the details), or no longer installed. Every tag in the meta line ('Off in all projects',
  * 'Off in orbit', these) shares one look: .skill-row-tag. */
 function stateTag(skill: ManagedSkill): string {
-  if (skill.quarantined) return `<span class="skill-row-tag skill-row-state" data-state="quarantined" data-tip="Moved aside after the safety check flagged it. Open for details.">${icon('shield')}<span>已隔离</span></span>`;
-  if (skill.quarantinedCopy) return `<span class="skill-row-tag skill-row-state" data-state="quarantined" data-tip="The safety check flagged another copy of this skill and PandaCode moved that copy aside. Open for details.">${icon('shield')}<span>副本已隔离</span></span>`;
+  if (skill.quarantined) return `<span class="skill-row-tag skill-row-state" data-state="quarantined" data-tip="安全检查发现风险，已移至隔离区。打开查看详情。">${icon('shield')}<span>已隔离</span></span>`;
+  if (skill.quarantinedCopy) return `<span class="skill-row-tag skill-row-state" data-state="quarantined" data-tip="安全检查发现此技能的另一份副本有风险，已隔离该副本。打开查看详情。">${icon('shield')}<span>副本已隔离</span></span>`;
   if (skill.missing) return `<span class="skill-row-tag skill-row-state" data-state="missing" data-tip="${MISSING_TIP}"><span>未安装</span></span>`;
   return '';
 }
@@ -138,7 +138,7 @@ function switchHtml(skill: ManagedSkill, state: RowState): string {
   const described = [locked ? `${domId(skill.name)}-lock` : '', asked ? `${domId(skill.name)}-asked` : ''].filter(Boolean).join(' ');
   const disabled = skill.switchable === false ? ` disabled data-tip="${escape(skill.unswitchableReason || UNSWITCHABLE)}"`
     : locked ? ' disabled data-locked' : '';
-  return `<span class="skill-row-controls">${hint}${asked}<input${described && skill.switchable !== false ? ` aria-describedby="${described}"` : ''} type="checkbox" role="switch" class="ds-toggle" data-sm-toggle aria-label="${escape(`${skill.name} in ${where}`)}"${off ? '' : ' checked'}${busy}${disabled}></span>`;
+  return `<span class="skill-row-controls">${hint}${asked}<input${described && skill.switchable !== false ? ` aria-describedby="${described}"` : ''} type="checkbox" role="switch" class="ds-toggle" data-sm-toggle aria-label="${escape(`${skill.name}（${where}）`)}"${off ? '' : ' checked'}${busy}${disabled}></span>`;
 }
 
 /** The 'May still load' tag's words for this row ('' when off holds everywhere, or the row is on). */
@@ -155,7 +155,7 @@ const pathHtml = (path: string): string => escape(path).replace(/([/\\])/g, '$1<
  * 'App missing' marker when the agent app is missing on this computer. A quarantined skill, or a quarantined copy's
  * location, can't load, so it says only where it was ('Quarantined'). */
 function agentHtml(agent: SkillAgent, state: RowState, skill: ManagedSkill): string {
-  const scope = agent.scope === 'project' ? state.projects.find(p => p.id === agent.projectId)?.name ?? 'Project' : 'User';
+  const scope = agent.scope === 'project' ? state.projects.find(p => p.id === agent.projectId)?.name ?? 'Project' : '用户';
   const harness = state.harnesses.find(h => h.id === agent.harness);
   const missing = !!harness && !harness.installed, inert = !!skill.quarantined || !!agent.quarantined;
   const enforcement = inert ? '' : enforcementLabel(state.harnesses, agent.harness, skill);

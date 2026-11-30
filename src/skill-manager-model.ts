@@ -130,7 +130,7 @@ export const harnessName = (id: string): string => HARNESS_NAMES[id] ?? id.charA
 export const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /** A readable message from whatever the IPC layer rejected with. */
-export const errorText = (error: unknown): string => sharedErrorText(error, 'Something went wrong. Try again.');
+export const errorText = (error: unknown): string => sharedErrorText(error, '操作出错了，请重试。');
 
 /** Off for the scope being viewed: PandaCode-wide always counts; a project adds its own list. */
 export const isOff = (skill: ManagedSkill, projectId: string): boolean => skill.offInPandaCode || (!!projectId && skill.offInProject);
@@ -159,7 +159,7 @@ export function matches(skill: ManagedSkill, query: string): boolean {
 }
 
 /** Where a switch applies: 'all projects' for all projects, else the project's name. */
-export const scopeLabel = (projectName: string): string => projectName || 'all projects';
+export const scopeLabel = (projectName: string): string => projectName || '所有项目';
 
 /** '10 skills · 1 off in all projects', '12 skills · 2 off in all projects (1 may still load) · 1 off in orbit' (a
  * project counts skills off via All projects apart from its own switches; 'may still load' counts the off skills some
@@ -168,15 +168,15 @@ export const scopeLabel = (projectName: string): string => projectName || 'all p
  * nor an off one, so it counts nowhere. */
 export function summaryText(skills: readonly ManagedSkill[], projectId: string, projectName: string, shown?: number, searching = false, harnesses: readonly SkillHarness[] = []): string {
   const installed = skills.filter(skill => !skill.missing);
-  if (searching) return `${shown ?? installed.length} of ${plural(installed.length, 'skill')}`;
+  if (searching) return `显示 ${shown ?? installed.length} / ${installed.length} 个技能`;
   const part = (off: readonly ManagedSkill[], where: string): string[] => {
     if (!off.length) return [];
     const loose = off.filter(skill => mayStillLoadText(skill, harnesses)).length;
-    return [`${off.length} off in ${where}${loose ? ` (${loose} may still load)` : ''}`];
+    return [`${where}：${off.length} 个已关闭${loose ? `（${loose} 个仍可能加载）` : ''}`];
   };
   const everywhere = installed.filter(skill => skill.offInPandaCode);
   const here = projectId ? installed.filter(skill => !skill.offInPandaCode && skill.offInProject) : [];
-  return [plural(installed.length, 'skill'), ...part(everywhere, 'all projects'), ...part(here, scopeLabel(projectName))].join(' · ');
+  return [`${installed.length} 个技能`, ...part(everywhere, '所有项目'), ...part(here, scopeLabel(projectName))].join(' · ');
 }
 
 /** 'A', 'A and B', 'A, B and C'. */
@@ -236,7 +236,7 @@ export function askedWhenOffText(skill: ManagedSkill, harnesses: readonly SkillH
 
 /** Plain names for safety rules (the same words as Rules & library's FINDING_LABELS, plus scan-limit). */
 const FLAG_LABELS: Readonly<Record<SkillFindingDetail['rule'], string>> = {
-  secret: 'Secret-shaped value', approvals: 'Turns off approvals or the sandbox', 'pipe-to-shell': 'Download piped into a shell', 'scan-limit': 'Safety scan incomplete',
+  secret: '疑似密钥', approvals: '关闭审批或沙盒', 'pipe-to-shell': '将下载内容直接交给 shell 执行', 'scan-limit': 'Safety scan incomplete',
 };
 export const flagLabel = (rule: string): string => FLAG_LABELS[rule as SkillFindingDetail['rule']] ?? 'Flagged by the safety check';
 /** Where a finding is: 'SKILL.md:12', or just the file when native has no line. */
@@ -274,7 +274,7 @@ export const noticeLines = (inventory: Pick<SkillInventory, 'prefsError' | 'pref
   [inventory?.prefsError ? '' : inventory?.prefsWarning ?? '', inventory?.linksWarning ?? ''].map(line => line.trim()).filter(Boolean);
 
 /** The info tooltip beside the scope picker: where a switch acts, what it reaches, and what it leaves alone. */
-export const enforcementNote = (): string => 'Switches apply in PandaCode, for the scope picked here. Agents PandaCode runs follow them from the next turn; files stay installed.';
+export const enforcementNote = (): string => '开关作用于 PandaCode 中选定的范围。从下一轮开始运行的 Agent 会采用新设置，已安装的文件仍保留。';
 
 /** Harness ids whose agent app this inventory reports missing on this computer. */
 export const missingHarnesses = (harnesses: readonly SkillHarness[]): ReadonlySet<string> => new Set(harnesses.filter(h => !h.installed).map(h => h.id));

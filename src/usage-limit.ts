@@ -16,7 +16,7 @@ export function resetTime(until: number, now = Date.now()): string {
 }
 
 export function resetLabel(until: number | null | undefined, now = Date.now()): string {
-  return until ? `Resets ${resetTime(until, now)}` : 'Reset time not reported';
+  return until ? `${resetTime(until, now)} 重置` : '未报告重置时间';
 }
 
 /** Banner above the composer for a limited task that is not running. `alternatives` are the
@@ -25,7 +25,7 @@ export function resetLabel(until: number | null | undefined, now = Date.now()): 
 export function limitBanner(task: Session, now = Date.now(), alternatives: { id: string; name: string }[] = [], held = false): string {
   if (!task.limitedAt) return '';
   const passed = task.limitedUntil != null && task.limitedUntil <= now;
-  const status = passed ? 'The usage limit has reset' : `Usage limit reached · ${resetLabel(task.limitedUntil, now)}`;
+  const status = passed ? '用量已重置' : `Usage limit reached · ${resetLabel(task.limitedUntil, now)}`;
   const toggle = task.limitedUntil && !passed && !held
     ? `<label class="limit-resume"><input type="checkbox" class="limit-resume-switch" ${task.resumeAtReset ? 'checked' : ''}><span>重置用量后恢复</span></label>` : '';
   return `<section class="limit-banner" aria-label="用量上限" data-passed="${passed}">${icon('alert')}<span class="limit-status" role="status">${escape(status)}</span>${toggle}

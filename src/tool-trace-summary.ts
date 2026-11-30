@@ -1,4 +1,5 @@
 import { icon } from './dom.ts';
+import { toolCountLabel, toolVerbLabel } from './tool-trace-labels.ts';
 import { brandFor } from './trace-brands.ts';
 import { fieldsOf, normalizeTool } from './tool-names.ts';
 import { pandacodeFamily, pandacodeTool } from './tool-trace-pandacode.ts';
@@ -126,7 +127,18 @@ function countEntries(tools: (Tool | undefined)[]): Entry[] {
 }
 const OTHER_COMMANDS: Noun = ['Running', 'Ran', 'other command', 'other commands'];
 
-function phraseOf({ key, noun, plan, count }: Entry): string {
+const REPEATED_ZH: Record<string, string> = {
+  test: '测试', install: '依赖包', simulator: '模拟器', vm: '虚拟机', team: '团队', web: '网络',
+};
+
+function phraseOf({ key, noun, plan, count }: Entry, chinese = false): string {
+  if (chinese) {
+    if (plan) return '计划';
+    const repeated = REPEATED_ZH[key];
+    if (repeated) return repeated + (count > 1 ? ' ' + count + ' 次' : '');
+    if (!noun[2]) return ({ 'file changes': '文件更改', 'the task': '任务' } as Record<string, string>)[noun[3]] ?? noun[3];
+    return toolCountLabel(count, noun[2]);
+  }
   if (plan) return 'the plan';
   if (REPEATED[key]) return REPEATED[key] + (count === 2 ? ' twice' : count > 2 ? ` ${count} times` : '');
   return !noun[2] ? noun[3] : `${count} ${noun[count === 1 ? 2 : 3]}`;
@@ -145,32 +157,34 @@ function groupByVerb(entries: Entry[], mode: Mode): Group[] {
 }
 
 /** A group's parts: its verb leads the first noun, the rest follow on their own (`ran 1 search`, `3 commands`). */
-function groupParts({ verb, entries }: Group): string[] {
-  const [first, ...rest] = entries.map(phraseOf);
+function groupParts({ verb, entries }: Group, chinese = false): string[] {
+  const [first, ...rest] = entries.map(entry => phraseOf(entry, chinese));
+  if (chinese) return [toolVerbLabel(verb) + ' ' + [first, ...rest].join('、')];
   return [`${lowerLead(verb)} ${first}`, ...rest];
 }
 
 /** What the sentence leaves out: named in full when that is at most one step more than its biggest entry (`viewed 2 images
  *  and fetched 1 page`), else its biggest entry by name and a count of the rest (`and 2 more steps`), never a `+N more page`
  *  fragment or `and N other steps` hung on a verb. */
-function hiddenParts(hidden: Group[]): { parts: string[]; more: number } {
+function hiddenParts(hidden: Group[], chinese: boolean): { parts: string[]; more: number } {
   const all = hidden.flatMap(group => group.entries.map(entry => ({ verb: group.verb, entry })));
-  if (all.length <= 2 || hidden.length === 1) return { parts: hidden.flatMap(groupParts), more: 0 };
+  if (all.length <= 2 || hidden.length === 1) return { parts: hidden.flatMap(group => groupParts(group, chinese)), more: 0 };
   const biggest = all.reduce((best, next) => next.entry.count > best.entry.count ? next : best);
   const more = all.filter(item => item !== biggest).reduce((sum, item) => sum + item.entry.count, 0);
-  return { parts: groupParts({ verb: biggest.verb, entries: [biggest.entry] }), more };
+  return { parts: groupParts({ verb: biggest.verb, entries: [biggest.entry] }, chinese), more };
 }
 
 /** `read 1 file, ran 1 search and 3 commands`: merged by verb, at most two verbs then what is hidden, then any `extra`
  *  clauses (failed edits). Every part joins with a comma and only the last with `and` (`ran tests, 4 searches, 2 other
  *  commands and read 9 files`); what stays hidden is that last part (`…, wrote 2 files and 2 more steps`). The plan and
  *  agent waits read without a count. */
-function sentenceOf(tools: (Tool | undefined)[], mode: Mode, extra: string[] = []): string {
+function sentenceOf(tools: (Tool | undefined)[], mode: Mode, extra: string[] = [], chinese = false): string {
   const groups = groupByVerb(countEntries(tools), mode);
   const shown = groups.slice(0, SUMMARY_PHRASES);
-  const { parts, more } = hiddenParts(groups.slice(SUMMARY_PHRASES));
-  const tail = more > 0 ? [`${more} more ${more === 1 ? 'step' : 'steps'}`] : [];
-  return joinPhrases([...shown.flatMap(groupParts), ...parts, ...extra, ...tail]);
+  const { parts, more } = hiddenParts(groups.slice(SUMMARY_PHRASES), chinese);
+  const tail = more > 0 ? [chinese ? `另有 ${more} 步` : `${more} more ${more === 1 ? 'step' : 'steps'}`] : [];
+  const phrases = [...shown.flatMap(group => groupParts(group, chinese)), ...parts, ...extra, ...tail];
+  return chinese ? phrases.join('，') : joinPhrases(phrases);
 }
 
 /** Past tense once anything finished, else present tense while calls run, else `Couldn't …`. */
@@ -182,39 +196,40 @@ function modeOf(finished: number, running: number, failed: number): Mode {
 const CHECK_OUTCOME = /^(?:Tests failed|Typecheck failed|Lint found problems|Build failed)$/;
 
 /** `Blocked 2 calls`, `Denied 1 call`, `Blocked 1 call · 1 denied`: a group of nothing but refusals. */
-function refusedOnly(blocked: number, denied: number): GroupSummary {
+function refusedOnly(blocked: number, denied: number, chinese: boolean): GroupSummary {
   const [verb, count, rest] = blocked ? ['Blocked', blocked, denied] : ['Denied', denied, 0];
-  return { sentence: `${verb} ${count} ${count === 1 ? 'call' : 'calls'}`, running: 0, failed: 0, blocked: 0, denied: rest, interrupted: 0 };
+  return { sentence: chinese ? `${blocked ? '已阻止' : '已拒绝'} ${count} 次调用` : `${verb} ${count} ${count === 1 ? 'call' : 'calls'}`, running: 0, failed: 0, blocked: 0, denied: rest, interrupted: 0 };
 }
 
 /** `Interrupted 2 calls`: a group whose every call the turn cut off. */
-function interruptedOnly(count: number, blocked: number, denied: number): GroupSummary {
-  return { sentence: `Interrupted ${count} ${count === 1 ? 'call' : 'calls'}`, running: 0, failed: 0, blocked, denied, interrupted: 0 };
+function interruptedOnly(count: number, blocked: number, denied: number, chinese: boolean): GroupSummary {
+  return { sentence: chinese ? `已中断 ${count} 次调用` : `Interrupted ${count} ${count === 1 ? 'call' : 'calls'}`, running: 0, failed: 0, blocked, denied, interrupted: 0 };
 }
 
 /** The sentence says what got done (`Ran 2 commands`): a failed or interrupted call is never a done verb, only a tally
  *  (a check that ran and found failures, `Tests failed`, did run). At most two phrases then what is hidden; a refused call
  *  never ran, so it is only `· 1 blocked` (a harness rule) or `· 1 denied` (the user). Only a live turn has running calls:
  *  a saved record stuck at `running` counts as finished. With nothing done, failures read `Couldn't …`. */
-export function summarizeGroup(tools: (Tool | undefined)[], options: { live?: boolean } = {}): GroupSummary {
+export function summarizeGroup(tools: (Tool | undefined)[], options: { live?: boolean; locale?: 'zh-CN' } = {}): GroupSummary {
+  const chinese = options.locale === 'zh-CN';
   const ran = tools.filter(tool => !(tool && toolBlocked(tool)));
   const denied = tools.filter(tool => tool && toolDenied(tool)).length;
   const blocked = tools.length - ran.length - denied;
-  if (!ran.length) return refusedOnly(blocked, denied);
+  if (!ran.length) return refusedOnly(blocked, denied, chinese);
   const checked = (tool: Tool) => CHECK_OUTCOME.test(describeTool(tool).verb);
   const failedTools = ran.filter(tool => tool && toolFailed(tool));
   const broken = failedTools.filter(tool => tool && !checked(tool));
   const interrupted = ran.filter(tool => tool && toolInterrupted(tool)).length;
   const done = ran.filter(tool => !(tool && (broken.includes(tool) || toolInterrupted(tool))));
   const running = options.live ? done.filter(tool => tool?.status === 'running').length : 0;
-  if (!done.length && !broken.length) return interruptedOnly(interrupted, blocked, denied);
+  if (!done.length && !broken.length) return interruptedOnly(interrupted, blocked, denied, chinese);
   const mode = modeOf(done.length - running, running, broken.length);
   // `Couldn't run 1 command` already says every call failed; a `· 1 failed` after it would say it twice.
   const allFailed = mode === 'failed';
   // Failed edits and writes are named in the sentence (`… and couldn't edit 1 file`), not just tallied.
   const edits = allFailed ? [] : broken.filter(tool => tool && FILE_KINDS.has(traceKind(normalizeTool(tool))));
-  const failedClauses = edits.length ? [lowerLead(sentenceOf(edits, 'failed'))] : [];
-  const sentence = sentenceOf(allFailed ? broken : done, mode, failedClauses) + (mode === 'running' ? '…' : '');
+  const failedClauses = edits.length ? [lowerLead(sentenceOf(edits, 'failed', [], chinese))] : [];
+  const sentence = sentenceOf(allFailed ? broken : done, mode, failedClauses, chinese) + (mode === 'running' ? '…' : '');
   const upper = sentence.charAt(0).toUpperCase() + sentence.slice(1);
   return { sentence: upper, running: mode === 'past' ? running : 0, failed: allFailed ? 0 : failedTools.length - edits.length, blocked, denied, interrupted, allFailed, editsFailed: edits.length };
 }

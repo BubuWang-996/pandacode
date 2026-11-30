@@ -114,7 +114,7 @@ export function createFileTabs(deps: Deps) {
     if (!active || !entry.visible) { view.innerHTML = ''; return; }
     const attach = deps.canAttach(active.context) ? `<button data-file-tab="attach">${icon('attach')} 添加附件</button>` : '';
     const preview = isPreviewableFile(active.path) ? `<button class="icon-button" data-file-tab="preview" aria-label="在浏览器中预览" title="在浏览器中预览">${icon('globe')}</button>` : '';
-    const editor = typeof active.content === 'string' ? `<button data-file-tab="save"${active.saving || !dirty(active) ? ' disabled' : ''}>${active.saving ? 'Saving…' : 'Save'}</button><button data-file-tab="discard"${active.saving || !dirty(active) ? ' disabled' : ''}>放弃更改</button><button data-file-tab="${active.editing ? 'reader' : 'edit'}">${active.editing ? 'Preview' : 'Edit'}</button>` : '';
+    const editor = typeof active.content === 'string' ? `<button data-file-tab="save"${active.saving || !dirty(active) ? ' disabled' : ''}>${active.saving ? '正在保存…' : '保存'}</button><button data-file-tab="discard"${active.saving || !dirty(active) ? ' disabled' : ''}>放弃更改</button><button data-file-tab="${active.editing ? 'reader' : 'edit'}">${active.editing ? '预览' : '编辑'}</button>` : '';
     view.innerHTML = `<div class="file-view-header"><span class="file-view-path" title="${escape(active.path)}">${escape(active.path)}</span><div class="file-preview-actions">${editor}${preview}${typeof active.content === 'object' ? '' : `<button class="icon-button" data-file-tab="copy" aria-label="复制文件" title="复制文件">${icon('copy')}</button>`}${attach}</div></div>${active.editing && typeof active.content === 'string' ? '<div class="file-selection-actions"><span data-selection-lines>选择要提问或修复的代码</span><button data-file-tab="ask" disabled>向模型提问</button><button data-file-tab="fix" disabled>修复所选代码</button></div><form class="file-selection-form" aria-label="询问所选代码" hidden><input aria-label="关于所选代码的问题" placeholder="针对此代码提问…" maxlength="2000"><button type="submit">发送问题</button><button type="button" data-file-tab="cancel-question">取消</button><small role="alert" hidden></small></form>' : ''}<div class="file-view-body"></div>`;
     const body = view.querySelector<HTMLElement>('.file-view-body')!;
     if (active.error) { body.innerHTML = `<div class="inspector-empty" role="alert">${escape(active.error)}${webMode ? '' : '<button data-file-tab="external">用默认应用打开</button>'}</div>`; return; }
@@ -225,10 +225,10 @@ export function createFileTabs(deps: Deps) {
     const input = form.querySelector<HTMLInputElement>('input')!, alert = form.querySelector<HTMLElement>('[role="alert"]')!;
     selectionBusy = true; syncSelection(); form.querySelectorAll('button').forEach(button => button.disabled = true); alert.hidden = true;
     try {
-      if (selection.buffer !== (tab.draft ?? tab.content)) throw new Error('The code changed after selection. Highlight it again.');
+      if (selection.buffer !== (tab.draft ?? tab.content)) throw new Error('选中的代码已更改，请重新选择。');
       if (action === 'fix' && dirty(tab)) {
         if (!await save(tab)) throw new Error('无法保存文件，未发送修复请求。');
-        if (dirty(tab) || tab.content !== selection.buffer) throw new Error('The file changed while saving. Highlight it again.');
+        if (dirty(tab) || tab.content !== selection.buffer) throw new Error('保存期间文件已更改，请重新选择。');
       }
       await deps.selection({ ...selection, action, question: input.value.trim(), context: { ...tab.context }, path: tab.path, unsaved: dirty(tab) });
       form.hidden = true;

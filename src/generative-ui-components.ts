@@ -97,9 +97,9 @@ class Budget { nodes = 0; }
 export function normalize(value: unknown, depth = 0, budget = new Budget()): View {
   const raw = obj(value);
   const type = typeof raw.type === 'string' ? raw.type : '';
-  if (!type) throw new Error('A view needs a "type".');
-  if (++budget.nodes > LIMITS.nodes) throw new Error(`A view may hold at most ${LIMITS.nodes} parts.`);
-  if (depth > LIMITS.depth) throw new Error(`Views nest at most ${LIMITS.depth} deep.`);
+  if (!type) throw new Error('视图需要 "type" 字段。');
+  if (++budget.nodes > LIMITS.nodes) throw new Error(`视图最多包含 ${LIMITS.nodes} 个部分。`);
+  if (depth > LIMITS.depth) throw new Error(`视图最多嵌套 ${LIMITS.depth} 层。`);
   const children = (entries: unknown) => list(entries, 24).map(child => normalize(child, depth + 1, budget));
   const title = str(raw.title, 200);
   switch (type) {
@@ -123,13 +123,13 @@ export function normalize(value: unknown, depth = 0, budget = new Budget()): Vie
       const rows = list(raw.rows, LIMITS.rows).map(row => Array.isArray(row)
         ? row.slice(0, columns.length).map(cell => str(cell, 400) ?? '')
         : columns.map(column => str(obj(row)[column.key], 400) ?? ''));
-      if (!columns.length) throw new Error('A table needs "columns".');
+      if (!columns.length) throw new Error('表格需要 "columns" 字段。');
       return { type: 'table', title, columns: columns.map(({ label, align }) => ({ label, align })), rows, sortable: raw.sortable !== false };
     }
     case 'chart': {
       const labels = list(raw.labels, 48).map(label => str(label, 40) ?? '');
       const series = list(raw.series, 6).map(entry => { const item = obj(entry); return { name: str(item.name, 60), values: list(item.values, labels.length || 60).map(v => num(v) ?? 0) }; });
-      if (!series.some(entry => entry.values.length)) throw new Error('A chart needs at least one series of "values".');
+      if (!series.some(entry => entry.values.length)) throw new Error('图表至少需要一组 "values"。');
       const chart = pick(raw.chart ?? raw.kind, ['bar', 'line', 'pie', 'area', 'sparkline'] as const, 'bar');
       return { type: 'chart', chart, title, labels: labels.length ? labels : series[0].values.map((_, i) => String(i + 1)), series };
     }
@@ -145,7 +145,7 @@ export function normalize(value: unknown, depth = 0, budget = new Budget()): Vie
         const item = obj(entry), label = str(item.label ?? item.title, 80);
         return label ? [{ label, body: str(item.body, LIMITS.text), children: children(item.children), open: item.open === true }] : [];
       });
-      if (!items.length) throw new Error(`${type === 'tabs' ? 'Tabs need "tabs"' : 'An accordion needs "items"'} with a label.`);
+      if (!items.length) throw new Error(`${type === 'tabs' ? '标签页需要 "tabs"' : '折叠面板需要 "items"'}，每项都需有标签。`);
       return { type, items };
     }
     case 'tree': case 'files': return { type: 'tree', title, items: Array.isArray(raw.paths) ? treeFromPaths(list(raw.paths, 200).map(path => str(path, 300) ?? '').filter(Boolean)) : tree(raw.items, 0) };
@@ -163,7 +163,7 @@ export function normalize(value: unknown, depth = 0, budget = new Budget()): Vie
     }) };
     case 'actions': case 'buttons': return { type: 'actions', label: str(raw.label, 120), buttons: actions(raw.buttons ?? raw.actions) };
     case 'chips': return { type: 'chips', label: str(raw.label, 120), options: actions(raw.options) };
-    case 'followups': return { type: 'chips', label: str(raw.label, 120) ?? 'Suggested follow-ups', options: actions(raw.items ?? raw.options) };
+    case 'followups': return { type: 'chips', label: str(raw.label, 120) ?? '建议的后续操作', options: actions(raw.items ?? raw.options) };
     case 'form': {
       const fields = list(raw.fields, 12).flatMap(entry => {
         const field = obj(entry), name = str(field.name, 40)?.replace(/[^\w-]/g, '');
@@ -171,14 +171,14 @@ export function normalize(value: unknown, depth = 0, budget = new Budget()): Vie
         const options = list(field.options, 30).map(option => str(option, 120)).filter((text): text is string => Boolean(text));
         return [{ name, label: str(field.label, 120) ?? name, type: pick(field.type, ['text', 'textarea', 'number', 'select', 'checkbox'] as const, options.length ? 'select' : 'text'), options, placeholder: str(field.placeholder, 120), value: str(field.value, 400), required: field.required === true }];
       });
-      if (!fields.length) throw new Error('A form needs "fields" with a "name".');
-      return { type: 'form', title, fields, submit: str(raw.submit, 40) ?? 'Add to prompt', prompt: str(raw.prompt, LIMITS.prompt) };
+      if (!fields.length) throw new Error('表单需要 "fields"，且字段需含 "name"。');
+      return { type: 'form', title, fields, submit: str(raw.submit, 40) ?? '添加到 Prompt', prompt: str(raw.prompt, LIMITS.prompt) };
     }
     case 'stack': case 'grid': return { type, columns: Math.min(4, Math.max(1, Math.round(num(raw.columns) ?? 2))), children: children(raw.children) };
     case 'custom': {
       const html = typeof raw.html === 'string' ? raw.html : '';
-      if (!html.trim()) throw new Error('A custom view needs "html".');
-      if (html.length > LIMITS.source) throw new Error('A custom view may hold at most 64 KB of HTML.');
+      if (!html.trim()) throw new Error('自定义视图需要 "html" 字段。');
+      if (html.length > LIMITS.source) throw new Error('自定义视图最多包含 64 KB 的 HTML。');
       const state: Record<string, string> = {};
       for (const [key, entry] of Object.entries(obj(raw.state)).slice(0, 40)) { const text = str(entry, 400); if (/^[\w-]{1,40}$/.test(key) && text !== undefined) state[key] = text; }
       return { type: 'custom', html, css: scrubCss(typeof raw.css === 'string' ? raw.css : ''), state, height: Math.min(900, Math.max(80, num(raw.height) ?? 480)) };
@@ -189,9 +189,9 @@ export function normalize(value: unknown, depth = 0, budget = new Budget()): Vie
 
 /** Parses a fence's JSON and validates it. */
 export function parseSpec(source: string): View {
-  if (source.length > LIMITS.source) throw new Error('This view is larger than 64 KB.');
+  if (source.length > LIMITS.source) throw new Error('此视图超过 64 KB。');
   let value: unknown;
-  try { value = JSON.parse(source); } catch { throw new Error('This view is not valid JSON.'); }
+  try { value = JSON.parse(source); } catch { throw new Error('此视图的 JSON 格式无效。'); }
   return normalize(value);
 }
 
@@ -249,7 +249,7 @@ export async function renderBlock(kind: string, source: string, baseCss: string)
   }
   let spec: View;
   try { spec = parseSpec(source); }
-  catch (error) { host.append(failure(error instanceof Error ? error.message : 'This view could not be shown.', source)); return host; }
+  catch (error) { host.append(failure(error instanceof Error ? error.message : '无法显示此视图。', source)); return host; }
   host.append(await view(spec, baseCss));
   markTightCustom(host);
   return host;
@@ -261,7 +261,7 @@ function failure(message: string, source: string): HTMLElement {
 
 function workspaceImage(path: string): Promise<string> {
   const sessionId = document.querySelector<HTMLElement>('#prompt')?.dataset.sessionId;
-  if (!sessionId) return Promise.reject(new Error('No task is open.'));
+  if (!sessionId) return Promise.reject(new Error('请先打开任务。'));
   return import('./bridge').then(bridge => bridge.call<string>('workspace_image', { sessionId, path }));
 }
 
@@ -322,7 +322,7 @@ async function view(spec: View, baseCss: string): Promise<HTMLElement> {
     case 'checklist': {
       const done = spec.items.filter(item => item.done).length;
       return h('section', { class: 'gu-checklist' }, heading(spec.title ? `${spec.title} · ${done}/${spec.items.length}` : undefined),
-        h('ul', {}, ...spec.items.map(item => h('li', { class: item.done ? 'gu-done' : '' }, h('span', { class: 'gu-check', role: 'img', 'aria-label': item.done ? 'Done' : 'Not done' }), item.text))));
+        h('ul', {}, ...spec.items.map(item => h('li', { class: item.done ? 'gu-done' : '' }, h('span', { class: 'gu-check', role: 'img', 'aria-label': item.done ? 'Done' : '未完成' }), item.text))));
     }
     case 'tabs': return tabs(spec.items, baseCss);
     case 'accordion': return h('div', { class: 'gu-accordion' }, ...(await Promise.all(spec.items.map(async item => h('details', { open: item.open }, h('summary', {}, item.label), h('div', { class: 'gu-panel' }, await md(item.body), ...(await Promise.all(item.children.map(child => view(child, baseCss))))))))));
@@ -330,7 +330,7 @@ async function view(spec: View, baseCss: string): Promise<HTMLElement> {
     case 'diff': return h('figure', { class: 'gu-code gu-diff' }, codeHead(spec.file, spec.diff), h('pre', {}, ...spec.diff.split('\n').slice(0, 600).map(line =>
       h('span', { class: line.startsWith('+') && !line.startsWith('+++') ? 'gu-add' : line.startsWith('-') && !line.startsWith('---') ? 'gu-del' : line.startsWith('@@') ? 'gu-hunk' : '' }, `${line}\n`))));
     case 'code': return codeView(spec.file ?? spec.language, spec.code);
-    case 'terminal': return h('figure', { class: 'gu-code gu-terminal' }, codeHead(spec.exitCode === undefined ? 'Terminal' : `Exit ${spec.exitCode}`, spec.output),
+    case 'terminal': return h('figure', { class: 'gu-code gu-terminal' }, codeHead(spec.exitCode === undefined ? 'Terminal' : `退出 ${spec.exitCode}`, spec.output),
       h('pre', {}, spec.command ? h('span', { class: 'gu-command' }, `$ ${spec.command}\n`) : undefined, spec.output));
     case 'compare': return h('section', {}, heading(spec.title), h('div', { class: 'gu-compare' }, ...spec.items.map(item => h('div', { class: 'gu-card' }, heading(item.title),
       item.pros.length ? h('ul', { class: 'gu-pros', 'aria-label': 'Pros' }, ...item.pros.map(text => h('li', {}, text))) : undefined,
@@ -347,15 +347,15 @@ async function view(spec: View, baseCss: string): Promise<HTMLElement> {
     case 'form': return form(spec);
     case 'stack': case 'grid': return h('div', { class: `gu-${spec.type}`, style: spec.type === 'grid' ? `--gu-columns:${spec.columns}` : undefined }, ...(await Promise.all(spec.children.map(child => view(child, baseCss)))));
     case 'custom': return custom(spec, baseCss);
-    case 'unknown': return h('div', { class: 'gu-failed' }, h('p', { class: 'gu-error' }, `PandaCode has no “${spec.name}” view. Showing its data instead.`), h('pre', {}, h('code', {}, spec.raw)));
+    case 'unknown': return h('div', { class: 'gu-failed' }, h('p', { class: 'gu-error' }, `PandaCode 不支持“${spec.name}”视图，当前显示其数据。`), h('pre', {}, h('code', {}, spec.raw)));
   }
 }
 
 const codeView = (label: string | undefined, code: string) => h('figure', { class: 'gu-code' }, codeHead(label, code), h('pre', {}, h('code', {}, code)));
 
 function codeHead(label: string | undefined, text: string): HTMLElement {
-  const copy = h('button', { type: 'button', class: 'gu-copy', 'aria-label': `Copy ${label ?? 'code'}` }, 'Copy');
-  copy.addEventListener('click', () => void navigator.clipboard?.writeText(text).then(() => { copy.textContent = '已复制'; }, () => { copy.textContent = 'Copy failed'; }));
+  const copy = h('button', { type: 'button', class: 'gu-copy', 'aria-label': `复制 ${label ?? 'code'}` }, 'Copy');
+  copy.addEventListener('click', () => void navigator.clipboard?.writeText(text).then(() => { copy.textContent = '已复制'; }, () => { copy.textContent = '复制失败'; }));
   return h('figcaption', { class: 'gu-code-head' }, h('span', {}, label ?? ''), copy);
 }
 
@@ -400,7 +400,7 @@ function svg(tag: string, attrs: Record<string, string | number>): SVGElement {
 function sparkline(values: number[], width = 120, height = 28): SVGElement {
   const min = Math.min(...values), span = Math.max(...values) - min || 1;
   const points = values.map((v, i) => `${(i / Math.max(1, values.length - 1)) * width},${height - 2 - ((v - min) / span) * (height - 4)}`).join(' ');
-  const root = svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'gu-spark', role: 'img', 'aria-label': `Trend from ${values[0]} to ${values[values.length - 1]}` });
+  const root = svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'gu-spark', role: 'img', 'aria-label': `趋势从 ${values[0]} 到 ${values[values.length - 1]}` });
   root.append(svg('polyline', { points, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
   return root;
 }

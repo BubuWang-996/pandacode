@@ -20,8 +20,8 @@ interface VoiceSettingsState {
   mutations: Promise<unknown>; pending: Set<string>; closeMenu?: () => void; menuAnchor?: HTMLElement;
 }
 
-const SERVICES = '<section class="voice-services" aria-labelledby="voice-services-title"><h3 class="voice-card-title" id="voice-services-title">Speech services</h3>'
-  + '<p class="voice-services-note">Send audio to a speech service such as OpenAI, Groq, Mistral or your own server instead of a model on this device. Choose a saved service under Send microphone audio to, or Use it here.</p>'
+const SERVICES = '<section class="voice-services" aria-labelledby="voice-services-title"><h3 class="voice-card-title" id="voice-services-title">语音服务</h3>'
+  + '<p class="voice-services-note">可将音频发送到 OpenAI、Groq、Mistral 或自有服务器转录。请在“将麦克风音频发送到”中选择已保存的服务，也可在此使用当前服务。</p>'
   + '<div data-voice-profiles-host></div></section>';
 
 const SETUP_EVENT = 'voice-focus-setup';
@@ -113,7 +113,7 @@ class VoiceSettingsView {
     const changedDestination = hasKey && this.savedProfile()?.endpoint !== endpoint;
     this.ui.keyHint.textContent = keyHintText({ removingKey, typedKey: Boolean(field('key').value), changedDestination, hasKey, custom: provider === 'custom' });
     button('remove-key').hidden = !hasKey;
-    button('remove-key').textContent = removingKey ? 'Keep saved key' : 'Remove saved key';
+    button('remove-key').textContent = removingKey ? 'Keep saved key' : '移除已保存的密钥';
     this.ui.destination.textContent = destinationText(endpoint, provider === 'custom');
   }
   private modelChoice(value: string, isCustom = !presetFor(this.state.provider).models.includes(value)): void {
@@ -275,7 +275,7 @@ class VoiceSettingsView {
     const items = VOICE_PRESETS.map(item => ({ id: item.provider, label: item.name, selected: item.provider === this.state.provider }));
     this.state.menuAnchor = anchor;
     this.state.closeMenu = openChoiceMenu({
-      anchor, title: 'Speech provider', items, onClose: () => { this.state.closeMenu = undefined; this.state.menuAnchor = undefined; }, onSelect: id => this.chooseProvider(id),
+      anchor, title: '语音服务商', items, onClose: () => { this.state.closeMenu = undefined; this.state.menuAnchor = undefined; }, onSelect: id => this.chooseProvider(id),
     });
   }
   private openModelMenu(anchor: HTMLButtonElement): void {
@@ -286,7 +286,7 @@ class VoiceSettingsView {
     const presets = presetFor(state.provider).models.map(id => ({ id, label: id, selected: ui.custom.hidden && id === state.model }));
     state.menuAnchor = anchor;
     state.closeMenu = openChoiceMenu({
-      anchor, title: 'Speech model', items: [...presets, { id: '__custom__', label: '自定义模型 ID…', selected: !ui.custom.hidden }],
+      anchor, title: '语音模型', items: [...presets, { id: '__custom__', label: '自定义模型 ID…', selected: !ui.custom.hidden }],
       onClose: () => { state.closeMenu = undefined; state.menuAnchor = undefined; },
       onSelect: id => {
         state.revision++;

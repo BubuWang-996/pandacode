@@ -7,7 +7,7 @@ export { syncOverlayContext } from './overlay-client';
 
 export function mountOverlaySettings(host: HTMLElement): () => void {
   host.classList.add('overlay-settings');
-  host.innerHTML = `<div class="settings-group"><div class="setting-row"><div><strong>快速启动器</strong><small>在任意应用中启动任务或查看 Agent。</small></div><input type="checkbox" class="settings-switch" aria-label="启用快速启动器" disabled></div><form class="overlay-shortcut-form"><div class="overlay-shortcut-heading"><label for="overlay-shortcut">键盘快捷键</label><small id="overlay-shortcut-hint" class="sr-only">用 + 连接 CommandOrControl、Shift、Alt 和按键。</small></div><div class="overlay-shortcut-controls"><input id="overlay-shortcut" aria-describedby="overlay-shortcut-hint" spellcheck="false" autocomplete="off" maxlength="100" placeholder="CommandOrControl+Shift+Space" disabled><button class="secondary-button" type="button" data-overlay-record disabled>录制</button><button class="secondary-button" type="submit" disabled>保存</button><button class="secondary-button" type="button" data-overlay-preview disabled>打开</button>${infoMark('用 + 连接 CommandOrControl、Shift、Alt 和按键。', 'About Keyboard shortcut')}</div><p class="overlay-settings-status" role="status" hidden></p></form></div>`;
+  host.innerHTML = `<div class="settings-group"><div class="setting-row"><div><strong>快速启动器</strong><small>在任意应用中启动任务或查看 Agent。</small></div><input type="checkbox" class="settings-switch" aria-label="启用快速启动器" disabled></div><form class="overlay-shortcut-form"><div class="overlay-shortcut-heading"><label for="overlay-shortcut">键盘快捷键</label><small id="overlay-shortcut-hint" class="sr-only">用 + 连接 CommandOrControl、Shift、Alt 和按键。</small></div><div class="overlay-shortcut-controls"><input id="overlay-shortcut" aria-describedby="overlay-shortcut-hint" spellcheck="false" autocomplete="off" maxlength="100" placeholder="CommandOrControl+Shift+Space" disabled><button class="secondary-button" type="button" data-overlay-record disabled>录制</button><button class="secondary-button" type="submit" disabled>保存</button><button class="secondary-button" type="button" data-overlay-preview disabled>打开</button>${infoMark('用 + 连接 CommandOrControl、Shift、Alt 和按键。', '关于键盘快捷键')}</div><p class="overlay-settings-status" role="status" hidden></p></form></div>`;
   const enabled = host.querySelector<HTMLInputElement>('input[type=checkbox]')!;
   const input = host.querySelector<HTMLInputElement>('#overlay-shortcut')!;
   const form = host.querySelector<HTMLFormElement>('form')!;
@@ -31,12 +31,12 @@ export function mountOverlaySettings(host: HTMLElement): () => void {
   }
   async function beginRecording(): Promise<void> {
     if (recording) { await endRecording(); message(''); return; }
-    preparing = true; controls(); message('Preparing shortcut recorder…');
+    preparing = true; controls(); message('正在准备录制快捷键…');
     try {
       await overlayCall('overlay_recording',{active:true}); suspended = true;
       if (disposed) { await endRecording(); return; }
-      recording = true; preparing = false; controls(); input.focus(); message('Press your shortcut. Escape cancels.');
-      recordingTimeout = window.setTimeout(() => { void endRecording().catch(error => message(errorText(error), true)); message('Recording timed out. Your shortcut is unchanged.'); }, 28000);
+      recording = true; preparing = false; controls(); input.focus(); message('按下要设置的快捷键。按 Esc 取消。');
+      recordingTimeout = window.setTimeout(() => { void endRecording().catch(error => message(errorText(error), true)); message('录制已超时，原快捷键保留。'); }, 28000);
     } catch (error) { if (!disposed) message(errorText(error), true); }
     finally { preparing = false; if (!disposed) controls(); }
   }
@@ -47,11 +47,11 @@ export function mountOverlaySettings(host: HTMLElement): () => void {
       void endRecording().catch(error => message(errorText(error), true)); message(''); return;
     }
     event.preventDefault(); event.stopPropagation();
-    if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) { message(isMac ? 'Include Command, Control, Option, or Shift.' : `Include Control, Alt, Shift, or the ${isWindows ? 'Windows' : 'Super'} key.`); return; }
+    if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) { message(isMac ? 'Include Command, Control, Option, or Shift.' : `快捷键需包含 Ctrl、Alt、Shift 或 ${isWindows ? 'Windows' : 'Super'} 键。`); return; }
     if (!/^(Key[A-Z]|Digit[0-9]|Space|F[1-9][0-9]?|Arrow(?:Up|Down|Left|Right)|Enter|Backspace|Delete|Home|End|PageUp|PageDown)$/.test(event.code)) return;
     const modifiers = [event.metaKey ? isMac ? 'Command' : 'Super' : '',event.ctrlKey ? 'Control' : '',event.altKey ? 'Alt' : '',event.shiftKey ? 'Shift' : ''].filter(Boolean);
     input.value = [...modifiers,event.code].join('+');
-    void endRecording().then(() => { if (!disposed) { message('Shortcut captured. Save to apply.'); save.focus(); } }).catch(error => message(errorText(error), true));
+    void endRecording().then(() => { if (!disposed) { message('已录制快捷键，保存后生效。'); save.focus(); } }).catch(error => message(errorText(error), true));
   }
   function blur(): void { if (recording) void endRecording().catch(error => message(errorText(error), true)); }
 

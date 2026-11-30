@@ -34,7 +34,7 @@ test('rejects empty and whitespace-only input', () => {
   for (const raw of ['', '   ', '\t']) {
     const result = parsePortInput(raw);
     assert.equal(result.ok, false);
-    assert.match(result.error, /Enter a port/);
+    assert.match(result.error, /请输入端口号/);
   }
 });
 
@@ -42,7 +42,7 @@ test('rejects non-digits, negatives and decimals with the range hint', () => {
   for (const raw of ['abc', '-1', '80.5', '1e3', '+80', '80 81', '0x50']) {
     const result = parsePortInput(raw);
     assert.equal(result.ok, false, raw);
-    assert.match(result.error, /between 0 and 65535 \(0 picks an open port automatically\)/, raw);
+    assert.match(result.error, /0 至 65535 的端口。填 0 时自动选择可用端口/, raw);
   }
 });
 
@@ -50,7 +50,7 @@ test('rejects ports above 65535', () => {
   for (const raw of ['65536', '70000', '99999999999999999999']) {
     const result = parsePortInput(raw);
     assert.equal(result.ok, false, raw);
-    assert.match(result.error, /too large/, raw);
+    assert.match(result.error, /过大/, raw);
   }
 });
 
@@ -173,7 +173,7 @@ test('parseAllowedHostsInput caps the list after de-duplicating', () => {
   assert.deepEqual(parseAllowedHostsInput([...names, names[0]].join(', ')), { ok: true, hosts: names });
   const tooMany = parseAllowedHostsInput([...names, 'one-too-many.ts.net'].join(', '));
   assert.equal(tooMany.ok, false);
-  assert.match(tooMany.error, /at most 8 trusted host names/);
+  assert.match(tooMany.error, /最多输入 8 个受信任的主机名/);
 });
 
 test('parseAllowedHostsInput tolerates non-string input without throwing', () => {

@@ -1,7 +1,7 @@
 import { PROJECT_LINKS } from './about-settings';
 import './star-panda.css';
 
-const description = 'I am sad because people are not starring my repo.. If you like it can you star it, please?';
+const description = '如果 PandaCode 对你有帮助，欢迎在 GitHub 为项目加星。';
 
 // CSS gestures must stop even when a focused button survives in a hidden window.
 const syncVisibility = () => document.documentElement.toggleAttribute('data-star-panda-hidden', document.hidden);
@@ -12,7 +12,7 @@ let clipId = 0;
 /** The brand panda (brand-mark.ts, mobile Panda), downcast and offering a star. Animated groups carry no transform attribute. */
 export function starPanda(): string {
   const clip = `star-panda-head-${++clipId}`;
-  return `<button type="button" class="star-panda" data-action="open-url" data-url="${PROJECT_LINKS.repository}" aria-label="Star PandaCode on GitHub" data-tip="${description}" aria-description="${description}">
+  return `<button type="button" class="star-panda" data-action="open-url" data-url="${PROJECT_LINKS.repository}" aria-label="在 GitHub 为 PandaCode 加星" data-tip="${description}" aria-description="${description}">
     <svg class="star-panda-art" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
       <defs><clipPath id="${clip}"><rect x=".5" y="2" width="21" height="15.5" rx="7.75"/></clipPath></defs>
       <rect class="star-panda-belly" x="4" y="13" width="14" height="8" rx="4"/>

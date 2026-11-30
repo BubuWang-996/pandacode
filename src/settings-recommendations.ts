@@ -28,13 +28,13 @@ export interface Recommendation {
 
 export function recommendations(facts: RecommendationFacts): Recommendation[] {
   return [
-    { id: 'agent', title: '安装 Agent', why: 'PandaCode runs the coding agents on this computer.', page: 'agents', done: facts.agentInstalled },
-    ...(facts.updateMode === null ? [] : [{ id: 'updates', title: '自动更新', why: 'Installs only while no agent is working and you are idle.', page: 'about' as const, done: facts.updateMode === 'automatic' }]),
-    { id: 'telemetry', title: '关闭 Agent 遥测', why: 'Uses each agent’s own opt-outs for analytics and error reports.', page: 'agents', fold: 'Advanced', done: facts.telemetryOff },
-    { id: 'routing', title: '按任务为团队成员选择模型', why: 'Picks a model that fits each job. Downloads a small model once.', page: 'routing', done: facts.routingOn },
-    { id: 'checks', title: '每轮结束时检查项目', why: 'Runs the project’s own checks with your credentials. For projects you trust.', page: 'agents', done: facts.turnChecks, optional: true },
-    { id: 'connect', title: '用手机操控任务', why: 'End-to-end encrypted, and off until you sign in with GitHub.', page: 'remote', done: facts.connectSignedIn, optional: true },
-    { id: 'github', title: '连接 GitHub', why: 'Pull requests and issues, using your own gh sign-in.', page: 'github', done: null, optional: true },
+    { id: 'agent', title: '安装 Agent', why: 'PandaCode 在此电脑上运行代码 Agent。', page: 'agents', done: facts.agentInstalled },
+    ...(facts.updateMode === null ? [] : [{ id: 'updates', title: '自动更新', why: '仅在 Agent 停止工作且你空闲时安装。', page: 'about' as const, done: facts.updateMode === 'automatic' }]),
+    { id: 'telemetry', title: '关闭 Agent 遥测', why: '使用各 Agent 提供的选项来关闭使用统计和错误上报。', page: 'agents', fold: 'Advanced', done: facts.telemetryOff },
+    { id: 'routing', title: '按任务为团队成员选择模型', why: '为每项工作选择合适的模型。首次使用会下载一个小模型。', page: 'routing', done: facts.routingOn },
+    { id: 'checks', title: '每轮结束时检查项目', why: '使用你的凭据运行项目已有的检查。适用于你信任的项目。', page: 'agents', done: facts.turnChecks, optional: true },
+    { id: 'connect', title: '用手机操控任务', why: '使用端到端加密。登录 GitHub 后方可开启。', page: 'remote', done: facts.connectSignedIn, optional: true },
+    { id: 'github', title: '连接 GitHub', why: '使用你的 gh 登录来查看和处理 PR 和议题。', page: 'github', done: null, optional: true },
   ];
 }
 
@@ -42,5 +42,5 @@ export function recommendations(facts: RecommendationFacts): Recommendation[] {
 export function recommendationSummary(list: Recommendation[]): string {
   const known = list.filter(item => !item.optional && item.done !== null);
   const done = known.filter(item => item.done).length;
-  return known.length && done === known.length ? 'All set' : `${done} of ${known.length} set`;
+  return known.length && done === known.length ? '已全部设置' : `已设置 ${done} 项，共 ${known.length} 项`;
 }

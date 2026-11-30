@@ -9,10 +9,10 @@ import { errorText } from './error-text';
 
 type ClaudeMode = 'inherit' | 'subscription';
 interface ClaudeStatus { mode: ClaudeMode; source: string; environmentVariables: string[]; endpoint: string | null; savedLogin: 'signedIn' | 'notSignedIn' | 'otherCredentials' | 'unknown'; conflict: boolean; }
-const howProvidersWork = 'Each sign-in, key or plan here is used only by the agent it belongs to — the global environment variables are the one thing every harness gets. GLM Coding Plan, MiMo Token Plan and Alibaba Token Plan run through your installed Claude Code, and you pick them in the model selector. Named connections are extra setups of one agent. PandaCode needs no provider of its own: titles come from the agent running the task, project checks run your own test command, and Jev uses its own keys. Codex, when installed, also lists integrations and imports Codex conversations.';
+const howProvidersWork = '各登录、密钥和套餐仅供对应 Agent 使用。全局环境变量会提供给所有 Agent CLI。GLM Coding Plan、MiMo Token Plan 和 Alibaba Token Plan 通过已安装的 Claude Code 运行，可在模型选择器中选用。命名连接为同一 Agent 提供额外配置。任务标题由运行任务的 Agent 生成，项目检查使用你自己的命令，Jev 使用自己的密钥。若已安装 Codex，还可列出 Codex 集成及导入对话。';
 const claudeHelp = 'Use current environment preserves your existing Claude setup. Prefer saved Claude login removes inherited API credentials, endpoints, and model routing overrides from new Claude processes in PandaCode. Claude settings, credential helpers, profiles, and organization policies can still affect authentication. Check /status in Claude to confirm.';
 const refreshHelp = 'On by default. When PandaCode can’t read Claude usage — an expired login, a login it can’t read, a network error, or a rate limit once the server’s wait is over — it runs your own Claude Code at most once every 15 minutes (claude -p /usage, a local command: no model call, nothing billed). This lets Claude Code refresh and save its own login if it needs to, as when you open it, and PandaCode shows the usage it prints. PandaCode never writes Claude Code credentials. Off: an expired login shows the last saved usage until you open Claude Code.';
-const globalEnvHelp = 'These variables are added to every agent harness PandaCode starts — for example HTTP_PROXY, HTTPS_PROXY and NO_PROXY behind a proxy. Each provider can leave the global set out in its own card, and provider sign-in and endpoint settings always win. Values are saved on this computer and never shown again.';
+const globalEnvHelp = '这些变量会提供给 PandaCode 启动的每个 Agent CLI，例如代理环境下的 HTTP_PROXY、HTTPS_PROXY 和 NO_PROXY。各服务商可在自己的卡片中关闭继承全局变量。服务商登录和端点设置优先。变量值保存在本机，保存后不再显示。';
 const envHelp = 'These variables are added whenever PandaCode starts this harness — for example HTTP_PROXY, HTTPS_PROXY and NO_PROXY behind a proxy. Provider sign-in and endpoint settings always win, and a named connection adds its own environment on top. Values are saved on this computer and never shown again.';
 
 interface Configuration {
@@ -80,9 +80,9 @@ export function mountProviderSettings(host: HTMLElement, saved: () => Promise<un
   let configurationRevision = 0, generatedMounted = false;
   const editedPaths = new Set<HTMLInputElement>();
   host.classList.add('provider-connections');
-  host.innerHTML = `<div class="settings-heading"><h3>登录与密钥</h3>${infoMark(howProvidersWork, 'How providers relate to agents')}<span class="sr-only">${escape(howProvidersWork)}</span></div>${named ? '<section id="named-connections"></section>' : ''}
+  host.innerHTML = `<div class="settings-heading"><h3>登录与密钥</h3>${infoMark(howProvidersWork, '模型服务商与 Agent 的关系')}<span class="sr-only">${escape(howProvidersWork)}</span></div>${named ? '<section id="named-connections"></section>' : ''}
     <details class="connection-card" id="global-environment"><summary><h3>全局环境变量</h3><span class="connection-state"></span>${icon('chevron')}</summary>
-      <p>应用于 PandaCode 启动的每个 Agent CLI，例如 <code>HTTP_PROXY</code>, <code>HTTPS_PROXY</code> and <code>NO_PROXY</code> 用于代理连接。${infoMark(globalEnvHelp, 'How the global environment is applied')}<span class="sr-only">${escape(globalEnvHelp)}</span></p>
+      <p>应用于 PandaCode 启动的每个 Agent CLI，例如 <code>HTTP_PROXY</code>, <code>HTTPS_PROXY</code> and <code>NO_PROXY</code> 用于代理连接。${infoMark(globalEnvHelp, '关于全局环境变量')}<span class="sr-only">${escape(globalEnvHelp)}</span></p>
       ${envEditor('*')}
     </details>
     <details class="connection-card" id="claude-connection"><summary><h3>${providerLogo('claude')}Claude Code</h3><span class="connection-state"></span>${icon('chevron')}</summary>
@@ -165,14 +165,14 @@ export function mountProviderSettings(host: HTMLElement, saved: () => Promise<un
       login.textContent = status.savedLogin === 'notSignedIn' ? '找不到已保存的登录。请运行 claude auth login 后重试。' : status.savedLogin === 'unknown' ? '无法验证已保存的登录。请运行 claude auth status 检查。' : status.savedLogin === 'otherCredentials' ? '已保存的凭据使用 API 密钥。如需使用账号登录，请在 Claude Code 中登录 Claude 账号。' : '';
       login.hidden = !login.textContent;
       if (status.conflict) cardState(claudeMode, 'Credentials conflict', 'warn');
-      else if (status.savedLogin === 'signedIn') cardState(claudeMode, 'Signed in', 'success');
-      else if (status.savedLogin === 'notSignedIn') cardState(claudeMode, 'Not signed in');
+      else if (status.savedLogin === 'signedIn') cardState(claudeMode, '已登录', 'success');
+      else if (status.savedLogin === 'notSignedIn') cardState(claudeMode, '未登录');
       else cardState(claudeMode, status.savedLogin === 'otherCredentials' ? 'API key' : '');
     } catch { if (!disposed && ticket === claudeRevision) { claudeSource.textContent = '无法检查 Claude 登录。请再次点击「检查登录」。'; cardState(claudeMode, 'Check failed', 'danger'); } }
     finally { if (!disposed && ticket === claudeRevision) claudeCheck.disabled = pending; }
   }
   /** A harness card with nothing of its own to report says whether PandaCode found it. */
-  const installedState = (id: string) => { const found = named?.harnesses.find(h => h.id === id); return found?.installed === undefined ? '' : found.installed ? 'Installed' : 'Not installed'; };
+  const installedState = (id: string) => { const found = named?.harnesses.find(h => h.id === id); return found?.installed === undefined ? '' : found.installed ? '已安装' : '未安装'; };
   /** A closed card's one line: the state of its sign-in, key or path, in a status tone. */
   function cardState(inside: Element, text: string, tone = ''): void {
     const state = inside.closest('.connection-card')!.querySelector<HTMLElement>('.connection-state')!;
@@ -200,7 +200,7 @@ export function mountProviderSettings(host: HTMLElement, saved: () => Promise<un
       else cardState(input, installedState(id));
     }
     const globals = config.globalEnvironment?.length ?? 0;
-    cardState(host.querySelector('#global-environment summary')!, globals ? `${globals} variable${globals === 1 ? '' : 's'}` : 'None');
+    cardState(host.querySelector('#global-environment summary')!, globals ? `${globals} variable${globals === 1 ? '' : 's'}` : '无');
     const envNames = (key: string) => key === '*' ? config.globalEnvironment ?? [] : config.environment?.[key] ?? [];
     for (const list of host.querySelectorAll<HTMLElement>('[data-env-list]')) {
       const key = list.dataset.envList!;
@@ -223,7 +223,7 @@ export function mountProviderSettings(host: HTMLElement, saved: () => Promise<un
       if (config[spec.savedFlag]) cardState(status, 'Key saved', 'success');
       else if (config[spec.envFlag]) cardState(status, 'From environment', 'info');
       else if (config.credentialStorageError) cardState(status, 'Storage error', 'danger');
-      else if (!config.executablePaths[provider]) cardState(status, 'No key');
+      else if (!config.executablePaths[provider]) cardState(status, '未设置密钥');
       host.querySelector<HTMLButtonElement>(`#${provider}-key-form button`)!.disabled = keysDisabled(config);
       if (!config.secureStorageAvailable) status.textContent += ` Set ${spec.env} in the app environment on this platform.`;
       else if (config.credentialStorageError) status.textContent += ` ${config.credentialStorageError} You can also set ${spec.env} in the app environment.`;

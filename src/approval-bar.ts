@@ -8,7 +8,7 @@ export type PendingApproval = { id: string; text: string };
 
 /** The request's first meaningful line, without Markdown code ticks, for a one-line summary. */
 export function approvalSummary(text: string): string {
-  const line = text.split('\n').map(part => part.replace(/`+/g, '').trim()).find(Boolean) ?? 'Approval needed';
+  const line = text.split('\n').map(part => part.replace(/`+/g, '').trim()).find(Boolean) ?? '需要批准';
   return line.length > 240 ? `${line.slice(0, 240)}…` : line;
 }
 

@@ -54,16 +54,16 @@ export class ProjectRunner {
   }
   async run(requestId?: string, active?: () => Promise<void>): Promise<{ started: boolean; previewPending: boolean }> {
     const context = this.options.context();
-    if (!context) throw new Error('Open a project to run it.');
+    if (!context) throw new Error('请先打开项目再运行。');
     const id = key(context);
     if (this.starting.has(id)) return { started: false, previewPending: true };
     this.starting.add(id); this.paint();
     try {
       const script = await call<RunScript | null>('get_run_script', { ...context });
-      if (!script) throw new Error('Add pandacode-run.sh to this checkout to run the project.');
+      if (!script) throw new Error('请在此项目副本中添加 pandacode-run.sh 后再运行。');
       this.scripts.set(id, script);
       await active?.();
-      if (key(this.options.context() ?? { projectId: '' }) !== id) throw new Error('Task changed before the script could start.');
+      if (key(this.options.context() ?? { projectId: '' }) !== id) throw new Error('脚本启动前任务已更换。');
       const exited = await this.options.start(requestId);
       this.exits.set(id, exited);
       const revision = (this.previewRevisions.get(id) ?? 0) + 1;
@@ -87,6 +87,6 @@ export class ProjectRunner {
       if (exited()) { this.fail('The script exited before its preview was available. Check the Run terminal.'); return; }
       await new Promise(resolve => setTimeout(resolve, Math.min(250 + attempt * 100, 1000)));
     }
-    if (current()) this.options.notify('The script is running. Preview is not ready yet; click Run to check again.');
+    if (current()) this.options.notify('脚本正在运行，预览尚未就绪。点击“运行”可再次检查。');
   }
 }

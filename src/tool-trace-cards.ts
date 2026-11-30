@@ -1,3 +1,4 @@
+import { toolCardLabel } from './tool-trace-labels.ts';
 import { escape, icon } from './dom.ts';
 import { brandFor } from './trace-brands.ts';
 import { exitBadgeHtml, richCard, terminalHeadHtml } from './tool-cards.ts';
@@ -176,7 +177,7 @@ export function kvTable(fields: Fields, label: string, limit = 8): string {
   const rows = entries.slice(0, limit).map(([key, value]) => `<dt>${escape(clip(key, 40))}</dt><dd>${escape(summarizeValue(value))}</dd>`).join('');
   const more = entries.length > limit ? `<dt class="tool-trace-more">+${entries.length - limit} more</dt><dd></dd>` : '';
   const partial = entries.length > limit || entries.some(([, value]) => value !== null && typeof value === 'object' || typeof value === 'string' && value.length > 120);
-  return `${partial ? PARTIAL : ''}<dl class="tool-trace-kv" aria-label="${escape(label)}">${rows}${more}</dl>`;
+  return `${partial ? PARTIAL : ''}<dl class="tool-trace-kv" aria-label="${escape(toolCardLabel(label))}">${rows}${more}</dl>`;
 }
 
 /** A JSON object as a key table, an array as a list, anything else as a text excerpt. */
@@ -202,7 +203,7 @@ export function resultCard(output: string): string {
 }
 
 export function section(label: string, body: string): string {
-  return body ? `<section class="tool-trace-section"><h5 class="tool-trace-label">${escape(label)}</h5>${body}</section>` : '';
+  return body ? `<section class="tool-trace-section"><h5 class="tool-trace-label">${escape(toolCardLabel(label))}</h5>${body}</section>` : '';
 }
 
 /** Arguments and result as key tables: the fallback when an MCP result is not a list of records. */

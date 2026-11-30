@@ -33,7 +33,7 @@ test('every model in the real catalog renders a card in every state without thro
 test('a benchmark without a speed says so instead of throwing', () => {
   const voxtral = catalog.models.find(model => model.benchmark && model.benchmark.secondsPer30s == null);
   assert.ok(voxtral, 'the real catalog has a model without a measured speed');
-  assert.match(modelFactsHtml({ ...voxtral, state: 'downloadable', active: false }, []), /Speed not measured/);
+  assert.match(modelFactsHtml({ ...voxtral, state: 'downloadable', active: false }, []), /未测量速度/);
 });
 
 test('card facts survive missing or malformed catalog data', () => {
@@ -62,10 +62,10 @@ test('auto-detect on a model that cannot detect names the language native uses',
   const find = id => ({ ...catalog.models.find(model => model.id === `handy-computer/${id}`), state: 'installed', active: true });
   const canary = find('canary-180m-flash-gguf');
   assert.equal(canary.supportsLanguageDetection, false);
-  assert.equal(languageNote(canary, 'auto'), `${canary.name} can’t detect the language; it will transcribe English.`);
+  assert.equal(languageNote(canary, 'auto'), `${canary.name} 无法自动检测语言，将按 英语 转录。`);
   // No English: the model's first language, as native falls back.
   const gigaam = find('gigaam-v3-ctc-gguf');
-  assert.equal(languageNote({ ...gigaam, languages: ['ru', 'uk'] }, 'auto'), `${gigaam.name} can’t detect the language; it will transcribe Russian.`);
+  assert.equal(languageNote({ ...gigaam, languages: ['ru', 'uk'] }, 'auto'), `${gigaam.name} 无法自动检测语言，将按 俄语 转录。`);
 });
 
 test('every catalog licence shows its canonical SPDX casing, and unknown ids pass through', async () => {

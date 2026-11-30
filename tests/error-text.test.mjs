@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { errorText, ERROR_TEXT_LIMIT } from '../src/error-text.ts';
+import { errorDisplayText, errorText, ERROR_TEXT_LIMIT } from '../src/error-text.ts';
 
 test('Error gives its message', () => assert.equal(errorText(new Error('boom')), 'boom'));
 test('Error with an empty message falls back', () => assert.equal(errorText(new Error('')), '出错了。'));
@@ -27,4 +27,11 @@ test('long text is bounded with an ellipsis', () => {
   const out = errorText('x'.repeat(ERROR_TEXT_LIMIT + 50));
   assert.equal(out.length, ERROR_TEXT_LIMIT);
   assert.ok(out.endsWith('…'));
+});
+
+test('known errors get a translated heading without replacing diagnostics or lookup values', () => {
+  const detail = 'Project folder is unavailable: C:/projects/example';
+  assert.equal(errorText(new Error(detail)), detail);
+  assert.equal(errorDisplayText(detail), `无法访问项目文件夹（${detail}）`);
+  assert.equal(errorDisplayText('Unknown provider reply: C:/projects/example'), 'Unknown provider reply: C:/projects/example');
 });

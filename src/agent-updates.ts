@@ -31,7 +31,7 @@ export interface AgentUpdatesController { show(): Promise<void>; providersChange
 
 const CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 const DISMISS_KEY = 'pandacode.agent-updates.dismissed';
-const errorText = (error: unknown): string => error instanceof Error ? error.message : typeof error === 'string' ? error : 'Could not complete the request. Try again.';
+const errorText = (error: unknown): string => error instanceof Error ? error.message : typeof error === 'string' ? error : '请求失败，请重试。';
 
 /** Checks are automatic; installers run only after an explicit Update click. */
 export function initializeAgentUpdates(host: AgentUpdatesHost): AgentUpdatesController {
@@ -109,13 +109,13 @@ export function initializeAgentUpdates(host: AgentUpdatesHost): AgentUpdatesCont
       }
       const progress = pending.get(entry.provider), failure = failures.get(entry.provider);
       row.querySelector('strong')!.textContent = entry.name;
-      const version = entry.status === 'available' && entry.latestVersion ? `${entry.installedVersion || 'Unknown'} → ${entry.latestVersion}` : entry.installedVersion || 'Version not reported';
+      const version = entry.status === 'available' && entry.latestVersion ? `${entry.installedVersion || 'Unknown'} → ${entry.latestVersion}` : entry.installedVersion || '未报告版本';
       const versionNode = row.querySelector<HTMLElement>('.agent-update-version')!;
       versionNode.textContent = version; versionNode.title = version;
       const aliases = entry.providers.filter(provider => provider !== entry.provider).map(id => host.providers().find(provider => provider.id === id)?.name ?? id);
-      const detail = [entry.message, entry.method ? `Install method: ${entry.method}.` : '', aliases.length ? `Also used by ${aliases.join(', ')}.` : ''].filter(Boolean).join(' ');
+      const detail = [entry.message, entry.method ? `安装方式：${entry.method}。` : '', aliases.length ? `${aliases.join(', ')} 也使用此安装。` : ''].filter(Boolean).join(' ');
       const detailNode = row.querySelector<HTMLElement>('.agent-update-details')!;
-      if (detailNode.dataset.text !== detail) { detailNode.dataset.text = detail; detailNode.innerHTML = detail ? `${infoMark(detail, `${entry.name} update details`)}<span class="sr-only">${escape(detail)}</span>` : ''; }
+      if (detailNode.dataset.text !== detail) { detailNode.dataset.text = detail; detailNode.innerHTML = detail ? `${infoMark(detail, `${entry.name} 更新详情`)}<span class="sr-only">${escape(detail)}</span>` : ''; }
       const button = row.querySelector<HTMLButtonElement>('.agent-update-button')!;
       const canUpdate = entry.status === 'available' && entry.canUpdate;
       button.hidden = !canUpdate && !progress; button.disabled = Boolean(pending.size || checking);
@@ -129,7 +129,7 @@ export function initializeAgentUpdates(host: AgentUpdatesHost): AgentUpdatesCont
       guide.hidden = !docs || canUpdate || Boolean(progress); guide.dataset.url = docs || '';
       guide.setAttribute('aria-label', `${entry.name} 更新指南`);
       const message = row.querySelector<HTMLElement>('.agent-update-message')!;
-      const text = failure || progress?.message || (entry.status === 'error' ? entry.message || 'Could not check this agent.' : entry.status === 'unsupported' || entry.status === 'available' && !entry.canUpdate ? entry.message || 'Use this agent’s package manager to update it.' : '');
+      const text = failure || progress?.message || (entry.status === 'error' ? entry.message || '无法检查此 Agent。' : entry.status === 'unsupported' || entry.status === 'available' && !entry.canUpdate ? entry.message || '请使用此 Agent 的包管理器更新。' : '');
       message.textContent = text; message.hidden = !text;
       message.classList.toggle('is-error', Boolean(failure || entry.status === 'error' || progress?.phase === 'error'));
       message.setAttribute('role', failure || entry.status === 'error' ? 'alert' : 'status');
@@ -137,7 +137,7 @@ export function initializeAgentUpdates(host: AgentUpdatesHost): AgentUpdatesCont
       rows.delete(entry.provider);
     }
     rows.forEach(row => row.remove());
-    if (!entries.length) list.innerHTML = `<li class="agent-updates-empty">${checking ? 'Checking installed agents…' : checkError ? 'Agent updates could not be checked.' : 'No installed agents found.'}</li>`;
+    if (!entries.length) list.innerHTML = `<li class="agent-updates-empty">${checking ? '正在检查已安装的 Agent…' : checkError ? '无法检查 Agent 更新。' : '未找到已安装的 Agent。'}</li>`;
   }
   function render(): void {
     if (disposed) return;
@@ -182,7 +182,7 @@ export function initializeAgentUpdates(host: AgentUpdatesHost): AgentUpdatesCont
   async function update(provider: ProviderId): Promise<void> {
     const entry = updates.find(entry => entry.provider === provider);
     if (disposed || checking || pending.size || !entry || !installed(entry) || entry.status !== 'available' || !entry.canUpdate) return;
-    pending.set(provider, { provider, phase: 'updating', message: 'Starting update…' }); failures.delete(provider); render();
+    pending.set(provider, { provider, phase: 'updating', message: '正在开始更新…' }); failures.delete(provider); render();
     try {
       const result = await call<AgentUpdate>('update_agent', { provider });
       if (disposed) return;
@@ -205,7 +205,7 @@ export function initializeAgentUpdates(host: AgentUpdatesHost): AgentUpdatesCont
   async function show(): Promise<void> {
     if (disposed) return;
     manualRevision++; allowPopup = false; hidePopup();
-    const dialog = host.modal('Agent updates', `<section class="agent-updates"><div class="agent-updates-toolbar"><span>已安装的 Agent</span><button type="button" class="secondary-button agent-updates-check">${icon('refresh')}检查更新</button></div><ul class="agent-updates-list"></ul><p class="agent-updates-status" role="status"></p><div class="dialog-footer"><button type="button" class="secondary-button agent-updates-close">完成</button></div></section>`, 'agent-updates-dialog');
+    const dialog = host.modal('Agent 更新', `<section class="agent-updates"><div class="agent-updates-toolbar"><span>已安装的 Agent</span><button type="button" class="secondary-button agent-updates-check">${icon('refresh')}检查更新</button></div><ul class="agent-updates-list"></ul><p class="agent-updates-status" role="status"></p><div class="dialog-footer"><button type="button" class="secondary-button agent-updates-close">完成</button></div></section>`, 'agent-updates-dialog');
     dialogBody = dialog.querySelector<HTMLElement>('.agent-updates')!;
     dialogBody.addEventListener('click', onClick); render();
     dialogBody.querySelector<HTMLButtonElement>('.agent-updates-check')!.focus({ preventScroll: true });

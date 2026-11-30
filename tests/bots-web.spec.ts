@@ -35,15 +35,15 @@ async function openChat(page: Page, script: Partial<Script> = {}, hash = '#secre
 test.describe('bots web chat page', () => {
   test('greets with suggestions and hides the token from the address bar', async ({ page }) => {
     const state = await openChat(page);
-    await expect(page.getByText('Say hi to Scout')).toBeVisible();
+    await expect(page.getByText('向 Scout 打个招呼')).toBeVisible();
     await expect(page).toHaveTitle('Scout');
     expect(page.url()).not.toContain('secret-token');
     expect(state.auth[0]).toBe('Bearer secret-token');
-    await page.getByRole('button', { name: 'What can you do for me?' }).click();
-    await expect(page.locator('.msg.me')).toHaveText('What can you do for me?');
-    await expect.poll(() => state.posts).toEqual(['What can you do for me?']);
+    await page.getByRole('button', { name: '你能帮我做什么？' }).click();
+    await expect(page.locator('.msg.me')).toHaveText('你能帮我做什么？');
+    await expect.poll(() => state.posts).toEqual(['你能帮我做什么？']);
     await expect(page.locator('body')).toHaveClass(/busy/);
-    await expect(page.getByRole('status')).toContainText('Scout is working');
+    await expect(page.getByRole('status')).toContainText('Scout 正在处理');
   });
 
   test('replies render safe markdown and approvals answer with one click', async ({ page }) => {
@@ -61,9 +61,9 @@ test.describe('bots web chat page', () => {
     await expect(reply.locator('img')).toHaveCount(0);
     await expect(reply).toContainText('<img src=x onerror=alert(1)>');
     await expect(reply.locator('pre code')).toHaveText('npm test\n');
-    await page.getByRole('button', { name: 'Allow once' }).click();
+    await page.getByRole('button', { name: '仅批准本次' }).click();
     await expect.poll(() => state.posts).toEqual(['Summarize the repo', 'yes']);
-    await expect(page.getByRole('button', { name: 'Allow once' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '仅批准本次' })).toHaveCount(0);
   });
 
   test('replies use the Enriched Markdown engine for tasks, notes, tables and math', async ({ page }) => {
@@ -93,7 +93,7 @@ test.describe('bots web chat page', () => {
 
   test('a link revoked while open stops polling and sending', async ({ page }) => {
     const state = await openChat(page);
-    await expect(page.getByText('Say hi to Scout')).toBeVisible();
+    await expect(page.getByText('向 Scout 打个招呼')).toBeVisible();
     state.fail = 'This link is no longer valid. Copy a fresh one from PandaCode.';
     await expect(page.locator('#status')).toHaveText(state.fail);
     await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();

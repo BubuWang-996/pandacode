@@ -11,16 +11,16 @@ export type ThemeSettingsHost = {
   chooseVsix(): Promise<string | null>;
   notify(text: string): void;
 };
-const SWATCH_NAMES = ['Blue', 'Green', 'Purple', 'Pink', 'Orange', 'Teal'];
+const SWATCH_NAMES = ['蓝色', '绿色', '紫色', '粉色', '橙色', '青色'];
 
 /** One line for the settings row. */
 export function colorsSummary(): string {
-  if (palette.vsix) return `${palette.vsix.name} · VS Code theme`;
+  if (palette.vsix) return `${palette.vsix.name} · VS Code 主题`;
   const accent = palette.accent;
-  if (accent.mode === 'wallpaper') return palette.sky ? 'Sky blue accent' : 'Accent follows the wallpaper';
-  if (accent.mode === 'classic') return 'Classic yellow accent';
+  if (accent.mode === 'wallpaper') return palette.sky ? '天空蓝强调色' : '强调色随壁纸变化';
+  if (accent.mode === 'classic') return '经典黄色强调色';
   const index = SWATCHES.indexOf(accent.color);
-  return `${index >= 0 ? SWATCH_NAMES[index] : 'Custom'} accent`;
+  return `${index >= 0 ? SWATCH_NAMES[index] : '自定义'}强调色`;
 }
 
 const swatchesOf = (theme: VsixTheme) => ['editor.background', 'sideBar.background', 'editor.foreground', 'button.background', 'focusBorder']
@@ -56,9 +56,9 @@ export function mountThemeSettings(host: HTMLElement, options: ThemeSettingsHost
     const custom = own ? current.color : '#808080';
     const option = (choice: AccentChoice, label: string, swatch: string, extra = '', kind = '') => `<button type="button" role="radio" class="accent-choice" aria-checked="${checked(choice)}" data-accent='${escape(JSON.stringify(choice))}' ${locked ? 'disabled' : ''} ${extra}><span class="accent-swatch${kind}" style="--swatch:${escape(swatch)}"></span><span>${label}</span></button>`;
     accents.innerHTML = [
-      palette.sky ? option({ mode: 'wallpaper' }, 'Sky', palette.wallpaperAccent ?? CLASSIC, 'title="The calm blue of the thread\'s sky"', ' accent-swatch-sky')
+      palette.sky ? option({ mode: 'wallpaper' }, '晴空蓝', palette.wallpaperAccent ?? CLASSIC, 'title="The calm blue of the thread\'s sky"', ' accent-swatch-sky')
         : option({ mode: 'wallpaper' }, 'Wallpaper', palette.wallpaperAccent ?? CLASSIC, 'title="The most vivid color of the current wallpaper"'),
-      option({ mode: 'classic' }, 'Classic', CLASSIC),
+      option({ mode: 'classic' }, '经典黄', CLASSIC),
       ...SWATCHES.map((color, i) => option({ mode: 'custom', color }, SWATCH_NAMES[i], color)),
       `<label class="accent-choice accent-custom ${own && !locked ? 'accent-custom-on' : ''}"><span class="accent-swatch${own ? '' : ' accent-swatch-pick'}" style="--swatch:${escape(custom)}"></span><span>自定义</span><input type="color" value="${escape(custom)}" aria-label="自定义强调色" ${locked ? 'disabled' : ''}></label>`,
     ].join('');
@@ -75,7 +75,7 @@ export function mountThemeSettings(host: HTMLElement, options: ThemeSettingsHost
     const row = (theme: VsixTheme | null) => {
       const id = theme?.id ?? '';
       const swatches = theme ? swatchesOf(theme).map(color => `<i style="--swatch:${escape(color)}"></i>`).join('') : `<i class="vsix-bamboo" style="--swatch:${escape(ownAccent())}"></i>`;
-      return `<div class="vsix-row"><button type="button" role="radio" class="vsix-choice" aria-checked="${id === active}" data-theme-id="${escape(id)}"><span class="vsix-swatches" aria-hidden="true">${swatches}</span><span class="vsix-name"><strong>${escape(theme?.name ?? 'PandaCode')}</strong><small>${escape(theme ? `${theme.extension} · ${theme.kind === 'dark' ? 'Dark' : 'Light'}` : palette.sky ? 'Built in · your accent, over the sky' : 'Built in · accent and wallpaper apply')}</small></span></button>${theme ? `<button type="button" class="icon-button vsix-remove" data-remove="${escape(id)}" aria-label="移除 ${escape(theme.name)}" title="移除">${icon('trash')}</button>` : ''}</div>`;
+      return `<div class="vsix-row"><button type="button" role="radio" class="vsix-choice" aria-checked="${id === active}" data-theme-id="${escape(id)}"><span class="vsix-swatches" aria-hidden="true">${swatches}</span><span class="vsix-name"><strong>${escape(theme?.name ?? 'PandaCode')}</strong><small>${escape(theme ? `${theme.extension} · ${theme.kind === 'dark' ? '深色' : '浅色'}` : palette.sky ? '内置主题 · 使用你的强调色和壁纸' : '内置主题 · 应用强调色和壁纸')}</small></span></button>${theme ? `<button type="button" class="icon-button vsix-remove" data-remove="${escape(id)}" aria-label="移除 ${escape(theme.name)}" title="移除">${icon('trash')}</button>` : ''}</div>`;
     };
     list.setAttribute('aria-busy', 'false');
     list.innerHTML = row(null) + themes.map(row).join('') + (themes.length ? '' : '<p class="vsix-empty">导入 .vsix，或输入扩展 ID 安装，例如 <code>dracula-theme.theme-dracula</code>.</p>');
@@ -87,13 +87,13 @@ export function mountThemeSettings(host: HTMLElement, options: ThemeSettingsHost
   }
   async function added(promise: Promise<VsixTheme[]>, source: string): Promise<void> {
     if (busy) return;
-    busy = true; say(`Installing ${source}…`);
+    busy = true; say(`正在安装 ${source}…`);
     host.querySelectorAll<HTMLButtonElement>('.vsix-actions button').forEach(button => { button.disabled = true; });
     try {
       const fresh = await promise;
       themes = [...themes.filter(theme => !fresh.some(item => item.id === theme.id)), ...fresh].sort((a, b) => a.extension.localeCompare(b.extension) || a.name.localeCompare(b.name));
       palette.setVsix(fresh[0]);
-      say(`Added ${fresh.length === 1 ? fresh[0].name : `${fresh.length} themes from ${fresh[0].extension}`}. Using ${fresh[0].name}.`);
+      say(`已添加 ${fresh.length === 1 ? fresh[0].name : `${fresh.length} 个主题，来自 ${fresh[0].extension}`}，当前使用 ${fresh[0].name}。`);
       renderThemes(); renderAccents();
     } catch (error) { say(errorText(error)); }
     finally { busy = false; host.querySelectorAll<HTMLButtonElement>('.vsix-actions button').forEach(button => { button.disabled = false; }); }
@@ -111,7 +111,7 @@ export function mountThemeSettings(host: HTMLElement, options: ThemeSettingsHost
       void options.call('theme_remove', { id }).then(() => {
         themes = themes.filter(theme => theme.id !== id);
         if (palette.vsix?.id === id) palette.setVsix(null);
-        renderThemes(); renderAccents(); say('Theme removed.');
+        renderThemes(); renderAccents(); say('已移除主题。');
       }).catch(error => say(errorText(error)));
       return;
     }

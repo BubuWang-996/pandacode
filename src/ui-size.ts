@@ -23,7 +23,7 @@ function apply(): void {
   if (!nativeDesktop) return;
   void import('@tauri-apps/api/webview')
     .then(({ getCurrentWebview }) => getCurrentWebview().setZoom(scale))
-    .catch(cause => console.error('Setting the interface size failed', cause));
+    .catch(cause => console.error('无法设置界面大小', cause));
 }
 
 export function uiScale(): number { return scale; }

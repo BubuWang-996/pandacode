@@ -111,7 +111,7 @@ class VoicePill {
     // Nothing to dictate with yet: the mic still works (it opens Settings → Voice), so it is never aria-disabled;
     // its label says Set up dictation and its tooltip names the missing step.
     const setup = !c && !this.elsewhere && this.setup;
-    if (setup) text = 'Set up dictation';
+    if (setup) text = '设置语音听写';
     const tip = setup ? `${text} · ${setup}` : `${text} · ${SHORTCUT}`, pressed = String(c?.phase === 'recording');
     // Only buttons whose label or state differ are written; a fresh composer's mic gets its full set once.
     // One tooltip: `data-tip` (the app's own) plus aria-label, never a native `title` that would show a second one.

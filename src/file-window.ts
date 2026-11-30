@@ -2,11 +2,11 @@ import { icon, isImeKey } from './dom';
 
 export function createFileWindow(pane: HTMLElement, hide: () => void, focusFallback: () => void) {
   pane.classList.add('file-window');
-  pane.setAttribute('aria-label', 'File editor');
+  pane.setAttribute('aria-label', '文件编辑器');
   pane.dataset.tauriDragRegion = 'false';
   pane.tabIndex = -1;
-  pane.insertAdjacentHTML('afterbegin', `<div class="file-window-heading" tabindex="0" aria-label="Move editor"><span>${icon('edit')}Editor</span><div><button class="icon-button" data-file-window="maximize" aria-label="Maximize editor"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button><button class="icon-button" data-file-window="close" aria-label="Hide editor">${icon('close')}</button></div></div>`);
-  pane.insertAdjacentHTML('beforeend', '<div class="file-window-resize" role="separator" tabindex="0" aria-label="Resize editor" aria-orientation="horizontal"></div>');
+  pane.insertAdjacentHTML('afterbegin', `<div class="file-window-heading" tabindex="0" aria-label="移动编辑器"><span>${icon('edit')}Editor</span><div><button class="icon-button" data-file-window="maximize" aria-label="最大化编辑器"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button><button class="icon-button" data-file-window="close" aria-label="隐藏编辑器">${icon('close')}</button></div></div>`);
+  pane.insertAdjacentHTML('beforeend', '<div class="file-window-resize" role="separator" tabindex="0" aria-label="调整编辑器大小" aria-orientation="horizontal"></div>');
   const heading = pane.querySelector<HTMLElement>('.file-window-heading')!;
   const grip = pane.querySelector<HTMLElement>('.file-window-resize')!;
   let placed = false, maximized = false, restore: DOMRect | undefined, previousFocus: HTMLElement | null = null;
@@ -33,7 +33,7 @@ export function createFileWindow(pane: HTMLElement, hide: () => void, focusFallb
       pane.style.width = `${restore.width}px`; pane.style.height = `${restore.height}px`;
     }
     maximized = !maximized;
-    pane.querySelector('[data-file-window="maximize"]')!.setAttribute('aria-label', maximized ? 'Restore editor' : 'Maximize editor');
+    pane.querySelector('[data-file-window="maximize"]')!.setAttribute('aria-label', maximized ? '还原编辑器' : '最大化编辑器');
     fit();
   }
   pane.addEventListener('click', event => {

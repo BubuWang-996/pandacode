@@ -141,7 +141,7 @@ export class LocalModelsView {
       const [catalog, configuration] = await Promise.all([call<VoiceLocalCatalog>('voice_local_catalog'), call<VoiceConfiguration>('voice_configuration'), this.store.load()]);
       if (this.state.disposed) return;
       this.state.catalog = catalog; this.state.profiles = configuration.profiles; this.render();
-    } catch (cause) { if (!this.state.disposed) this.showMessage(`Could not load local speech models: ${message(cause)}`, true); }
+    } catch (cause) { if (!this.state.disposed) this.showMessage(`无法加载本地语音模型：${message(cause)}`, true); }
   }
   private async refreshCatalog(): Promise<void> {
     const catalog = await call<VoiceLocalCatalog>('voice_local_catalog');
@@ -193,7 +193,7 @@ export class LocalModelsView {
     if (this.ignoreConfiguration || this.state.disposed) return;
     void Promise.all([call<VoiceConfiguration>('voice_configuration'), this.store.load()])
       .then(([configuration]) => { if (!this.state.disposed) { this.state.profiles = configuration.profiles; this.render(); } })
-      .catch(cause => this.showMessage(`Could not refresh voice settings: ${message(cause)}`, true));
+      .catch(cause => this.showMessage(`无法刷新语音设置：${message(cause)}`, true));
   };
 
   private showMessage(text = '', failed = false): void {
@@ -231,7 +231,7 @@ export class LocalModelsView {
   private renderModels(): void {
     const { catalog, selectedLanguages, modelQuery, pending, confirmingDelete, test, errors } = this.state;
     const list = this.el('[data-voice-models]');
-    if (!catalog) { list.innerHTML = '<p class="voice-browser-empty" role="listitem">Loading models…</p>'; return; }
+    if (!catalog) { list.innerHTML = '<p class="voice-browser-empty" role="listitem">正在加载模型…</p>'; return; }
     const models = this.ordered(filterModels(catalog.models, selectedLanguages, modelQuery), catalog.defaultModel);
     const view = { selectedLanguages, pending, confirmingDelete, test, errors, unsupported: !catalog.platformSupported, busyWith: this.busyWith() };
     const reason = catalog.unsupportedReason?.trim();
@@ -306,8 +306,8 @@ export class LocalModelsView {
     if (event.error) this.state.errors.set(event.modelId, event.error);
     this.render();
     if (event.state === 'installed') {
-      this.showMessage(`${this.model(event.modelId)?.name ?? 'Model'} downloaded.`);
-      void this.reloadSelection().catch(cause => { this.state.errors.set(event.modelId, `Downloaded, but couldn’t refresh voice settings: ${message(cause)}`); this.render(); });
+      this.showMessage(`${this.model(event.modelId)?.name ?? '模型'} 已下载。`);
+      void this.reloadSelection().catch(cause => { this.state.errors.set(event.modelId, `下载完成，刷新语音设置失败：${message(cause)}`); this.render(); });
     }
     if (focusedCancel && event.state === 'downloadable') this.focusCard(event.modelId, '[data-voice-model-download]');
   }
@@ -333,7 +333,7 @@ export class LocalModelsView {
       }
       // Resolves once installed and, for a first download, selected: show native's selection, not a stale copy.
       await this.reloadSelection();
-      if (this.model(modelId)?.active) this.showMessage(`${this.model(modelId)?.name ?? 'Model'} downloaded and selected.`);
+      if (this.model(modelId)?.active) this.showMessage(`已下载并选用 ${this.model(modelId)?.name ?? '模型'}。`);
     });
   }
   /** A cancel can land just after the download finished: native then has nothing to cancel, so the refreshed
@@ -349,11 +349,11 @@ export class LocalModelsView {
       if (installed) {
         this.cancelled.delete(modelId);
         if (catalog) this.state.catalog = catalog;
-        this.showMessage(`${this.model(modelId)?.name ?? 'Model'} downloaded.`);
+        this.showMessage(`${this.model(modelId)?.name ?? '模型'} 已下载。`);
         return;
       }
       this.updateModel(modelId, { state: 'downloadable' });
-      this.showMessage('Download cancelled.');
+      this.showMessage('已取消下载。');
     }).then(() => this.focusCard(modelId, installed ? ':is([data-voice-model-select],[data-voice-model-test])' : '[data-voice-model-download]'));
   }
   private select(modelId: string): Promise<void> {
@@ -362,7 +362,7 @@ export class LocalModelsView {
       const catalog = this.state.catalog!;
       this.state.catalog = { ...catalog, models: catalog.models.map(model => ({ ...model, active: model.id === modelId })) };
       await this.store.load();
-      this.showMessage(`${this.model(modelId)?.name ?? 'Model'} selected.`);
+      this.showMessage(`已选用 ${this.model(modelId)?.name ?? '模型'}。`);
     }).then(() => this.focusCard(modelId, '[data-voice-model-test]'));
   }
   private confirmDelete(modelId: string | undefined): void {
@@ -381,10 +381,10 @@ export class LocalModelsView {
       this.state.confirmingDelete = undefined;
       if (this.state.test?.modelId === modelId) this.state.test = undefined;
       this.updateModel(modelId, { state: 'downloadable', downloaded: 0, active: false });
-      this.showMessage(`${this.model(modelId)?.name ?? 'Model'} deleted.`);
+      this.showMessage(`已删除 ${this.model(modelId)?.name ?? '模型'}。`);
       // Deleting the selected model clears native's selection: Language and the composer's setup state follow it.
       // The delete already happened: a failed refresh is shown on this model's card, not as a failed delete.
-      await this.reloadSelection().catch(cause => { this.state.errors.set(modelId, `Deleted, but couldn’t refresh voice settings: ${message(cause)}`); });
+      await this.reloadSelection().catch(cause => { this.state.errors.set(modelId, `删除完成，刷新语音设置失败：${message(cause)}`); });
     }).then(() => this.focusCard(modelId, '[data-voice-model-download]'));
   }
 
@@ -451,7 +451,7 @@ export class LocalModelsView {
   }
   private failTest(modelId: string, cause: unknown): void {
     if (this.state.disposed) return;
-    this.state.test = { modelId, phase: 'error' }; this.state.errors.set(modelId, `Test failed: ${message(cause)}`); this.render();
+    this.state.test = { modelId, phase: 'error' }; this.state.errors.set(modelId, `测试失败：${message(cause)}`); this.render();
     this.focusCard(modelId, '[data-voice-model-test]');
   }
 
@@ -460,7 +460,7 @@ export class LocalModelsView {
     try {
       await this.store.save(patch); this.showMessage(done);
       if ('destination' in patch) this.announceDestination();
-    } catch (cause) { if (!this.state.disposed) this.showMessage(`Could not save voice settings: ${message(cause)}`, true); }
+    } catch (cause) { if (!this.state.disposed) this.showMessage(`无法保存语音设置：${message(cause)}`, true); }
   }
   /** Lets dictation and the speech services list follow a destination change without reloading this card. */
   private announceDestination(): void {
@@ -469,17 +469,17 @@ export class LocalModelsView {
     this.onDestination();
   }
   private destinationMessage(value: string): string {
-    if (value === 'off') return 'Voice input is off on this device.';
-    if (value === 'local') return 'Audio is transcribed on this device.';
+    if (value === 'off') return '此设备的语音输入已关闭。';
+    if (value === 'local') return '音频会在此设备上转录。';
     const profile = this.state.profiles.find(item => `profile:${item.id}` === value);
-    return `Audio is sent to ${profile?.name ?? 'the speech service'}.`;
+    return `音频会发送到 ${profile?.name ?? 'the speech service'}。`;
   }
 
   // ---- Events ----
   private change = (event: Event): void => {
     const target = event.target as HTMLSelectElement;
     if (target.matches('[data-voice-destination]')) void this.savePreference({ destination: parseDestination(target.value) }, this.destinationMessage(target.value));
-    else if (target.matches('[data-voice-language-select]')) void this.savePreference({ language: target.value }, 'Language saved.');
+    else if (target.matches('[data-voice-language-select]')) void this.savePreference({ language: target.value }, '已保存语言设置。');
   };
   private input = (event: Event): void => {
     const target = event.target as HTMLInputElement;

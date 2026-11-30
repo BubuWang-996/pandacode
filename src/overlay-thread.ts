@@ -59,7 +59,7 @@ export function foldErrorTurns(turns: TranscriptTurn[], hidden: ReadonlySet<numb
 }
 /** A dismissal waiting out its Undo window: the native delete runs at expiry or earlier (see `flushUndo`). */
 interface PendingDismissal { ids: number[]; saved: number[]; sessionId: string; generation: number; timer: number; first: string }
-const statusLabel = (value: string) => ({ running:'Working', waiting:'待处理', coordinating:'Coordinating', idle:'Ready', completed:'Completed', error:'失败', failed:'Failed', stopped:'Stopped', interrupted:'Paused' }[value] || value);
+const statusLabel = (value: string) => ({ running:'运行中', waiting:'待处理', coordinating:'协调中', idle:'就绪', completed:'已完成', error:'失败', failed:'失败', stopped:'已停止', interrupted:'已暂停' }[value] || value);
 
 /** The selected transcript is loaded on demand; the launcher never mounts the workspace. */
 export class OverlayThreadView {
@@ -152,7 +152,7 @@ export class OverlayThreadView {
     this.close(); this.task = task; this.host.hidden = false; this.initial = true;
     this.opened?.(task);
     this.host.querySelector('h2')!.textContent = task.title;
-    this.host.querySelector('.launcher-thread-heading p')!.textContent = [task.kind === 'worker' ? 'Worker' : task.kind === 'subagent' ? 'Subagent' : '', task.projectName].filter(Boolean).join(' · ');
+    this.host.querySelector('.launcher-thread-heading p')!.textContent = [task.kind === 'worker' ? '团队成员' : task.kind === 'subagent' ? '子 Agent' : '', task.projectName].filter(Boolean).join(' · ');
     this.host.querySelector('.launcher-thread-provider')!.innerHTML = providerLogo(task.provider as ProviderId);
     this.host.querySelector('.launcher-thread-status')!.textContent = statusLabel(task.status);
     const generation = this.generation;

@@ -3,12 +3,12 @@
 import './agent-teams.css';
 import type { TeamLibrary, TeamProfile } from './architect-types';
 import { escape, icon } from './dom';
-import { modelChoices } from './model-catalog';
+import { modelChoices, modelSettingLabel } from './model-catalog';
 import { providerLogo } from './provider-logos';
 import { classicTeamSetup, modelKey, namedTeams, namedTeamSetup, setClassicTeamSetup, teamDetail, TEAM_MODELS_MAX, type TeamModel } from './team-mode';
 import type { Provider, ProviderId, ProviderModel } from './types';
 
-const TEAM_FULL = `${TEAM_MODELS_MAX} models is the limit, to keep the lead's prompt short.`;
+const TEAM_FULL = `为避免负责人接收的 Prompt 过长，最多选择 ${TEAM_MODELS_MAX} 个模型。`;
 
 export interface AgentTeamsOptions {
   providers: Provider[];
@@ -76,7 +76,7 @@ export function mountAgentTeams(host: HTMLElement, options: AgentTeamsOptions): 
     });
   }
   /** Effort choices for a model that advertises them; empty means the harness default. */
-  const effortOptions = (model: TeamModel | undefined, current?: string | null) => `<option value="">默认推理强度</option>${(model?.efforts ?? []).map(effort => `<option value="${escape(effort.id)}" ${effort.id === current ? 'selected' : ''}>${escape(effort.name)}</option>`).join('')}`;
+  const effortOptions = (model: TeamModel | undefined, current?: string | null) => `<option value="">默认推理强度</option>${(model?.efforts ?? []).map(effort => `<option value="${escape(effort.id)}" ${effort.id === current ? 'selected' : ''}>${escape(modelSettingLabel(effort.id, effort.name))}</option>`).join('')}`;
   const checked = () => [...models.querySelectorAll<HTMLInputElement>('input[type=checkbox]:checked')];
   function renderModels(chosen: ReadonlySet<string>, lead: string): void {
     const saved = editing?.setup.config.workers ?? [];
@@ -111,7 +111,7 @@ export function mountAgentTeams(host: HTMLElement, options: AgentTeamsOptions): 
     const leadModel = shown.find(model => modelKey(model) === lead);
     if (lead !== leadSelected) { leadEffort.innerHTML = effortOptions(leadModel); leadSelected = lead; }
     leadEffort.parentElement!.hidden = !leadModel?.efforts?.length;
-    count.textContent = included.length >= TEAM_MODELS_MAX ? TEAM_FULL : included.length ? `${included.length} model${included.length === 1 ? '' : 's'}` : '选择模型';
+    count.textContent = included.length >= TEAM_MODELS_MAX ? TEAM_FULL : included.length ? `${included.length} 个模型` : '选择模型';
   }
   function applyFilter(): void {
     const query = filter.value.trim().toLowerCase();
@@ -145,8 +145,8 @@ export function mountAgentTeams(host: HTMLElement, options: AgentTeamsOptions): 
     const leadModel = included.find(model => modelKey(model) === leadKey);
     const lead = leadModel && { ...leadModel, reasoningEffort: leadModel.efforts?.length ? leadEffort.value || null
       : editing && modelKey(editing.setup.architect) === leadKey ? editing.setup.architect.reasoningEffort ?? null : null };
-    if (!teamName) { showError(new Error('Give this team a name.')); name.focus(); return; }
-    if (!included.length || !lead) { showError(new Error('Choose at least one model for this team.')); return; }
+    if (!teamName) { showError(new Error('请为团队输入名称。')); name.focus(); return; }
+    if (!included.length || !lead) { showError(new Error('请为团队选择至少一个模型。')); return; }
     busy = true; error.hidden = true;
     try {
       const setup = namedTeamSetup(teamName, lead, included, editing?.setup.config ?? library?.lastSetup?.config);

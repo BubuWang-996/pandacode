@@ -21,12 +21,12 @@ export interface RunFilter { event: string; pull: number; latest: boolean }
 
 /** CI states from pull request check rollups, workflow runs and jobs: [tone, label]. */
 const STATUS: Record<string, [string, string]> = {
-  passing: ['passed', 'Passed'], passed: ['passed', 'Passed'], failing: ['failed', 'Failed'], failed: ['failed', 'Failed'],
-  pending: ['running', 'Pending'], in_progress: ['running', 'In progress'], queued: ['queued', 'Queued'], cancelled: ['quiet', 'Cancelled'],
-  not_started: ['blocked', 'Didn’t start'],
+  passing: ['passed', '已通过'], passed: ['passed', '已通过'], failing: ['failed', '失败'], failed: ['failed', '失败'],
+  pending: ['running', '待开始'], in_progress: ['running', '进行中'], queued: ['queued', '排队中'], cancelled: ['quiet', '已取消'],
+  not_started: ['blocked', '尚未启动'],
 };
 export const statusBadge = (state: string, cls = '', attrs = '') => { const [tone, label] = STATUS[state] ?? ['quiet', state]; return `<span class="gh-status ${cls}" data-status="${tone}" ${attrs}>${escape(label)}</span>`; };
-const EVENTS: Record<string, string> = { pull_request: 'Pull request', pull_request_target: 'Pull request target', push: 'Push', schedule: 'Schedule', workflow_dispatch: 'Manual', release: 'Release', merge_group: 'Merge queue' };
+const EVENTS: Record<string, string> = { pull_request: 'PR', pull_request_target: 'PR 目标', push: '推送', schedule: '计划触发', workflow_dispatch: '手动', release: '发布', merge_group: '合并队列' };
 const eventLabel = (event: string) => EVENTS[event] ?? event.replace(/_/g, ' ');
 
 /** The pull request a run belongs to: GitHub's link, else an open pull request on the same head branch (forks). */
@@ -77,8 +77,8 @@ function filters(runs: HubRun[], pulls: HubPull[] | undefined, filter: RunFilter
   const numbers = [...new Set([...runs.map(run => runPull(run, pulls)).filter(Boolean), ...(filter.pull ? [filter.pull] : [])])].sort((a, b) => b - a);
   const option = (value: string | number, label: string, on: boolean) => `<option value="${escape(String(value))}" ${on ? 'selected' : ''}>${escape(label)}</option>`;
   return `<div class="gh-run-filters">
-    <select data-gh-run-filter="event" aria-label="按事件筛选运行记录">${option('', 'All events', !filter.event)}${events.map(event => option(event, eventLabel(event), event === filter.event)).join('')}</select>
-    <select data-gh-run-filter="pull" aria-label="按 PR 筛选运行记录">${option(0, 'All pull requests', !filter.pull)}${numbers.map(n => option(n, `#${n}${pulls?.find(pull => pull.number === n) ? ` ${pulls.find(pull => pull.number === n)!.title}` : ''}`, n === filter.pull)).join('')}</select>
+    <select data-gh-run-filter="event" aria-label="按事件筛选运行记录">${option('', '所有事件', !filter.event)}${events.map(event => option(event, eventLabel(event), event === filter.event)).join('')}</select>
+    <select data-gh-run-filter="pull" aria-label="按 PR 筛选运行记录">${option(0, '所有 PR', !filter.pull)}${numbers.map(n => option(n, `#${n}${pulls?.find(pull => pull.number === n) ? ` ${pulls.find(pull => pull.number === n)!.title}` : ''}`, n === filter.pull)).join('')}</select>
     <label class="gh-run-latest"><input type="checkbox" data-gh-run-filter="latest" ${filter.latest ? 'checked' : ''}>每个 PR 仅显示最新运行</label>
     ${filter.event || filter.pull || filter.latest ? '<button type="button" class="gh-act" data-gh-run-clear>清空</button>' : ''}
     <button type="button" class="gh-act gh-workflow-check" data-gh-workflow-check title="请 Agent 检查 .github/workflows 中的 YAML 错误、未知运行器标签和缺失的 Action">${icon('spark')}检查工作流文件</button></div>`;
@@ -115,6 +115,6 @@ export function runsBody(runs: HubRun[], pulls: HubPull[] | undefined, filter: R
         <span class="gh-actions"><button type="button" class="gh-act" data-gh-run-toggle aria-expanded="${open}" aria-controls="gh-run-${run.id}">${icon('chevron')}详情</button><button type="button" class="gh-act" data-gh-open="${escape(run.url)}">${icon('external')}打开</button>${fix}</span></div>
       ${open ? `<div class="gh-run-details" id="gh-run-${run.id}">${detailsBody(run, details(run), now)}</div>` : ''}</div>`;
   };
-  const empty = query || filter.event || filter.pull ? 'No matching runs.' : 'No workflow runs yet.';
+  const empty = query || filter.event || filter.pull ? '没有匹配的运行记录。' : '暂无工作流运行记录。';
   return filters(runs, pulls, filter) + `<div class="gh-list">${list.length ? list.map(row).join('') : `<p class="gh-note">${empty}</p>`}</div>`;
 }

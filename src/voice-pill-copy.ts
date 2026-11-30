@@ -18,46 +18,46 @@ export function recoveryPhase(c: VoicePillCapture) { return c.phase === 'error' 
 export function statusText(c: VoicePillCapture, waiting: number, quiet: boolean) {
     switch (c.phase) {
       case 'starting':
-        if (waiting >= PERMISSION_HINT_SECONDS) return 'Check microphone permission';
-        return 'Starting microphone…';
+        if (waiting >= PERMISSION_HINT_SECONDS) return '请检查麦克风权限';
+        return '正在启动麦克风…';
       case 'recording':
-        if (quiet) return 'No input · Check microphone';
-        return 'Listening';
+        if (quiet) return '未检测到声音 · 请检查麦克风';
+        return '正在录音';
       case 'transcribing':
         // A first local use loads the model, so the same slow reminder covers it.
-        if (waiting >= STILL_TRANSCRIBING_SECONDS) return `Still transcribing · ${duration(waiting)}`;
-        return c.local ? 'Transcribing on this device…' : 'Transcribing…';
-      case 'review': return c.message || 'Draft changed. Transcript ready to insert.';
-      case 'error': return c.message || 'Dictation failed.';
+        if (waiting >= STILL_TRANSCRIBING_SECONDS) return `正在转录 · ${duration(waiting)}`;
+        return c.local ? '正在本机转录…' : 'Transcribing…';
+      case 'review': return c.message || '草稿已更改，可以插入转录文字。';
+      case 'error': return c.message || '听写失败。';
     }
   }
 
 export function sourceText(c: VoicePillCapture, waiting: number) {
     const source = c.source ?? '';
     if (c.phase === 'starting') {
-      if (waiting >= PERMISSION_HINT_SECONDS) return 'Check the microphone permission prompt from your operating system.';
-      return 'Checking speech profile and microphone permission…';
+      if (waiting >= PERMISSION_HINT_SECONDS) return '请查看系统的麦克风权限提示。';
+      return '正在检查语音配置及麦克风权限…';
     }
     if (c.phase === 'recording' || c.phase === 'transcribing') {
-      return c.local ? `Audio stays on this device · ${source}` : `Audio goes to ${source}`;
+      return c.local ? `音频留在此设备 · ${source}` : `音频将发送到 ${source}`;
     }
     if (c.phase === 'error') {
       // Said once: native's message often already explains Record again, and then the context doesn't repeat it.
       const told = RECORD_AGAIN.test(c.message ?? '');
-      if (!c.captureId || c.retryable === false) return told ? 'Recording again uses your current Settings.' : 'Record again uses your current Settings.';
-      const settings = told ? '' : ' Changed Settings? Record again.';
+      if (!c.captureId || c.retryable === false) return '重新录音将使用当前设置。';
+      const settings = told ? '' : ' 更新设置后，请重新录音。';
       if (c.local) {
-        const action = c.attempted ? 'Retry transcribes it again' : 'Transcribe recording transcribes it';
-        return `${action} on this device with ${source}.${settings}`;
+        const action = c.attempted ? '重试将再次转录' : '选择“转录录音”将转录';
+        return `${action}，在本机使用 ${source}。${settings}`;
       }
-      let action = 'Transcribe recording sends';
-      if (c.attempted) action = 'Retry resends';
-      return `${action} to ${source}.${settings}`;
+      let action = '选择“转录录音”会将录音发送';
+      if (c.attempted) action = '重试会重新发送';
+      return `${action}到 ${source}。${settings}`;
     }
     if (c.transcript?.trim()) {
-      return `Place the cursor or select text in your draft, then choose Insert at cursor.${SOURCE_LINE}${source}`;
+      return `在草稿中定位光标或选中文字，再选择“插入到光标处”。${SOURCE_LINE}${source}`;
     }
-    return `Record again when you are ready.${SOURCE_LINE}${source}`;
+    return `准备好后可以重新录音。${SOURCE_LINE}${source}`;
   }
 
 export function captureView(c: VoicePillCapture, phaseStartedAt: number, hintUntil: number, hintText: string) {
@@ -94,13 +94,13 @@ export function paintCopy(elements: VoiceCopyElements, c: VoicePillCapture, view
     transcript.textContent = c.transcript ?? '';
     const description = [view.text, view.source];
     if (c.phase === 'transcribing') {
-      description.push(`Recorded ${duration(c.elapsedMs / 1000)}. Waiting ${duration(view.waiting)}.`);
-      description.push('You can keep typing; Cancel discards this recording.');
+      description.push(`已录制 ${duration(c.elapsedMs / 1000)}，已等待 ${duration(view.waiting)}。`);
+      description.push('可以继续输入。选择“取消”将放弃此录音。');
     }
     if (c.phase === 'recording' && view.quiet) {
-      description.push(`No microphone input for ${QUIET_INPUT_MS / 1000} seconds. Check your microphone.`);
+      description.push(`已有 ${QUIET_INPUT_MS / 1000} 秒未检测到麦克风输入，请检查麦克风。`);
     }
-    if (c.phase === 'recording' && c.maxSeconds) description.push(`Recording limit ${c.maxSeconds} seconds.`);
+    if (c.phase === 'recording' && c.maxSeconds) description.push(`最多录制 ${c.maxSeconds} 秒。`);
     pill.setAttribute('aria-description', description.join(' '));
   }
 
@@ -110,16 +110,16 @@ export function paintTime(elements: VoiceCopyElements, c: VoicePillCapture, wait
     if (c.phase === 'recording') {
       const level = Math.max(0, Math.min(1, c.level));
       meter.value = level;
-      meter.setAttribute('aria-valuetext', `${Math.round(level * 100)} percent RMS input`);
+      meter.setAttribute('aria-valuetext', `麦克风输入音量 ${Math.round(level * 100)}%`);
     }
     clock.hidden = recoveryPhase(c);
-    let text = duration(waiting), description = `Waiting ${text} for microphone.`;
+    let text = duration(waiting), description = `已等待麦克风 ${text}。`;
     if (c.phase === 'recording' || c.phase === 'transcribing') {
       text = duration(c.elapsedMs / 1000);
-      description = `Recorded ${text}`;
-      if (c.phase === 'transcribing') description += `. Waiting ${duration(waiting)} for transcription`;
-      else if (c.maxSeconds) description += `. Limit ${duration(c.maxSeconds)}`;
-      description += '.';
+      description = `已录制 ${text}`;
+      if (c.phase === 'transcribing') description += `，已等待转录 ${duration(waiting)}`;
+      else if (c.maxSeconds) description += `，上限 ${duration(c.maxSeconds)}`;
+      description += '。';
       // The limit matters only while it can still stop the recording.
       if (c.phase === 'recording' && c.maxSeconds) text += ` / ${duration(c.maxSeconds)}`;
     }
@@ -132,12 +132,12 @@ export function voiceAnnouncement(c: VoicePillCapture, view: CaptureView) {
     let status = view.text;
     if (recoveryPhase(c)) {
       status += ` ${view.source}`;
-      if (c.phase === 'review' && c.transcript?.trim()) status += ' Transcript available below.';
+      if (c.phase === 'review' && c.transcript?.trim()) status += ' 转录文字已显示在下方。';
     } else if (c.phase === 'transcribing') {
       status = 'Transcribing…';
       if (view.waiting >= STILL_TRANSCRIBING_SECONDS) {
-        status = 'Still transcribing. You can keep typing; Cancel discards this recording.';
+        status = '正在转录，可继续输入。选择“取消”将放弃此录音。';
       }
-    } else if (c.phase === 'recording' && view.quiet) status = 'No input';
+    } else if (c.phase === 'recording' && view.quiet) status = '无声音输入';
     return status;
   }

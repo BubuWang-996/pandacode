@@ -48,18 +48,18 @@ function resetLabel(value?: string | null): string {
   const reset = value ? new Date(value).getTime() : NaN;
   if (!Number.isFinite(reset)) return '';
   const left = reset - Date.now();
-  return left <= 0 ? 'reset due' : left < 86_400_000 ? `resets in ${duration(left)}` : `resets ${new Date(reset).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}`;
+  return left <= 0 ? 'reset due' : left < 86_400_000 ? `${duration(left)} 后重置` : `resets ${new Date(reset).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}`;
 }
 const tone = (value: number) => value >= 95 ? 'exhausted' : value >= 80 ? 'high' : 'normal';
 const name = (id: string) => NAMES[id as ProviderId] ?? id;
 
 function row(task: TrayTask, kind: 'running' | 'waiting' | 'finished'): string {
   const elapsed = duration(Date.now() - task.at);
-  const sub = [task.project, kind === 'finished' ? (elapsed === 'now' ? 'just now' : `${elapsed} ago`) : elapsed].filter(Boolean).join(' · ');
+  const sub = [task.project, kind === 'finished' ? (elapsed === 'now' ? 'just now' : `${elapsed} 前`) : elapsed].filter(Boolean).join(' · ');
   const status = kind === 'running' ? '<span class="tray-spinner" aria-label="运行中"></span>'
     : kind === 'waiting' ? '<span class="tray-pill">回复</span>'
     : task.failed ? `<span class="tray-result failed" aria-label="失败">${icon('close')}</span>` : `<span class="tray-result" aria-label="完成">${icon('check')}</span>`;
-  return `<button type="button" class="tray-row" data-id="${escape(task.id)}"><span class="tray-logo">${providerLogo(task.provider)}</span><span class="tray-text"><span class="tray-title">${escape(task.title || 'Untitled task')}</span><span class="tray-sub">${escape(sub)}</span></span>${status}</button>`;
+  return `<button type="button" class="tray-row" data-id="${escape(task.id)}"><span class="tray-logo">${providerLogo(task.provider)}</span><span class="tray-text"><span class="tray-title">${escape(task.title || '未命名任务')}</span><span class="tray-sub">${escape(sub)}</span></span>${status}</button>`;
 }
 
 /** While PandaCode runs Claude Code for the Claude check, its row says so (and appears for it if it had none). */
@@ -81,7 +81,7 @@ function usageBlock(usage: AgentUsage, asking = false): string {
   const saved = usage.stale && usage.checkedAt > 0 ? `saved ${clockLabel(usage.checkedAt)}` : '';
   const stale = usage.stale ? `<span class="tray-stale" title="${escape(statusLabel(usage))}">${escape(saved || 'stale')}</span>` : '';
   const state = asking && usage.provider === 'claude' ? '<p class="tray-state tray-asking">正在询问 Claude Code…</p>'
-    : !usage.windows.length ? `<p class="tray-state">${escape(statusLabel(usage) || 'No limits reported')}</p>` : '';
+    : !usage.windows.length ? `<p class="tray-state">${escape(statusLabel(usage) || '未报告配额')}</p>` : '';
   return `<div class="tray-usage"><div class="tray-usage-head"><span class="tray-logo">${providerLogo(usage.provider)}</span><span>${escape(name(usage.provider))}</span>${plan}${stale}</div>${windows}${state}</div>`;
 }
 

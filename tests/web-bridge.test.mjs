@@ -285,7 +285,7 @@ test('webOpenExternalUrl refuses other schemes, malformed URLs and embedded cred
   const opened = [];
   win.open = (...args) => { opened.push(args); return null; };
   for (const url of ['javascript:alert(1)', 'file:///etc/passwd', 'not a url', '', 'https://user:pass@example.com/', 'http://user@example.com/', 'data:text/html,hi']) {
-    assert.throws(() => mod.webOpenExternalUrl(url), /Only http and https links without credentials can be opened\./, url);
+    assert.throws(() => mod.webOpenExternalUrl(url), /只能打开不含凭据的 HTTP 和 HTTPS 链接。/, url);
   }
   assert.deepEqual(opened, []);
 });

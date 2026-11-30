@@ -53,19 +53,19 @@ export function artboardWidth(html: string): number {
 }
 
 export function mountDesignCanvas(root: HTMLElement, host: DesignHost) {
-  root.innerHTML = `<div class="design-toolbar" role="toolbar" aria-label="Design canvas">
-      <button type="button" class="icon-button" data-design="comment" aria-pressed="false" aria-label="Comment on an element" title="Comment: click an element">${icon('chat')}</button>
-      <button type="button" class="icon-button" data-design="out" aria-label="Zoom out" title="Zoom out">${icon('minimize')}</button>
-      <button type="button" class="design-zoom" data-design="fit" aria-label="Fit artboards" title="Fit artboards">100%</button>
-      <button type="button" class="icon-button" data-design="in" aria-label="Zoom in" title="Zoom in">${icon('plus')}</button>
-      <button type="button" class="icon-button" data-design="refresh" aria-label="Reload artboards" title="Reload artboards">${icon('refresh')}</button>
-      <button type="button" class="secondary-button design-send" data-design="send" disabled>Send comments to agent</button>
+  root.innerHTML = `<div class="design-toolbar" role="toolbar" aria-label="设计画板">
+      <button type="button" class="icon-button" data-design="comment" aria-pressed="false" aria-label="评论元素" title="点击元素添加评论">${icon('chat')}</button>
+      <button type="button" class="icon-button" data-design="out" aria-label="缩小" title="缩小">${icon('minimize')}</button>
+      <button type="button" class="design-zoom" data-design="fit" aria-label="适应画板" title="适应画板">100%</button>
+      <button type="button" class="icon-button" data-design="in" aria-label="放大" title="放大">${icon('plus')}</button>
+      <button type="button" class="icon-button" data-design="refresh" aria-label="刷新画板" title="刷新画板">${icon('refresh')}</button>
+      <button type="button" class="secondary-button design-send" data-design="send" disabled>向 Agent 发送评论</button>
     </div>
-    <div class="design-viewport" tabindex="0" aria-label="Artboards. Drag to pan, Shift-scroll to pan horizontally, or pinch and Ctrl/Command-scroll to zoom.">
+    <div class="design-viewport" tabindex="0" aria-label="画板。拖动可移动，按住 Shift 滚动可横向移动，双指捏合或按住 Ctrl/Command 滚动可缩放。">
       <div class="design-world"></div>
       <div class="design-empty" hidden></div>
     </div>
-    <section class="design-comments" aria-label="Design comments"></section>`;
+    <section class="design-comments" aria-label="设计评论"></section>`;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const viewport = $('.design-viewport'), world = $('.design-world'), empty = $('.design-empty'), list = $('.design-comments');
   const tool = (name: string) => $<HTMLButtonElement>(`[data-design="${name}"]`);
@@ -124,7 +124,7 @@ export function mountDesignCanvas(root: HTMLElement, host: DesignHost) {
     const context = args();
     const key = context ? `${context.projectId}:${context.sessionId ?? ''}` : '';
     if (key !== contextKey) { contextKey = key; boards.forEach(b => b.el.remove()); boards = []; comments = []; pick = null; fitted = false; }
-    if (!context) { say('Open a project to see its designs.'); renderComments(); return; }
+    if (!context) { say('请先打开项目，再查看设计。'); renderComments(); return; }
     try {
       const [listed, saved] = await Promise.all([host.call<Artboard[]>('design_list', context), host.call<DesignComment[]>('design_comments', context)]);
       if (key !== contextKey) return;
@@ -144,7 +144,7 @@ export function mountDesignCanvas(root: HTMLElement, host: DesignHost) {
       comments = saved;
       layout();
       if (!fitted && boards.length) { fitted = true; fit(); }
-      say(boards.length ? '' : 'No artboards yet. Ask the agent to design a screen; it saves HTML artboards in .pandacode/design/.');
+      say(boards.length ? '' : '暂无画板。可以让 Agent 设计一个界面，HTML 画板会保存在 .pandacode/design/。');
     } catch (error) { say(errorText(error)); }
     renderComments();
   }
@@ -166,16 +166,16 @@ export function mountDesignCanvas(root: HTMLElement, host: DesignHost) {
   function renderComments(): void {
     const open = comments.filter(c => c.status === 'open');
     tool('send').disabled = !open.length;
-    tool('send').textContent = open.length ? `Send ${open.length} comment${open.length === 1 ? '' : 's'} to agent` : 'Send comments to agent';
+    tool('send').textContent = open.length ? `向 Agent 发送 ${open.length} 条评论${open.length === 1 ? '' : 's'}` : 'Send comments to agent';
     const form = pick ? `<form class="design-new"><label class="sr-only" for="design-comment-text">Comment on ${escape(pick.selector)}</label>
-      <textarea id="design-comment-text" rows="2" maxlength="4000" placeholder="Comment on ${escape(pick.selector)}"></textarea>
-      <div><button type="button" class="secondary-button" data-design="cancel">取消</button><button type="submit" class="primary-button">Add comment</button></div></form>` : '';
+      <textarea id="design-comment-text" rows="2" maxlength="4000" placeholder="评论 ${escape(pick.selector)}"></textarea>
+      <div><button type="button" class="secondary-button" data-design="cancel">取消</button><button type="submit" class="primary-button">添加评论</button></div></form>` : '';
     const rows = comments.map((c, i) => `<li class="design-comment${c.status === 'resolved' ? ' resolved' : ''}" data-comment="${escape(c.id)}">
       <span class="design-comment-number">${c.status === 'open' ? open.indexOf(c) + 1 : icon('check')}</span>
       <div><p>${escape(c.text)}</p><small>${escape(c.artboard)} · <code>${escape(c.selector)}</code></small>${c.note ? `<small class="design-note">${escape(c.note)}</small>` : ''}</div>
-      <button type="button" class="icon-button" data-design="toggle" data-index="${i}" aria-label="${c.status === 'open' ? 'Resolve' : 'Reopen'} comment" title="${c.status === 'open' ? 'Resolve' : 'Reopen'}">${icon(c.status === 'open' ? 'check' : 'refresh')}</button>
-      <button type="button" class="icon-button" data-design="delete" data-index="${i}" aria-label="Delete comment" title="删除">${icon('trash')}</button></li>`).join('');
-    list.innerHTML = form + (rows ? `<ol>${rows}</ol>` : commenting || pick ? '' : '<p class="design-hint">Turn on comment mode and click an element to comment on it.</p>');
+      <button type="button" class="icon-button" data-design="toggle" data-index="${i}" aria-label="${c.status === 'open' ? '标为已解决' : '重新打开'} comment" title="${c.status === 'open' ? '标为已解决' : '重新打开'}">${icon(c.status === 'open' ? 'check' : 'refresh')}</button>
+      <button type="button" class="icon-button" data-design="delete" data-index="${i}" aria-label="删除评论" title="删除">${icon('trash')}</button></li>`).join('');
+    list.innerHTML = form + (rows ? `<ol>${rows}</ol>` : commenting || pick ? '' : '<p class="design-hint">打开评论模式，然后点击要评论的元素。</p>');
     list.querySelector('textarea')?.focus();
     paintMarks();
   }
@@ -183,7 +183,7 @@ export function mountDesignCanvas(root: HTMLElement, host: DesignHost) {
     const context = args();
     if (!context) return;
     try { await host.call('design_save_comments', { ...context, comments: next }); comments = next; }
-    catch (error) { (host.notifyError ?? host.notify)(`Could not save design comments: ${errorText(error)}`); }
+    catch (error) { (host.notifyError ?? host.notify)(`无法保存设计评论：${errorText(error)}`); }
     renderComments();
   }
 

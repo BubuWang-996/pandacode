@@ -35,7 +35,7 @@ const GRIP = '<span class="pp-grip" aria-hidden="true"><i></i><i></i><i></i><i><
 const RTF = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 export function ago(at: number): string {
   const s = (at - Date.now()) / 1000, a = Math.abs(s);
-  if (a < 45) return 'just now';
+  if (a < 45) return '刚刚';
   if (a < 3600) return RTF.format(Math.round(s / 60), 'minute');
   if (a < 86400) return RTF.format(Math.round(s / 3600), 'hour');
   return RTF.format(Math.round(s / 86400), 'day');
@@ -47,7 +47,7 @@ function readSaved(): { collapsed: boolean; corner: Corner } {
   } catch { return { collapsed: false, corner: 'tl' }; }
 }
 const failure = (error: unknown) => errorText(error);
-const label = (s: Snapshot) => `Iteration ${s.iteration}: ${s.title}${s.kind === 'idea' ? ' (idea sketch)' : ''}`;
+const label = (s: Snapshot) => `第 ${s.iteration} 次迭代：${s.title}${s.kind === 'idea' ? ' (idea sketch)' : ''}`;
 const fromHtml = (html: string): HTMLElement => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 
 export function mountProgressPip(root: HTMLElement, host: ProgressHost): ProgressPip {
@@ -108,9 +108,9 @@ export function mountProgressPip(root: HTMLElement, host: ProgressHost): Progres
       <p class="pp-note"></p>
       <div class="pp-strip" role="group" aria-label="版本"><div class="pp-strip-inner"><span class="pp-rail" aria-hidden="true"><span class="pp-rail-fill"></span></span>${snaps.map(thumbHtml).join('')}</div></div>
       <div class="pp-bar" role="toolbar" aria-label="进度控制">
-        ${tool('prev', 'Previous iteration', icon('back'))}<button type="button" class="pp-icon pp-play" data-pp="play" aria-label="播放各版" title="播放各版" aria-pressed="false" tabindex="-1"><svg class="pp-ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5" pathLength="1"/></svg><span class="pp-play-icon">${icon('play')}</span></button>${tool('next', 'Next iteration', icon('forward'))}
+        ${tool('prev', '上次迭代', icon('back'))}<button type="button" class="pp-icon pp-play" data-pp="play" aria-label="播放各版" title="播放各版" aria-pressed="false" tabindex="-1"><svg class="pp-ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.5" pathLength="1"/></svg><span class="pp-play-icon">${icon('play')}</span></button>${tool('next', '下次迭代', icon('forward'))}
         <span class="pp-bar-gap"></span>
-        ${tool('marks', 'Show annotations', MARKS, ' aria-pressed="true"')}${tool('compare', 'Compare with the previous iteration', COMPARE, ' aria-pressed="false"')}${tool('enlarge', 'Open large view', ENLARGE)}${tool('clear', 'Clear visual history', icon('trash'))}
+        ${tool('marks', '显示批注', MARKS, ' aria-pressed="true"')}${tool('compare', '与上次迭代比较', COMPARE, ' aria-pressed="false"')}${tool('enlarge', '打开大图', ENLARGE)}${tool('clear', '清除图像历史', icon('trash'))}
       </div>
       <div class="pp-confirm" role="alertdialog" aria-label="清除预览历史" hidden><span></span><button type="button" class="pp-text-button" data-pp="clear-no">取消</button><button type="button" class="pp-text-button is-danger" data-pp="clear-yes">清空</button></div>
     </section>`;
@@ -382,13 +382,13 @@ export function mountProgressPip(root: HTMLElement, host: ProgressHost): Progres
   function confirmClear(on: boolean): void {
     const confirm = q<HTMLElement>('.pp-confirm'), bar = q<HTMLElement>('.pp-bar'); if (!confirm || !bar) return;
     confirm.hidden = !on; bar.hidden = on;
-    if (on) { stopPlay(); q('span', confirm)!.textContent = `从此对话中清除 ${total() === 1 ? 'this snapshot' : `all ${total()} iterations`}？`; play(confirm, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 260); q<HTMLElement>('[data-pp="clear-no"]')?.focus(); }
+    if (on) { stopPlay(); q('span', confirm)!.textContent = `从此对话中清除 ${total() === 1 ? '这张快照' : `所有 ${total()} 次迭代`}？`; play(confirm, [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 260); q<HTMLElement>('[data-pp="clear-no"]')?.focus(); }
     else q<HTMLElement>('[data-pp="clear"]')?.focus();
   }
   async function clear(): Promise<void> {
     const id = sessionId;
     try { await host.call('progress_clear', { sessionId: id }); }
-    catch (error) { (host.notifyError ?? host.notify)(`Could not clear visual progress. ${failure(error)}`); return; }
+    catch (error) { (host.notifyError ?? host.notify)(`无法清除视觉进度。${failure(error)}`); return; }
     if (id !== sessionId) return;
     snaps = []; index = 0; render();
     document.querySelector<HTMLElement>('#prompt')?.focus();
@@ -488,7 +488,7 @@ export function mountProgressPip(root: HTMLElement, host: ProgressHost): Progres
     catch (error) { console.warn('progress_list failed', error); return; }
     if (ticket !== loadTicket || id !== sessionId) return;
     const valid = (Array.isArray(list) ? list : []).filter(s => s && typeof s.id === 'string' && Number.isFinite(s.iteration))
-      .map(s => ({ ...s, title: String(s.title ?? `Iteration ${s.iteration}`), annotations: Array.isArray(s.annotations) ? s.annotations : [] }))
+      .map(s => ({ ...s, title: String(s.title ?? `第 ${s.iteration} 次迭代`), annotations: Array.isArray(s.annotations) ? s.annotations : [] }))
       .sort((a, b) => a.iteration - b.iteration || a.createdAt - b.createdAt);
     const old = snaps, first = !old.length, atLatest = index >= old.length - 1, viewing = current()?.id;
     const appended = !first && valid.length > old.length && old.every((s, i) => valid[i].id === s.id);

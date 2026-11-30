@@ -50,7 +50,34 @@ fn fail(error: &str, data_dir: Option<&std::path::Path>, show: impl FnOnce(&str,
 
 /// Never returns: the process exits with status 1 once the user closed the dialog.
 pub fn desktop_startup_failed(error: &dyn std::fmt::Display) -> ! {
-    std::process::exit(fail(&error.to_string(), super::app_data_dir().as_deref(), show_error, super::notify_exit))
+    let detail = error.to_string();
+    let data_dir = super::app_data_dir();
+    #[cfg(target_os = "windows")]
+    let show = |_: &str, note: &str| show_error(&windows_body(&detail, data_dir.as_deref()), note);
+    #[cfg(not(target_os = "windows"))]
+    let show = show_error;
+    std::process::exit(fail(&detail, data_dir.as_deref(), show, super::notify_exit))
+}
+
+#[cfg(any(test, target_os = "windows"))]
+fn windows_body(error: &str, data_dir: Option<&std::path::Path>) -> String {
+    let summary = if error.starts_with("database disk image is malformed") || error.starts_with("file is not a database") {
+        Some("PandaCode 无法读取数据库。")
+    } else if error.starts_with("unable to open database file") {
+        Some("PandaCode 无法打开数据库文件。")
+    } else if error.starts_with("database is locked") {
+        Some("数据库正被占用。")
+    } else {
+        None
+    };
+    let mut message = match summary {
+        Some(summary) => format!("{summary}\n\n原始错误：{error}"),
+        None => format!("原始错误：{error}"),
+    };
+    if let Some(dir) = data_dir {
+        message.push_str(&format!("\n\n如果反复出现，请检查 PandaCode 的数据文件夹：\n{}", dir.display()));
+    }
+    message
 }
 
 /// A blocking native alert. Setup runs on the main thread, where the dialog plugin's
@@ -116,6 +143,17 @@ mod tests {
             // The Linux helpers' text: no data folder in another program's arguments.
             "note PandaCode could not start.\nThe database is corrupt.",
         ]);
+    }
+
+    #[test]
+    fn windows_startup_explains_only_known_database_errors_and_keeps_diagnostics() {
+        let folder = std::path::Path::new("C:/PandaCode data");
+        let detail = "unable to open database file: C:/PandaCode data/kingcode.sqlite3";
+        let text = windows_body(detail, Some(folder));
+        assert!(text.starts_with("PandaCode 无法打开数据库文件。"));
+        assert!(text.contains(detail));
+        assert!(text.ends_with("C:/PandaCode data"));
+        assert_eq!(windows_body("unclassified failure", None), "原始错误：unclassified failure");
     }
 
     #[test]

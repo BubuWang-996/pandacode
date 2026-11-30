@@ -18,6 +18,68 @@ export interface ModelCardView {
   busyWith?: string;
 }
 
+// The catalog still owns the model IDs, weight files and benchmark metadata.
+const MODEL_DESCRIPTIONS_ZH = new Map([
+  ['handy-computer/parakeet-unified-en-0.6b-gguf', '仅支持英语的 6 亿参数 Parakeet，支持流式转录，适合日常听写。'],
+  ['handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf', 'NVIDIA 的 6 亿参数流式转录模型，支持欧亚 28 种语言，能自动检测语言。'],
+  ['handy-computer/canary-180m-flash-gguf', '1.8 亿参数 Canary，支持英语、德语、西班牙语和法语。运行快，支持翻译。'],
+  ['handy-computer/cohere-transcribe-03-2026-gguf', 'Cohere 的 20 亿参数模型，支持意大利语、希腊语、波兰语、阿拉伯语、日语和越南语等 14 种语言。'],
+  ['handy-computer/whisper-medium-gguf', 'OpenAI 的中等规模 Whisper，支持 99 种语言及语言检测和翻译。在 CPU 上较慢。'],
+  ['handy-computer/Voxtral-Mini-4B-Realtime-2602-gguf', 'Mistral 的 40 亿参数 Voxtral，支持 13 种语言的流式转录。在 Apple Silicon 或独立 GPU 上速度更好。'],
+  ['handy-computer/parakeet-ultra-gguf', 'Moondream 重新训练的 Parakeet TDT v3，支持 25 种欧洲语言。在噪声和长录音中更准确。'],
+  ['handy-computer/parakeet-tdt-0.6b-v3-gguf', 'NVIDIA 的 6 亿参数 Parakeet TDT v3，支持 25 种欧洲语言和语言检测，运行速度快。'],
+  ['handy-computer/parakeet-tdt-0.6b-v2-gguf', 'NVIDIA 的 6 亿参数 Parakeet TDT v2，仅支持英语，速度快且准确。'],
+  ['handy-computer/Qwen3-ASR-0.6B-gguf', '阿里巴巴的 6 亿参数 Qwen3-ASR 支持普通话、粤语等 30 种语言，可检测语言。'],
+  ['handy-computer/Fun-ASR-MLT-Nano-2512-gguf', '8 亿参数 Fun-ASR，支持 31 种语言，以欧亚语言为主。目录中日语错误率最低。'],
+  ['handy-computer/canary-1b-v2-gguf', 'NVIDIA 的 10 亿参数 Canary v2，支持 25 种欧洲语言及与英语的双向翻译。'],
+  ['handy-computer/canary-qwen-2.5b-gguf', 'NVIDIA 的 25 亿参数 Canary-Qwen，仅支持英语，准确度高，无 GPU 时较慢。'],
+  ['handy-computer/cohere-transcribe-arabic-07-2026-gguf', 'Cohere 的 20 亿参数模型，针对阿拉伯语调优，也能转录英语。'],
+  ['handy-computer/Fun-ASR-Nano-2512-gguf', '8 亿参数 Fun-ASR，支持普通话、英语和日语。'],
+  ['handy-computer/gigaam-v3-e2e-ctc-gguf', '仅支持俄语的 GigaAM v3 CTC。转录很快，输出带标点的规范文本。'],
+  ['handy-computer/gigaam-v3-e2e-rnnt-gguf', '仅支持俄语的 GigaAM v3 RNN-T。输出带标点的规范文本，速度低于 CTC 版本。'],
+  ['handy-computer/granite-speech-5.0-470m-turboctc-gguf', '仅支持英语的 4.7 亿参数 IBM Granite Speech 5.0，使用 CTC 解码器，在 GPU 上尤其快。'],
+  ['handy-computer/granite-speech-4.1-2b-gguf', 'IBM 的 20 亿参数 Granite Speech 4.1，支持英语、法语、德语、西班牙语、葡萄牙语和日语，可翻译。'],
+  ['handy-computer/parakeet-tdt_ctc-110m-gguf', '仅支持英语的 1.1 亿参数 Parakeet。下载较小，CPU 转录也很快。'],
+  ['handy-computer/multitalker-parakeet-streaming-0.6b-v1-gguf', '仅支持英语的流式 Parakeet，适合有重叠发言的会议。'],
+  ['handy-computer/Qwen3-ASR-1.7B-gguf', '阿里巴巴的 17 亿参数 Qwen3-ASR，支持普通话、粤语等 30 种语言。在 Apple Silicon 或 GPU 上速度更好。'],
+  ['handy-computer/SenseVoiceSmall-gguf', '支持普通话、英语、日语和韩语的小型快速模型。也支持粤语，粤语识别准确率较低。'],
+  ['handy-computer/Voxtral-Mini-3B-2507-gguf', 'Mistral 的 30 亿参数 Voxtral Mini，支持 8 种语言和翻译。在 Apple Silicon 或 GPU 上速度更好。'],
+  ['handy-computer/whisper-small-gguf', '小型 OpenAI Whisper，支持 99 种语言，以及语言检测和翻译。'],
+  ['handy-computer/whisper-large-v3-turbo-gguf', '更快的精简版 Whisper Large v3，支持 100 种语言及语言检测，无 GPU 时较慢。'],
+  ['handy-computer/Breeze-ASR-25-gguf', '针对台湾普通话和英语混说调优的 Whisper。输出繁体字，不加标点。'],
+  ['handy-computer/whisper-large-v3-gguf', 'OpenAI 的 Whisper Large v3，支持 100 种语言，以及语言检测和翻译，适合在 GPU 上使用。'],
+  ['handy-computer/canary-1b-flash-gguf', 'NVIDIA 的 10 亿参数 Canary Flash，支持英语、德语、西班牙语和法语转录及翻译，速度快。'],
+  ['handy-computer/gigaam-v3-ctc-gguf', '仅支持俄语的 GigaAM v3 CTC，速度很快，输出没有端到端版本提供的标点。'],
+  ['handy-computer/gigaam-v3-rnnt-gguf', '仅支持俄语的 GigaAM v3 RNN-T，输出没有端到端版本提供的标点。'],
+  ['handy-computer/granite-4.0-1b-speech-gguf', 'IBM 的 Granite Speech 4.0，支持英语、法语、德语、西班牙语、葡萄牙语和日语，可翻译。'],
+  ['handy-computer/granite-speech-4.1-2b-nar-gguf', '非自回归的 Granite Speech 4.1，支持英语、法语、德语、西班牙语和葡萄牙语。'],
+  ['handy-computer/granite-speech-4.1-2b-plus-gguf', 'Granite Speech 4.1 Plus，支持英语、法语、德语、西班牙语和葡萄牙语，可输出字词时间戳。'],
+  ['handy-computer/moonshine-base-gguf', '仅支持英语的 6,200 万参数 Moonshine。下载小、速度快，准确率低于更大模型。'],
+  ['handy-computer/moonshine-streaming-medium-gguf', '仅支持英语的流式 Moonshine，是三个流式版本中最准确的。'],
+  ['handy-computer/moonshine-streaming-small-gguf', '仅支持英语的流式 Moonshine，速度和准确率介于 Tiny 与 Medium 之间。'],
+  ['handy-computer/moonshine-streaming-tiny-gguf', '仅支持英语的 4,400 万参数流式 Moonshine。体积小、速度快，准确率较低。'],
+  ['handy-computer/moonshine-tiny-gguf', '仅支持英语的 2,700 万参数 Moonshine。下载体积最小，速度很快，准确率较低。'],
+  ['handy-computer/moss-transcribe-diarize-gguf', '9 亿参数 MOSS 模型，支持英语和普通话，适合多人长录音。'],
+  ['handy-computer/nemotron-speech-streaming-en-0.6b-gguf', 'NVIDIA 的 6 亿参数流式 Nemotron，仅支持英语，用于低延迟实时转录。'],
+  ['handy-computer/orukeet-gguf', 'Oruk AI 重新训练的 Parakeet TDT v3，支持 25 种欧洲语言，错误率低于原版。'],
+  ['handy-computer/parakeet-ctc-0.6b-gguf', '仅支持英语的 6 亿参数 Parakeet，使用 CTC 解码器，运行快。'],
+  ['handy-computer/parakeet-ctc-1.1b-gguf', '仅支持英语的 11 亿参数 Parakeet，使用 CTC 解码器，体积和耗时高于 6 亿参数版。'],
+  ['handy-computer/parakeet-primeline-gguf', 'Primeline 针对德语调优的 Parakeet TDT v3，仍支持 25 种欧洲语言。'],
+  ['handy-computer/parakeet-rnnt-0.6b-gguf', '仅支持英语的 6 亿参数 Parakeet，使用 RNN-T 解码器，运行快。'],
+  ['handy-computer/parakeet-rnnt-1.1b-gguf', '仅支持英语的 11 亿参数 Parakeet，使用 RNN-T 解码器，体积和耗时高于 6 亿参数版。'],
+  ['handy-computer/parakeet-tdt_ctc-1.1b-gguf', '仅支持英语的 11 亿参数 Parakeet，使用混合 TDT-CTC 解码器。'],
+  ['handy-computer/parakeet-tdt-1.1b-gguf', '仅支持英语的 11 亿参数 Parakeet TDT，体积和耗时高于 6 亿参数 v2。'],
+  ['handy-computer/Voxtral-Small-24B-2507-gguf', 'Mistral 的 240 亿参数 Voxtral Small，支持 8 种语言和翻译。需下载 26 GB，内存要求较高。'],
+  ['handy-computer/whisper-base-gguf', '小型 Whisper Base，支持 99 种语言，以及语言检测和翻译。速度快，准确率相对较低。'],
+  ['handy-computer/whisper-base.en-gguf', '仅支持英语的 Whisper Base。体积小、速度快，英语错误率低于 99 语言版 Base。'],
+  ['handy-computer/whisper-large-gguf', 'Whisper Large 初版（v1），支持 99 种语言，以及语言检测和翻译。无 GPU 时较慢。'],
+  ['handy-computer/whisper-large-v2-gguf', 'Whisper Large v2，支持 99 种语言，以及语言检测和翻译。无 GPU 时较慢。'],
+  ['handy-computer/whisper-medium.en-gguf', '仅支持英语的 Whisper Medium，识别准确，速度低于相近规模的 Parakeet。'],
+  ['handy-computer/whisper-small.en-gguf', '仅支持英语的 Whisper Small，体积较小，速度和准确率适中。'],
+  ['handy-computer/whisper-tiny-gguf', '体积最小的 Whisper，支持 99 种语言、语言检测和翻译。速度很快，准确率较低。'],
+  ['handy-computer/whisper-tiny.en-gguf', '仅支持英语的 Whisper Tiny，体积小、速度快，准确率较低。'],
+]);
+
 const STAR = '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8Z"/></svg>';
 
 /** Decimal units, as download sizes are usually quoted: 705 MB, 1.6 GB. */
@@ -56,14 +118,14 @@ function bestLanguage(model: VoiceLocalModel): string | undefined {
 
 function accuracyFact(model: VoiceLocalModel, code: string): string {
   const score = model.benchmark?.accuracy?.[code];
-  if (!validScore(score)) return `${escape(languageName(code))}: not benchmarked`;
+  if (!validScore(score)) return `${escape(languageName(code))}：尚无基准测试`;
   return `${escape(languageName(code))}: <strong>${escape(score.grade)}</strong> （错误率 ${score.errorPercent.toFixed(2)}%）`;
 }
 
 function speedFact(model: VoiceLocalModel): string {
-  if (!model.benchmark) return 'Not benchmarked yet';
+  if (!model.benchmark) return '尚无基准测试';
   const speed = formatSeconds(model.benchmark.secondsPer30s);
-  return speed ? `Speed: <strong>${speed}</strong> / 30 s` : 'Speed not measured';
+  return speed ? `速度：<strong>${speed}</strong> / 30 s` : '未测量速度';
 }
 
 /** Accuracy for each selected language (or the best one), speed, language count, size and licence. Every fact
@@ -75,7 +137,7 @@ export function modelFactsHtml(model: VoiceLocalModel, selected: readonly string
   const count = Array.isArray(model.languages) ? model.languages.length : 0;
   const facts = [
     ...languages.map(code => accuracyFact(model, code)), speedFact(model),
-    `${count} ${count === 1 ? 'language' : 'languages'}`, formatSize(model.size), licenseHtml(model),
+    `${count} 种语言`, formatSize(model.size), licenseHtml(model),
   ];
   const groups = facts.map(fact => `<span class="voice-model-fact"><span class="voice-model-dot" aria-hidden="true">·</span>${fact}</span>`);
   return `<div class="voice-model-facts-clip"><p class="voice-model-facts">${groups.join('')}</p></div>`;
@@ -96,7 +158,7 @@ export function licenseLabel(id: string): string {
 function licenseHtml(model: VoiceLocalModel): string {
   let url: URL | undefined;
   try { url = model.licenseUrl ? new URL(model.licenseUrl) : undefined; } catch { url = undefined; }
-  const license = escape(typeof model.license === 'string' && model.license ? licenseLabel(model.license) : 'Unknown licence');
+  const license = escape(typeof model.license === 'string' && model.license ? licenseLabel(model.license) : '未知许可证');
   if (url?.protocol !== 'https:') return license;
   return `<a class="voice-model-license" href="${escape(url.href)}" target="_blank" rel="noopener noreferrer">${license}</a>`;
 }
@@ -119,7 +181,7 @@ function badgesHtml(model: VoiceLocalModel): string {
 
 function progressHtml(model: VoiceLocalModel): string {
   const fraction = downloadFraction(model), percent = Math.round(fraction * 100), name = escape(model.name);
-  const label = model.state === 'verifying' ? 'Verifying…' : `Downloading ${percent}% of ${formatSize(model.size)}`;
+  const label = model.state === 'verifying' ? 'Verifying…' : `正在下载，${percent}%（共 ${formatSize(model.size)}）`;
   const value = model.state === 'verifying' ? '' : ` aria-valuenow="${percent}"`;
   return `<div class="voice-model-progress"><span class="voice-model-progress-track" role="progressbar" aria-label="下载 ${name}" aria-valuemin="0" aria-valuemax="100"${value} aria-valuetext="${label}">`
     + `<span class="voice-model-progress-fill" style="--voice-progress:${fraction.toFixed(4)}"></span></span>`
@@ -130,7 +192,7 @@ function deleteConfirmHtml(model: VoiceLocalModel, busy: boolean): string {
   const id = escape(model.id), name = escape(model.name), disabled = busy ? ' disabled' : '';
   return `<span class="voice-model-confirm" role="status">删除 ${name}？这会释放 ${formatSize(model.size)} 空间。</span>`
     + `<button type="button" class="ds-btn" data-voice-model-keep="${id}" aria-label="保留 ${name}"${disabled}>取消</button>`
-    + `<button type="button" class="ds-btn voice-model-danger" data-voice-model-confirm-delete="${id}" aria-label="确认删除 ${name}"${disabled}>${busy ? 'Deleting…' : 'Delete'}</button>`;
+    + `<button type="button" class="ds-btn voice-model-danger" data-voice-model-confirm-delete="${id}" aria-label="确认删除 ${name}"${disabled}>${busy ? 'Deleting…' : '删除'}</button>`;
 }
 
 function testButtonHtml(model: VoiceLocalModel, test: ModelTest | undefined): string {
@@ -143,12 +205,12 @@ function testButtonHtml(model: VoiceLocalModel, test: ModelTest | undefined): st
 function installedActions(model: VoiceLocalModel, view: ModelCardView): string {
   const id = escape(model.id), name = escape(model.name);
   const select = model.active
-    ? `<button type="button" class="ds-btn voice-model-selected" aria-disabled="true" aria-label="${name} selected">${icon('check')}已选择</button>${testButtonHtml(model, view.test)}`
+    ? `<button type="button" class="ds-btn voice-model-selected" aria-disabled="true" aria-label="已选用 ${name}">${icon('check')}已选择</button>${testButtonHtml(model, view.test)}`
     : `<button type="button" class="ds-btn-primary" data-voice-model-select="${id}" aria-label="选择 ${name}"${view.pending.has(`select:${model.id}`) ? ' disabled' : ''}>选择</button>`;
   // Native refuses to delete a model under test, so its Delete waits until the test is stopped and transcribed.
   const testing = view.test?.modelId === model.id && (view.test.phase === 'recording' || view.test.phase === 'transcribing');
-  const tip = testing ? 'Stop the model test first' : 'Delete';
-  const remove = `<button type="button" class="ds-btn ds-btn-icon" data-voice-model-delete="${id}" aria-label="Delete ${name}" data-tip="${tip}"${testing ? ' disabled' : ''}>${icon('trash')}</button>`;
+  const tip = testing ? '请先停止模型测试' : '删除';
+  const remove = `<button type="button" class="ds-btn ds-btn-icon" data-voice-model-delete="${id}" aria-label="删除 ${name}" data-tip="${tip}"${testing ? ' disabled' : ''}>${icon('trash')}</button>`;
   return select + remove;
 }
 
@@ -167,7 +229,7 @@ function actionsHtml(model: VoiceLocalModel, view: ModelCardView): string {
 export function waitReasonId(model: Pick<VoiceLocalModel, 'id'>): string {
   return `voice-model-wait-${model.id.replace(/[^A-Za-z0-9_-]/g, '-')}`;
 }
-export function waitReason(busyWith: string): string { return `Wait for ${busyWith} to finish or cancel it`; }
+export function waitReason(busyWith: string): string { return `请等待 ${busyWith} 执行完毕，或取消该操作。`; }
 
 /** Download, or Resume for a partial file; while another model downloads it stays focusable but waits (aria-disabled),
  * described by the reason, which Settings also shows in its status line when the button is pressed. */
@@ -176,20 +238,20 @@ function downloadButtonHtml(model: VoiceLocalModel, view: ModelCardView): string
   const disabled = view.unsupported || view.pending.has(`download:${model.id}`) ? ' disabled' : '';
   const reason = !disabled && view.busyWith ? escape(waitReason(view.busyWith)) : '';
   const waiting = reason ? ` aria-disabled="true" aria-describedby="${waitReasonId(model)}" data-tip="${reason}"` : '';
-  const label = partial ? `Resume downloading ${name}` : `Download ${name}`;
-  return `<button type="button" class="ds-btn" data-voice-model-download="${id}" aria-label="${label}"${disabled}${waiting}>${icon('download')}${partial ? `Resume (${partial}%)` : 'Download'}</button>`
+  const label = partial ? `继续下载 ${name}` : `下载 ${name}`;
+  return `<button type="button" class="ds-btn" data-voice-model-download="${id}" aria-label="${label}"${disabled}${waiting}>${icon('download')}${partial ? `继续下载（${partial}%）` : '下载'}</button>`
     + (reason ? `<span id="${waitReasonId(model)}" hidden>${reason}</span>` : '');
 }
 
 /** What a finished test heard, as shown on the card and announced (`modelTestAnnouncement`). */
 function transcriptText(test: ModelTest): string {
-  return test.text?.trim() || 'No speech recognized. Try again.';
+  return test.text?.trim() || '未识别到语音，请重试。';
 }
 /** The polite announcement for a model test, written into the Transcription card's persistent live region (a
  * region created together with its text is not reliably announced). Empty when there is nothing new to say. */
 export function modelTestAnnouncement(test: ModelTest | undefined, name: string): string {
-  if (test?.phase === 'recording') return `Testing ${name}. Say a sentence, then stop.`;
-  if (test?.phase === 'done') return `${name} heard: ${transcriptText(test)}`;
+  if (test?.phase === 'recording') return `正在测试 ${name}。请说一句话，然后停止录音。`;
+  if (test?.phase === 'done') return `${name} 识别到：${transcriptText(test)}`;
   return '';
 }
 
@@ -209,6 +271,6 @@ export function modelCardHtml(model: VoiceLocalModel, view: ModelCardView): stri
   const focusable = model.state === 'downloading' || model.state === 'verifying' ? ' tabindex="-1"' : '';
   return `<div role="listitem" class="ds-card-inner voice-model-card" data-model-id="${escape(model.id)}" data-state="${model.state}"${model.active ? ' data-active' : ''}${focusable} aria-label="${escape(model.name)}">`
     + `<div class="voice-model-head"><h5 class="voice-model-name">${escape(model.name)}</h5>${badgesHtml(model)}</div>`
-    + `<p class="voice-model-description">${escape(model.description ?? '')}</p>${modelFactsHtml(model, view.selectedLanguages)}`
+    + `<p class="voice-model-description">${escape(MODEL_DESCRIPTIONS_ZH.get(model.id) ?? model.description ?? '')}</p>${modelFactsHtml(model, view.selectedLanguages)}`
     + `<div class="voice-model-actions">${actionsHtml(model, view)}</div>${noticeHtml(model, view)}</div>`;
 }

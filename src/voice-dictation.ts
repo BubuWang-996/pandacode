@@ -237,7 +237,7 @@ class VoiceDictation {
     const prompt = this.prompt;
     if (!this.captures.owns(c)) return;
     if (!this.visible() || !prompt || (!explicit && (c.detached || c.reviewRequired))) { this.captures.review(c); return; }
-    if (!explicit && this.selectionNeedsReview) { this.captures.review(c, 'Draft changed. Transcript ready to insert.'); return; }
+    if (!explicit && this.selectionNeedsReview) { this.captures.review(c, '草稿已更改，可以插入转录文字。'); return; }
     if (prompt.disabled) { this.captures.review(c, 'Transcript ready. Restore your draft to insert.'); return; }
     if (this.composing) { this.captures.review(c, 'Finish composing, then choose Insert at cursor.'); return; }
     if (!explicit && !this.foreground()) { this.captures.review(c, 'Transcript ready. Return to your draft to insert.'); return; }
@@ -246,7 +246,7 @@ class VoiceDictation {
     if (afterSend && prompt.value) { this.captures.review(c); return; }
     const range = explicit || afterSend ? { start: prompt.selectionStart, end: prompt.selectionEnd }
       : c.anchor && voiceInsertionRange(c.anchor, prompt.value, this.revision !== c.anchorRevision);
-    if (!range) { this.captures.review(c, prompt.value ? 'Draft changed. Transcript ready to insert.' : undefined); return; }
+    if (!range) { this.captures.review(c, prompt.value ? '草稿已更改，可以插入转录文字。' : undefined); return; }
     this.applyInsertion(c, range, explicit);
   }
   private async start() {

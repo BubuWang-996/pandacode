@@ -20,20 +20,20 @@ export interface ModelTiersOptions {
 const TIERS: Tier[] = ['S', 'A', 'B', 'C', 'D'];
 /** Row order for arrow keys; `null` is the Unranked tray. */
 const ROWS: (Tier | null)[] = [...TIERS, null];
-const HELP = 'Your tiers weigh most in Panda Router\'s picks: a ranked model\'s chance of success is 70% its tier and 30% the router\'s own rating, so a higher tier is usually tried first. Unranked models keep the router\'s own rating.';
-const UNRATED = 'Panda Router has no rating for this model. Ranking it lets the router use it.';
+const HELP = '评估成功率时，有分级的模型按分级占 70%、路由评分占 30% 计算，通常先尝试更高等级。未分级的模型沿用路由自身的评分。';
+const UNRATED = 'Panda Router 暂无此模型的评分。手动分级后，路由即可选用。';
 /** Pointer travel before a press becomes a drag. */
 const DRAG_SLOP = 4;
-const rowName = (tier: Tier | null) => tier ? `tier ${tier}` : 'Unranked';
+const rowName = (tier: Tier | null) => tier ? `tier ${tier}` : '未分级';
 
 export function modelTiersHtml(): string {
-  return `<div class="settings-group model-tiers" role="group" aria-label="Rank models" aria-busy="true" tabindex="-1">
-    <div class="setting-row"><div><strong>Rank models ${infoMark(HELP, 'About ranking models')}</strong></div>
-      <div class="tier-reset-area"><button type="button" class="secondary-button tier-add" aria-haspopup="menu" hidden>Add model…</button><button type="button" class="secondary-button tier-reset" disabled>重置</button>
-        <span class="tier-reset-confirm" hidden><span>Clear all tiers?</span><button type="button" class="secondary-button tier-reset-yes">Clear tiers</button><button type="button" class="secondary-button tier-reset-no">取消</button></span></div></div>
+  return `<div class="settings-group model-tiers" role="group" aria-label="模型分级" aria-busy="true" tabindex="-1">
+    <div class="setting-row"><div><strong>Rank models ${infoMark(HELP, '关于模型分级')}</strong></div>
+      <div class="tier-reset-area"><button type="button" class="secondary-button tier-add" aria-haspopup="menu" hidden>添加模型…</button><button type="button" class="secondary-button tier-reset" disabled>重置</button>
+        <span class="tier-reset-confirm" hidden><span>清空所有分级？</span><button type="button" class="secondary-button tier-reset-yes">清空分级</button><button type="button" class="secondary-button tier-reset-no">取消</button></span></div></div>
     <div class="tier-list">${ROWS.map(tier => tier
-      ? `<div class="tier-row" data-tier="${tier}"><div class="tier-label" aria-hidden="true">${tier}</div><div class="tier-body" role="group" aria-label="Tier ${tier}"></div></div>`
-      : `<div class="tier-row tier-unranked" data-tier=""><div class="tier-tray-title" aria-hidden="true">Unranked</div><div class="tier-body" role="group" aria-label="Unranked"><p class="tier-empty">加载中…</p></div></div>`).join('')}</div>
+      ? `<div class="tier-row" data-tier="${tier}"><div class="tier-label" aria-hidden="true">${tier}</div><div class="tier-body" role="group" aria-label="${tier} 级"></div></div>`
+      : `<div class="tier-row tier-unranked" data-tier=""><div class="tier-tray-title" aria-hidden="true">Unranked</div><div class="tier-body" role="group" aria-label="未分级"><p class="tier-empty">加载中…</p></div></div>`).join('')}</div>
     <p class="sr-only tier-live" aria-live="polite"></p>
   </div>`;
 }
@@ -72,7 +72,7 @@ export function mountModelTiers(group: HTMLElement, options: ModelTiersOptions):
       + `<span class="tier-logos">${m.providers.map(p => providerLogo(p, 'tier-logo')).join('')}</span><span class="tier-name">${escape(m.name)}</span>`
       + (dupe ? `<span class="tier-providers" data-tip="${escape(detail)}">${escape(detail)}</span>` : '')
       + (m.rated ? '' : `<span class="tier-unrated" data-tip="${escape(UNRATED)}" aria-hidden="true"></span>`) + '</button>'
-      + `<button type="button" class="tier-chip-menu" data-key="${escape(m.key)}" aria-haspopup="menu" aria-label="Move ${escape(label)} to…"${loaded ? '' : ' disabled'}>${icon('more')}</button></span>`;
+      + `<button type="button" class="tier-chip-menu" data-key="${escape(m.key)}" aria-haspopup="menu" aria-label="移动 ${escape(label)} 到…"${loaded ? '' : ' disabled'}>${icon('more')}</button></span>`;
   };
   const render = () => {
     if (dragging) { renderLater = true; return; }
@@ -85,7 +85,7 @@ export function mountModelTiers(group: HTMLElement, options: ModelTiersOptions):
       const chips = models.filter(m => placeOf(m.key) === tier).map(chip).join('');
       const error = tier || !loadError ? '' : `<p class="tier-empty tier-error" role="alert">Models could not load: ${escape(loadError)} <button type="button" class="secondary-button tier-retry">重试</button></p>`;
       const note = !tier && pauseNote ? `<p class="tier-empty" role="status">${escape(pauseNote)}</p>` : '';
-      const empty = tier || loadError || pauseNote ? '' : `<p class="tier-empty">${loaded ? 'Every model is ranked.' : 'Loading…'}</p>`;
+      const empty = tier || loadError || pauseNote ? '' : `<p class="tier-empty">${loaded ? '所有模型均已分级。' : 'Loading…'}</p>`;
       row.querySelector('.tier-body')!.innerHTML = error + note + (chips || empty);
     });
     if (focusKey && focusClass) list.querySelector<HTMLElement>(`.${focusClass.split(' ')[0]}[data-key="${CSS.escape(focusKey)}"]`)?.focus();
@@ -99,7 +99,7 @@ export function mountModelTiers(group: HTMLElement, options: ModelTiersOptions):
       if (mine === version && !disposed) { shown = saved; render(); }
     } catch (cause) {
       if (disposed) return;
-      if (mine === version) { shown = saved; render(); announce('Your tiers could not be saved.'); }
+      if (mine === version) { shown = saved; render(); announce('无法保存模型分级。'); }
       options.fail(cause);
     }
   };
@@ -113,7 +113,7 @@ export function mountModelTiers(group: HTMLElement, options: ModelTiersOptions):
     if ((shown[key] ?? null) === tier) { render(); return; }
     const { [key]: _, ...rest } = shown;
     save(tier ? { ...rest, [key]: tier } : rest);
-    announce(`${nameOf(key)} moved to ${rowName(tier)}.`);
+    announce(`已将 ${nameOf(key)} 移到 ${rowName(tier)}。`);
   };
   const focusChip = (key: string, part: 'tier-chip' | 'tier-chip-menu') => list.querySelector<HTMLElement>(`.${part}[data-key="${CSS.escape(key)}"]`)?.focus();
 
@@ -144,7 +144,7 @@ export function mountModelTiers(group: HTMLElement, options: ModelTiersOptions):
       // Keeps Settings open.
       event.preventDefault(); event.stopPropagation();
       const from = held.from; held = null; render();
-      announce(`${nameOf(key)} stays in ${rowName(from)}.`);
+      announce(`${nameOf(key)} 保留在 ${rowName(from)}。`);
     }
   });
   list.addEventListener('focusout', event => {
@@ -190,8 +190,8 @@ export function mountModelTiers(group: HTMLElement, options: ModelTiersOptions):
     if (same) return;
     menuAnchor = trigger;
     closeMenu = openChoiceMenu({
-      anchor: trigger, title: `Move ${nameOf(key)} to`,
-      items: ROWS.map(tier => ({ id: tier ?? 'U', label: tier ? `Tier ${tier}` : 'Unranked', selected: tier === current })),
+      anchor: trigger, title: `移动 ${nameOf(key)} 到`,
+      items: ROWS.map(tier => ({ id: tier ?? 'U', label: tier ? `${tier} 级` : '未分级', selected: tier === current })),
       onSelect: id => { moved = key; move(key, id === 'U' ? null : id as Tier); },
       // The trigger was redrawn in the chip's new row; focus that copy.
       onClose: () => { closeMenu = null; menuAnchor = null; if (moved) focusChip(moved, 'tier-chip-menu'); moved = null; },
@@ -203,7 +203,7 @@ export function mountModelTiers(group: HTMLElement, options: ModelTiersOptions):
   confirm.querySelector('.tier-reset-no')!.addEventListener('click', () => { endReset(); reset.focus(); });
   // Reset is disabled now, so focus lands on the first chip, else the group.
   confirm.querySelector('.tier-reset-yes')!.addEventListener('click', () => {
-    save({}); announce('All tiers cleared.'); endReset();
+    save({}); announce('已清空分级。'); endReset();
     (list.querySelector<HTMLElement>('.tier-chip') ?? group).focus();
   });
 
@@ -274,7 +274,7 @@ export function mountModelTiers(group: HTMLElement, options: ModelTiersOptions):
     let picked: RoutingCatalog[number] | undefined;
     menuAnchor = add;
     closeMenu = openChoiceMenu({
-      anchor: add, title: 'Add a model from', actions: true,
+      anchor: add, title: '选择模型来源', actions: true,
       items: limited.map(p => ({ id: p.id, label: p.name, provider: p.id })),
       onSelect: id => { picked = limited.find(p => p.id === id); },
       onClose: () => {

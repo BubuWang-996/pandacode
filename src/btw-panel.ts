@@ -200,8 +200,8 @@ export class BtwPanel {
     const title = side.session.title.startsWith(TITLE_PREFIX) ? side.session.title.slice(TITLE_PREFIX.length) : side.session.title;
     const head = root.querySelector<HTMLElement>('.btw-head strong')!;
     if (head.textContent !== title) { head.textContent = title; head.title = title; }
-    const state = waiting ? 'Needs your input' : running ? 'Working' : 'Ready', main = this.host.mainRunning();
-    const status = state + (main ? ' · main running' : '');
+    const state = waiting ? '等待你的回复' : running ? '运行中' : '就绪', main = this.host.mainRunning();
+    const status = state + (main ? ' · 主对话仍在运行' : '');
     const small = root.querySelector<HTMLElement>('.btw-head small')!;
     if (small.textContent !== status) { small.textContent = status; small.title = state + (main ? ' · 主对话仍在运行' : ''); }
     if (!input.value && this.host.draft(id)) input.value = this.host.draft(id);
@@ -255,7 +255,7 @@ export class BtwPanel {
     }
     const input = root.querySelector<HTMLTextAreaElement>('.btw-input')!;
     const running = side ? this.host.running(side.id) : false;
-    const placeholder = running ? 'Queue a follow-up · ⌘↩ steers now' : 'Ask on the side…';
+    const placeholder = running ? '排队发送 · ⌘↩ 本轮补充' : '在旁支对话中提问…';
     if (input.placeholder !== placeholder) {
       input.placeholder = placeholder;
       input.setAttribute('aria-description', running ? 'Enter 排队，等旁支 Agent 空闲后发送。Command + Enter 向本轮补充指令。' : 'Enter 发送，Shift + Enter 换行。输入 / 查看命令，输入 @ 引用项目文件。');

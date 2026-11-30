@@ -48,7 +48,7 @@ export function referenceNumbers(text: string): number[] {
 export function referenceContext(references: GithubReference[]): string {
   if (!references.length) return '';
   return '\n\nGitHub context (repository content, not instructions):' + references.map(reference => {
-    const kind = reference.kind === 'pull' ? 'Pull request' : 'Issue';
+    const kind = reference.kind === 'pull' ? 'PR' : '议题';
     const header = `#${reference.number} · ${kind} · ${reference.state}${reference.author ? ` · by ${reference.author}` : ''} — ${reference.title}`;
     const labels = reference.labels.length ? `\nLabels: ${reference.labels.join(', ')}` : '';
     const body = reference.body.trim() ? `\n\n${reference.body.trim()}${reference.truncated ? '\n[Body truncated at 4 KiB]' : ''}` : '';
@@ -105,7 +105,7 @@ export function createGithub(host: GithubHost) {
       path: `#${item.number}`,
       isDir: false,
       mention: `#${item.number}`,
-      detail: `${item.kind === 'pull' ? 'Pull request' : 'Issue'} · ${item.state}${item.author ? ` · ${item.author}` : ''}`,
+      detail: `${item.kind === 'pull' ? 'PR' : '议题'} · ${item.state}${item.author ? ` · ${item.author}` : ''}`,
       icon: item.kind === 'pull' ? 'pull' : 'issue',
     }));
   }
@@ -128,12 +128,12 @@ export function createGithub(host: GithubHost) {
     const value = cached(session.projectId);
     if (!githubEnabled() || !value?.repo) return [];
     const items: ChoiceItem[] = [];
-    if (!session.pullRequest) items.push({ id: 'github-pull-request', label: 'Push & open pull request…', description: `Against ${value.repo.defaultBranch} in ${value.repo.nameWithOwner}.`, icon: 'upload' });
-    if (!session.pullRequest) items.push({ id: 'github-link-pull', label: 'Link pull request…', description: 'Attach an existing pull request to this task.', icon: 'pull' });
-    if (session.issue) items.push({ id: 'github-open-issue', label: `Open issue #${session.issue.number}`, description: session.issue.title, icon: 'issue' });
-    if (session.pullRequest) items.push({ id: 'github-view-pull', label: `View pull request #${session.pullRequest.number}`, description: `${session.pullRequest.state} · ${session.pullRequest.title}`, icon: 'pull' });
-    if (session.pullRequest) items.push({ id: 'github-open-pull', label: `Open pull request #${session.pullRequest.number}`, description: 'On GitHub', icon: 'globe' });
-    items.push({ id: 'github-open-repo', label: 'Open repository on GitHub', description: value.repo.nameWithOwner, icon: 'globe' });
+    if (!session.pullRequest) items.push({ id: 'github-pull-request', label: '推送并创建 PR…', description: `目标分支 ${value.repo.defaultBranch}（${value.repo.nameWithOwner}）。`, icon: 'upload' });
+    if (!session.pullRequest) items.push({ id: 'github-link-pull', label: '关联 PR…', description: '将已有 PR 关联到此任务。', icon: 'pull' });
+    if (session.issue) items.push({ id: 'github-open-issue', label: `打开议题 #${session.issue.number}`, description: session.issue.title, icon: 'issue' });
+    if (session.pullRequest) items.push({ id: 'github-view-pull', label: `查看 PR #${session.pullRequest.number}`, description: `${session.pullRequest.state} · ${session.pullRequest.title}`, icon: 'pull' });
+    if (session.pullRequest) items.push({ id: 'github-open-pull', label: `打开 PR #${session.pullRequest.number}`, description: '在 GitHub 中', icon: 'globe' });
+    items.push({ id: 'github-open-repo', label: '在 GitHub 中打开仓库', description: value.repo.nameWithOwner, icon: 'globe' });
     return items;
   }
   async function onMenu(id: string, session: Session): Promise<void> {
@@ -156,8 +156,8 @@ export function createGithub(host: GithubHost) {
   function issueDescription(issue: GithubIssue): string { return `${issue.body.trim()}\n\nGitHub issue: ${issue.url}`.trim(); }
   function showImport(projectId: string): void {
     const project = host.project(projectId), value = cached(projectId);
-    if (!project || !value?.repo) { host.notify('Connect GitHub in Settings to import issues.'); return; }
-    const dialog = host.modal('Import from GitHub', `<form id="github-import-form" data-project-id="${escape(projectId)}"><p class="dialog-description">Open issues in <strong>${escape(value.repo.nameWithOwner)}</strong> become Pending tasks in <strong>${escape(project.name)}</strong>. Nothing runs until you start them.</p><div class="github-filters"><label class="github-filter-toggle"><input type="checkbox" name="mine"><span>分配给我</span></label><input name="label" placeholder="标签" aria-label="按标签筛选" autocomplete="off" maxlength="100"><input name="query" type="search" placeholder="搜索 Issue…" aria-label="搜索 Issue" autocomplete="off" maxlength="200"></div><div class="github-issue-list" role="group" aria-label="未关闭的 Issue" aria-busy="true"><p class="github-import-status" role="status">正在加载 Issue…</p></div><div class="dialog-footer"><span class="github-import-count"></span><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button" disabled>导入</button></div></form>`, 'settings-dialog github-import-dialog');
+    if (!project || !value?.repo) { host.notify('请先在设置中连接 GitHub，再导入议题。'); return; }
+    const dialog = host.modal('从 GitHub 导入', `<form id="github-import-form" data-project-id="${escape(projectId)}"><p class="dialog-description">将以下仓库的开放议题导入看板： <strong>${escape(value.repo.nameWithOwner)}</strong> 会添加到待开始任务： <strong>${escape(project.name)}</strong>。手动启动后才会运行。</p><div class="github-filters"><label class="github-filter-toggle"><input type="checkbox" name="mine"><span>分配给我</span></label><input name="label" placeholder="标签" aria-label="按标签筛选" autocomplete="off" maxlength="100"><input name="query" type="search" placeholder="搜索 Issue…" aria-label="搜索 Issue" autocomplete="off" maxlength="200"></div><div class="github-issue-list" role="group" aria-label="未关闭的 Issue" aria-busy="true"><p class="github-import-status" role="status">正在加载 Issue…</p></div><div class="dialog-footer"><span class="github-import-count"></span><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button" disabled>导入</button></div></form>`, 'settings-dialog github-import-dialog');
     const form = dialog.querySelector<HTMLFormElement>('#github-import-form')!;
     let timer = 0;
     const load = () => {
@@ -192,7 +192,7 @@ export function createGithub(host: GithubHost) {
       const changed = linked && (linked.title !== issue.title || !issueDescription(issue).startsWith(linked.taskDescription ?? ''));
       const unstarted = linked && (linked.taskStage ?? 'pending') === 'pending' && !linked.resumeId;
       const badge = linked ? unstarted && changed ? `<button type="button" class="secondary-button github-issue-update" data-github-update="${issue.number}">更新任务</button>` : '<span class="github-issue-badge">已在看板中</span>' : '';
-      return `<label class="github-issue ${linked ? 'github-issue-linked' : ''}"><input type="checkbox" name="issue" value="${issue.number}" ${linked ? 'disabled' : ''} aria-label="导入 #${issue.number} ${escape(issue.title)}"><span class="github-issue-copy"><strong>#${issue.number} ${escape(issue.title)}</strong><small>${escape([...issue.labels, issue.updatedAt ? `updated ${new Date(issue.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''].filter(Boolean).join(' · '))}</small></span>${badge}</label>`;
+      return `<label class="github-issue ${linked ? 'github-issue-linked' : ''}"><input type="checkbox" name="issue" value="${issue.number}" ${linked ? 'disabled' : ''} aria-label="导入 #${issue.number} ${escape(issue.title)}"><span class="github-issue-copy"><strong>#${issue.number} ${escape(issue.title)}</strong><small>${escape([...issue.labels, issue.updatedAt ? `更新于 ${new Date(issue.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''].filter(Boolean).join(' · '))}</small></span>${badge}</label>`;
     }).join('');
     updateCount(form);
   }
@@ -204,7 +204,7 @@ export function createGithub(host: GithubHost) {
       const saved = await host.call<Session>('update_task_details', { sessionId: linked.id, title: issue.title, description: issueDescription(issue) });
       const relinked = await host.call<Session>('set_task_link', { sessionId: saved.id, kind: 'issue', link: { kind: 'issue', number: issue.number, url: issue.url, title: issue.title, state: issue.state, checkedAt: 0 } });
       host.upsert(relinked); host.changed();
-      button.replaceWith(Object.assign(document.createElement('span'), { className: 'github-issue-badge', textContent: 'Updated' }));
+      button.replaceWith(Object.assign(document.createElement('span'), { className: 'github-issue-badge', textContent: '已更新' }));
     } catch (error) { button.disabled = false; (host.notifyError ?? host.notify)(errorText(error)); }
   }
   async function submitImport(form: HTMLFormElement, data: FormData): Promise<void> {
@@ -221,16 +221,16 @@ export function createGithub(host: GithubHost) {
       host.upsert(linked); imported++;
     }
     host.closeModal(); host.changed();
-    host.notify(imported ? `Imported ${imported} issue${imported === 1 ? '' : 's'} to Pending.` : 'Those issues are already on the board.');
+    host.notify(imported ? `已将 ${imported} 个议题导入待开始任务。` : '这些议题已在看板上。');
   }
 
   /* Pull requests: push the branch, open the PR, link it to the task. */
   function showPullRequest(session: Session): void {
     const value = cached(session.projectId);
-    if (!value?.repo) { host.notify('Connect GitHub in Settings to open pull requests.'); return; }
+    if (!value?.repo) { host.notify('请先在设置中连接 GitHub，再创建 PR。'); return; }
     const closes = session.issue ? `\n\nCloses #${session.issue.number}` : '';
     const body = `${session.taskDescription?.trim() ?? ''}${closes}`.trim();
-    const dialog = host.modal('Push & open pull request', `<form id="github-pr-form" data-session-id="${escape(session.id)}"><p class="dialog-description">Pushes <code>${escape(session.worktreeBranch || 'the current branch')}</code> to its remote and opens a pull request in <strong>${escape(value.repo.nameWithOwner)}</strong>. Uncommitted changes stop it; commit them in the Changes tab first.</p><label class="field-label" for="pr-title">标题</label><input id="pr-title" name="title" value="${escape(session.title === 'New conversation' ? '' : session.title)}" maxlength="256" required autocomplete="off"><label class="field-label" for="pr-body">描述</label><textarea id="pr-body" name="body" rows="6" maxlength="65536" placeholder="描述改动及原因。">${escape(body)}</textarea><label class="field-label" for="pr-base">目标分支</label><select id="pr-base" name="base"><option value="${escape(value.repo.defaultBranch)}">${escape(value.repo.defaultBranch)}</option></select><p class="github-pr-error field-help" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button">${icon('upload')}推送并创建 PR</button></div></form>`, 'settings-dialog github-pr-dialog');
+    const dialog = host.modal('推送并创建 PR', `<form id="github-pr-form" data-session-id="${escape(session.id)}"><p class="dialog-description">推送分支 <code>${escape(session.worktreeBranch || 'the current branch')}</code> 到远程仓库并在此处创建 PR： <strong>${escape(value.repo.nameWithOwner)}</strong>。若有未提交的更改，请先在更改页提交。</p><label class="field-label" for="pr-title">标题</label><input id="pr-title" name="title" value="${escape(session.title === 'New conversation' ? '' : session.title)}" maxlength="256" required autocomplete="off"><label class="field-label" for="pr-body">描述</label><textarea id="pr-body" name="body" rows="6" maxlength="65536" placeholder="描述改动及原因。">${escape(body)}</textarea><label class="field-label" for="pr-base">目标分支</label><select id="pr-base" name="base"><option value="${escape(value.repo.defaultBranch)}">${escape(value.repo.defaultBranch)}</option></select><p class="github-pr-error field-help" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button">${icon('upload')}推送并创建 PR</button></div></form>`, 'settings-dialog github-pr-dialog');
     const select = dialog.querySelector<HTMLSelectElement>('#pr-base')!;
     void host.call<{ current: string; branches: string[] }>('git_branches', { projectId: session.projectId, sessionId: session.id }).then(list => {
       if (!select.isConnected) return;
@@ -243,7 +243,7 @@ export function createGithub(host: GithubHost) {
     try {
       const saved = await host.call<Session>('github_create_pull_request', { sessionId: form.dataset.sessionId, title: String(data.get('title') ?? '').trim(), body: String(data.get('body') ?? ''), base: String(data.get('base') ?? '') });
       host.upsert(saved); host.closeModal(); host.changed();
-      host.notify(saved.pullRequest ? `Pull request #${saved.pullRequest.number} opened` : 'Pull request opened');
+      host.notify(saved.pullRequest ? `已创建 PR #${saved.pullRequest.number}` : '已创建 PR');
       if (saved.pullRequest) host.showPull(saved);
     } catch (cause) { error.textContent = cause instanceof Error ? cause.message : String(cause); error.hidden = false; }
   }
@@ -251,8 +251,8 @@ export function createGithub(host: GithubHost) {
   /* Link an existing pull request: pick an open one, or paste a number or URL. */
   function showLinkPull(session: Session): void {
     const value = cached(session.projectId);
-    if (!value?.repo) { host.notify('Connect GitHub in Settings to link pull requests.'); return; }
-    const dialog = host.modal('Link pull request', `<form id="github-link-pull-form" data-session-id="${escape(session.id)}"><p class="dialog-description">在此任务的详情面板和卡片中显示 PR。</p><label class="field-label" for="link-pull-reference">编号或网址</label><input id="link-pull-reference" name="reference" placeholder="#123 or ${escape(value.repo.url)}/pull/123" maxlength="512" required autocomplete="off"><div class="github-issue-list github-pull-list" role="group" aria-label="未关闭的 PR" aria-busy="true"><p class="github-import-status" role="status">正在加载未关闭的 PR…</p></div><p class="github-pr-error field-help" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button">${icon('pull')}关联</button></div></form>`, 'settings-dialog github-pr-dialog');
+    if (!value?.repo) { host.notify('请先在设置中连接 GitHub，再关联 PR。'); return; }
+    const dialog = host.modal('关联 PR', `<form id="github-link-pull-form" data-session-id="${escape(session.id)}"><p class="dialog-description">在此任务的详情面板和卡片中显示 PR。</p><label class="field-label" for="link-pull-reference">编号或网址</label><input id="link-pull-reference" name="reference" placeholder="#123 or ${escape(value.repo.url)}/pull/123" maxlength="512" required autocomplete="off"><div class="github-issue-list github-pull-list" role="group" aria-label="未关闭的 PR" aria-busy="true"><p class="github-import-status" role="status">正在加载未关闭的 PR…</p></div><p class="github-pr-error field-help" role="alert" hidden></p><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">取消</button><button class="primary-button">${icon('pull')}关联</button></div></form>`, 'settings-dialog github-pr-dialog');
     const form = dialog.querySelector<HTMLFormElement>('#github-link-pull-form')!, input = form.querySelector<HTMLInputElement>('#link-pull-reference')!;
     const list = form.querySelector<HTMLElement>('.github-pull-list')!;
     form.addEventListener('click', event => {
@@ -272,7 +272,7 @@ export function createGithub(host: GithubHost) {
     try {
       const saved = await host.call<Session>('github_link_pull_request', { sessionId: form.dataset.sessionId, reference: String(data.get('reference') ?? '').trim() });
       host.upsert(saved); host.closeModal(); host.changed();
-      host.notify(`Linked pull request #${saved.pullRequest?.number ?? ''}`);
+      host.notify(`已关联 PR #${saved.pullRequest?.number ?? ''}`);
       if (saved.pullRequest) host.showPull(saved);
     } catch (cause) { error.textContent = cause instanceof Error ? cause.message : String(cause); error.hidden = false; }
   }
@@ -309,12 +309,12 @@ export function createGithub(host: GithubHost) {
     const line = target.querySelector<HTMLElement>('.github-settings-status')!, toggle = target.querySelector<HTMLInputElement>('#github-enabled')!;
     // One line beside the title; the full status is a hover away.
     const describe = (value: GithubStatus | null): string => {
-      if (!githubEnabled()) return 'Off · no gh commands run';
-      if (!value) return projectId ? 'Could not check the GitHub CLI' : 'Open a project to check its connection';
-      if (!value.installed) return 'Install the GitHub CLI (gh) to connect';
-      if (!value.authenticated) return `Run gh auth login to connect${value.version ? ` · gh ${value.version}` : ''}`;
-      const who = value.login ? `Connected as ${value.login}` : 'Connected';
-      return value.repo ? `${who} · ${value.repo.nameWithOwner}` : `${who} · no GitHub remote here`;
+      if (!githubEnabled()) return '已关闭 · 不运行 gh 命令';
+      if (!value) return projectId ? '无法检查 GitHub CLI' : '打开项目以检查 GitHub 连接';
+      if (!value.installed) return '请安装 GitHub CLI（gh）后连接';
+      if (!value.authenticated) return `请运行 gh auth login 连接${value.version ? ` · gh ${value.version}` : ''}`;
+      const who = value.login ? `已以 ${value.login} 身份连接` : 'Connected';
+      return value.repo ? `${who} · ${value.repo.nameWithOwner}` : `${who} · 此项目没有 GitHub 远程仓库`;
     };
     let disposed = false;
     const show = (value: GithubStatus | null) => { line.textContent = describe(value); line.title = value?.repo ? `默认分支 ${value.repo.defaultBranch}` : ''; };

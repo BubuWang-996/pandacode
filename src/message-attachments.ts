@@ -33,16 +33,16 @@ function parseBlock(block: string): MessageAttachment[] {
   const head = block.split('\n', 1)[0];
   let match: RegExpMatchArray | null;
   if ((match = block.match(/^File context: (.+)\nSelected lines: (\d+)–(\d+)\n/))) {
-    return [{ kind: 'raw', name: baseName(match[1]), detail: `Selected lines ${match[2]}–${match[3]}`, raw: block }];
+    return [{ kind: 'raw', name: baseName(match[1]), detail: `选中第 ${match[2]} 至 ${match[3]} 行`, raw: block }];
   }
-  if ((match = head.match(/^File context: (.+)$/))) return [{ kind: 'file', name: baseName(match[1]), detail: 'Project file', path: match[1] }];
+  if ((match = head.match(/^File context: (.+)$/))) return [{ kind: 'file', name: baseName(match[1]), detail: '项目文件', path: match[1] }];
   const document = documentHead(head);
   if (document) {
     const ext = document.name.includes('.') ? document.name.split('.').pop()!.toUpperCase() : '';
-    return [{ kind: 'document', ...document, detail: `${ext && ext.length <= 8 ? ext : 'Text'}${block.includes('\n[Context truncated at 32 KiB]') ? ' · first 32 KB' : ''}` }];
+    return [{ kind: 'document', ...document, detail: `${ext && ext.length <= 8 ? ext : '文本'}${block.includes('\n[Context truncated at 32 KiB]') ? ' · first 32 KB' : ''}` }];
   }
   if ((match = head.match(/^Folder context: (.+) \((\d+) files, (\d+) folders(, partial listing)?\)$/))) {
-    return [{ kind: 'folder', name: baseName(match[1]) + '/', path: match[1], detail: `${match[2]} files · ${match[3]} folders${match[4] ? ' · partial' : ''}` }];
+    return [{ kind: 'folder', name: baseName(match[1]) + '/', path: match[1], detail: `${match[2]} 个文件 · ${match[3]} 个文件夹${match[4] ? ' · partial' : ''}` }];
   }
   const imageId = block.match(IMAGE_ID)?.[1];
   if ((match = head.match(/^Attached (image|mockup): (.+) \((\d+) × (\d+)\)/))) {
@@ -50,7 +50,7 @@ function parseBlock(block: string): MessageAttachment[] {
   }
   if ((match = head.match(/^Attached browser screenshot: (.*)$/))) {
     const viewport = block.match(/^Viewport: (\d+ × \d+)$/m)?.[1];
-    return [{ kind: 'image', name: match[1].trim() || 'Browser screenshot', detail: `Screenshot${viewport ? ' · ' + viewport : ''}`, imageId, raw: block }];
+    return [{ kind: 'image', name: match[1].trim() || '浏览器截图', detail: `截图${viewport ? ' · ' + viewport : ''}`, imageId, raw: block }];
   }
   if (head.startsWith('GitHub context')) {
     const items = [...block.matchAll(GITHUB_ITEM)].flatMap(([, number, kind, state, title, url]) => {
@@ -59,9 +59,9 @@ function parseBlock(block: string): MessageAttachment[] {
     });
     if (items.length) return items;
   }
-  if (head.startsWith('Main thread context:')) return [{ kind: 'raw', name: 'Main thread context', detail: 'Sent with /btw', raw: block }];
+  if (head.startsWith('Main thread context:')) return [{ kind: 'raw', name: '主对话上下文', detail: '通过 /btw 发送', raw: block }];
   if (head.startsWith('Browser element context')) {
-    let name = 'Page element', detail = 'Browser element';
+    let name = '页面元素', detail = '浏览器元素';
     try {
       const element = JSON.parse(block.slice(block.indexOf('\n') + 1)) as { tag?: unknown; selector?: unknown; url?: unknown };
       if (typeof element.selector === 'string' && element.selector) name = element.selector;
@@ -70,7 +70,7 @@ function parseBlock(block: string): MessageAttachment[] {
     } catch { /* Keep the generic label; the raw text is still one click away. */ }
     return [{ kind: 'raw', name, detail, raw: block }];
   }
-  return [{ kind: 'raw', name: head.replace(/[:(].*$/, '').trim() || 'Context', detail: 'Attached context', raw: block }];
+  return [{ kind: 'raw', name: head.replace(/[:(].*$/, '').trim() || '上下文', detail: '附加的上下文', raw: block }];
 }
 
 /** Bot briefs and token-saver style notes are setup, not attachments, so they stay hidden. */
@@ -89,6 +89,6 @@ export function attachmentChips(items: MessageAttachment[], messageId: number, i
       ? `<img data-prompt-image="${escape(item.imageId)}" ${thumbnail ? `src="${escape(thumbnail)}"` : ''} alt="" width="36" height="36"${thumbnail ? '' : ' hidden'}>${thumbnail ? '' : icon('camera')}`
       : icon(item.kind === 'github' && item.detail.startsWith('Pull') ? 'pull' : ICONS[item.kind]);
     const title = 'path' in item ? ` title="${escape(item.path)}"` : item.kind === 'github' ? ` title="${escape(item.url)}"` : '';
-    return `<button type="button" class="prompt-chip prompt-chip-${item.kind === 'image' ? 'image' : item.kind}" data-action="open-message-attachment" data-message-id="${messageId}" data-index="${index}" aria-label="Open ${escape(item.name)}"${title}>${lead}<span class="prompt-chip-text"><span class="prompt-chip-name">${escape(item.name)}</span><small>${escape(item.detail)}</small></span></button>`;
+    return `<button type="button" class="prompt-chip prompt-chip-${item.kind === 'image' ? 'image' : item.kind}" data-action="open-message-attachment" data-message-id="${messageId}" data-index="${index}" aria-label="打开 ${escape(item.name)}"${title}>${lead}<span class="prompt-chip-text"><span class="prompt-chip-name">${escape(item.name)}</span><small>${escape(item.detail)}</small></span></button>`;
   }).join('')}</div>`;
 }

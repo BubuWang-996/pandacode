@@ -115,7 +115,7 @@ export function mountSlashCommands(textarea: HTMLTextAreaElement, options: Optio
     refreshButton.setAttribute('aria-label', loadError ? '重试加载命令' : '刷新命令');
     refreshButton.title = loadError ? '重试加载命令' : '刷新命令';
     list.setAttribute('aria-busy', String(loading && !commands.length));
-    status.textContent = loading ? `${slow ? 'Waiting for the harness to start…' : 'Loading commands…'}${commands.length ? ' Available commands can be used now.' : ''}` : loadError || (!matches.length ? query ? `未知命令 /${query}。请刷新命令或编辑名称。` : '此 Agent 暂无可用命令。' : `${visibleCommands.length}${matches.length > visibleCommands.length ? ` of ${matches.length}` : ''} command${matches.length === 1 ? '' : 's'}`);
+    status.textContent = loading ? `${slow ? '正在等待 Agent CLI 启动…' : '正在加载命令…'}${commands.length ? ' Available commands can be used now.' : ''}` : loadError || (!matches.length ? query ? `未知命令 /${query}。请刷新命令或编辑名称。` : '此 Agent 暂无可用命令。' : `${visibleCommands.length}${matches.length > visibleCommands.length ? ` of ${matches.length}` : ''} command${matches.length === 1 ? '' : 's'}`);
     warning.hidden = !warnings.length;
     warning.textContent = warnings.slice(0, 3).join('\n');
     position();
@@ -148,7 +148,7 @@ export function mountSlashCommands(textarea: HTMLTextAreaElement, options: Optio
         return options.load(force);
       };
       const result = await Promise.race([discovery(), new Promise<never>((_, reject) => {
-        timeoutTimer = window.setTimeout(() => reject(new Error('Command discovery took too long. Retry to load harness commands.')), 75_000);
+        timeoutTimer = window.setTimeout(() => reject(new Error('查找命令超时，请重试加载 Agent CLI 命令。')), 75_000);
       })]);
       if (!current()) return;
       accept(result); loadedAt = Date.now();

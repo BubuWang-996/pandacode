@@ -82,7 +82,7 @@ export function councilStateText({ council, status, rounds: cycle }: CouncilProg
   // a stale round below target is the ordinary fixing loop.
   const changedAfterPass = status.stale && status.lowest !== null && status.lowest >= status.target;
   const idle = run && !teamActive(run as TeamSnapshot);
-  if (idle && status.state === 'waiting') return run.status === 'completed' || run.status === 'ready' ? 'No changes to review yet' : `${runWord(run)} before the first round`;
+  if (idle && status.state === 'waiting') return run.status === 'completed' || run.status === 'ready' ? '暂无可评审的更改' : `${runWord(run)} before the first round`;
   if (idle && (status.state === 'reviewing' || status.state === 'dispatch' || status.state === 'fixing')) {
     // The footer carries the numbers.
     if (run.status === 'completed' || run.status === 'ready') return changedAfterPass ? `Finished with changes since passing at ${lowest}` : lowest ? 'Finished below target' : 'Finished before any score';
@@ -94,7 +94,7 @@ export function councilStateText({ council, status, rounds: cycle }: CouncilProg
     case 'reviewing': return `Round ${status.round}${rounds} · reviewing`;
     case 'dispatch': return `Round ${status.round}${rounds} · waiting for the lead`;
     // The score is in native's notice, shown with the card's actions.
-    case 'asking': return 'Needs you';
+    case 'asking': return '需要你处理';
     // The card's footer (round history, target) carries the scores.
     case 'fixing': return changedAfterPass ? `Changed after passing at ${lowest}: fixing` : `Round ${status.round}${rounds} · fixing`;
     case 'passed': return `Passed at ${lowest}${lowered ? ` (target lowered to ${target})` : ''}`;

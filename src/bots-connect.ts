@@ -10,11 +10,11 @@ interface Step { title: string; body: string; field?: Field }
 interface Kind { id: ChannelKind; label: string; blurb: string; minutes: string }
 
 export const KINDS: Kind[] = [
-  { id: 'web', label: 'Web chat', blurb: 'A private chat page on this computer', minutes: 'Instant' },
-  { id: 'telegram', label: 'Telegram', blurb: 'Message it from your phone', minutes: '2 min' },
-  { id: 'slack', label: 'Slack', blurb: 'DM it or @mention it in channels', minutes: '4 min' },
-  { id: 'discord', label: 'Discord', blurb: 'DM it or @mention it in a server', minutes: '4 min' },
-  { id: 'whatsapp', label: 'WhatsApp', blurb: 'Via Meta’s Cloud API and a tunnel', minutes: '15 min' },
+  { id: 'web', label: '网页聊天', blurb: '此电脑上的私密聊天页', minutes: '即时' },
+  { id: 'telegram', label: 'Telegram', blurb: '从手机给 Bot 发消息', minutes: '2 min' },
+  { id: 'slack', label: 'Slack', blurb: '向 Bot 发私信，或在频道中用 @ 提及它', minutes: '4 min' },
+  { id: 'discord', label: 'Discord', blurb: '向 Bot 发私信，或在服务器中用 @ 提及它', minutes: '4 min' },
+  { id: 'whatsapp', label: 'WhatsApp', blurb: '通过 Meta 的 Cloud API 和隧道接入', minutes: '15 min' },
 ];
 export const kindLabel = (kind: string | undefined) => KINDS.find(item => item.id === kind)?.label ?? 'Channel';
 
@@ -38,27 +38,27 @@ export const slackCreateUrl = (botName: string) => `https://api.slack.com/apps?n
 function steps(kind: ChannelKind, botName: string): Step[] {
   switch (kind) {
     case 'telegram': return [
-      { title: 'Open BotFather in Telegram', body: `BotFather is Telegram’s official bot for creating bots. ${link('https://t.me/BotFather', 'Open BotFather', true)}` },
-      { title: 'Create the bot', body: `Send this to BotFather, then answer its two questions: a display name (for example “${escape(botName)}”) and a username ending in “bot”.${copy('/newbot', 'Copy', 'Send')}${copy(`${handle(botName)}_pandacode_bot`, 'Copy', 'Username idea')}` },
-      { title: 'Paste the token BotFather sends back', body: 'It looks like <code>123456789:AAE…</code>。持有此 Token 的人可以控制 Bot，请妥善保管。', field: { name: 'token', label: 'Bot token', secret: true, placeholder: '123456789:AAE…' } },
+      { title: '在 Telegram 中打开 BotFather', body: `BotFather is Telegram’s official bot for creating bots. ${link('https://t.me/BotFather', '打开 BotFather', true)}` },
+      { title: '创建 Bot', body: `Send this to BotFather, then answer its two questions: a display name (for example “${escape(botName)}”) and a username ending in “bot”.${copy('/newbot', 'Copy', 'Send')}${copy(`${handle(botName)}_pandacode_bot`, 'Copy', '用户名建议')}` },
+      { title: '粘贴 BotFather 发回的 Token', body: 'It looks like <code>123456789:AAE…</code>。持有此 Token 的人可以控制 Bot，请妥善保管。', field: { name: 'token', label: 'Bot Token', secret: true, placeholder: '123456789:AAE…' } },
     ];
     case 'slack': return [
-      { title: 'Create the Slack app in one click', body: `This opens Slack with the name, permissions, events and Socket Mode filled in. Pick your workspace, review, then press <b>创建</b>. ${link(slackCreateUrl(botName), 'Create Slack app', true)} <button type="button" class="bots-text-button" data-copy="${escape(JSON.stringify(slackManifest(botName), null, 2))}">复制清单</button>` },
-      { title: 'Install it and copy the bot token', body: 'In the app’s page, open <b>Install App</b> → <b>Install to Workspace</b> → <b>允许</b>. Copy the <b>Bot User OAuth Token</b>.', field: { name: 'token', label: 'Bot token', secret: true, placeholder: 'xoxb-…' } },
-      { title: 'Create an app-level token', body: 'Open <b>Basic Information</b> → <b>App-Level Tokens</b> → <b>Generate Token and Scopes</b>. Name it anything, add the scope <code>connections:write</code>, generate, and copy it.', field: { name: 'app_token', label: 'App-level token', secret: true, placeholder: 'xapp-…' } },
+      { title: '一键创建 Slack 应用', body: `This opens Slack with the name, permissions, events and Socket Mode filled in. Pick your workspace, review, then press <b>创建</b>. ${link(slackCreateUrl(botName), '创建 Slack 应用', true)} <button type="button" class="bots-text-button" data-copy="${escape(JSON.stringify(slackManifest(botName), null, 2))}">复制清单</button>` },
+      { title: '安装应用并复制 Bot Token', body: 'In the app’s page, open <b>Install App</b> → <b>Install to Workspace</b> → <b>允许</b>. Copy the <b>Bot User OAuth Token</b>.', field: { name: 'token', label: 'Bot Token', secret: true, placeholder: 'xoxb-…' } },
+      { title: '创建应用级 Token', body: 'Open <b>Basic Information</b> → <b>App-Level Tokens</b> → <b>Generate Token and Scopes</b>. Name it anything, add the scope <code>connections:write</code>, generate, and copy it.', field: { name: 'app_token', label: '应用级 Token', secret: true, placeholder: 'xapp-…' } },
     ];
     case 'discord': return [
-      { title: 'Create an application', body: `Press <b>New Application</b>, name it “${escape(botName)}”, and accept the terms. ${link('https://discord.com/developers/applications', 'Open Developer Portal', true)}` },
-      { title: 'Let it read messages', body: 'Open the <b>Bot</b> tab, turn on <b>Message Content Intent</b> under Privileged Gateway Intents, and press <b>Save Changes</b>.' },
-      { title: 'Copy the bot token', body: 'Still on the Bot tab, press <b>Reset Token</b>, confirm, and copy it. (The Client Secret and Public Key are different values.)', field: { name: 'token', label: 'Bot token', secret: true, placeholder: 'MTA…' } },
-      { title: 'Add it to your server', body: 'After you connect, an <b>Add to server</b> button appears here with the right permissions already chosen.' },
+      { title: '创建应用', body: `Press <b>New Application</b>, name it “${escape(botName)}”, and accept the terms. ${link('https://discord.com/developers/applications', '打开 Developer Portal', true)}` },
+      { title: '允许 Bot 读取消息', body: 'Open the <b>Bot</b> tab, turn on <b>Message Content Intent</b> under Privileged Gateway Intents, and press <b>Save Changes</b>.' },
+      { title: '复制 Bot Token', body: 'Still on the Bot tab, press <b>Reset Token</b>, confirm, and copy it. (The Client Secret and Public Key are different values.)', field: { name: 'token', label: 'Bot Token', secret: true, placeholder: 'MTA…' } },
+      { title: '将 Bot 添加到服务器', body: 'After you connect, an <b>Add to server</b> button appears here with the right permissions already chosen.' },
     ];
     case 'whatsapp': return [
-      { title: 'Create a Meta app with WhatsApp', body: `Choose <b>Other</b> → <b>Business</b>, then add the <b>WhatsApp</b> product. Meta gives you a free test number. ${link('https://developers.facebook.com/apps/creation/', 'Open Meta for Developers', true)}` },
-      { title: 'Copy the phone number ID', body: 'In <b>WhatsApp</b> → <b>API Setup</b>, copy the <b>Phone number ID</b> (a long number, not the phone number itself). Add your own phone under <b>To</b> so the test number may message you.', field: { name: 'phoneNumberId', label: 'Phone number ID', secret: false, placeholder: '123456789012345', config: true } },
-      { title: 'Copy an access token', body: `The temporary token on API Setup works for 24 hours. For one that lasts, create a system user with WhatsApp permissions and generate its token. ${link('https://business.facebook.com/settings/system-users', 'System users')}`, field: { name: 'access_token', label: 'Access token', secret: true, placeholder: 'EAAG…' } },
-      { title: 'Copy the app secret', body: 'Open <b>App settings</b> → <b>Basic</b> → <b>App secret</b> → <b>Show</b>. PandaCode uses it to check that messages really come from Meta.', field: { name: 'signing_secret', label: 'App secret', secret: true, placeholder: '32 characters' } },
-      { title: 'Connect, then point Meta at this computer', body: 'After you connect, the steps for the webhook (with everything to copy) appear on the channel.' },
+      { title: '创建支持 WhatsApp 的 Meta 应用', body: `Choose <b>Other</b> → <b>Business</b>, then add the <b>WhatsApp</b> product. Meta gives you a free test number. ${link('https://developers.facebook.com/apps/creation/', '打开 Meta for Developers', true)}` },
+      { title: '复制 Phone number ID', body: 'In <b>WhatsApp</b> → <b>API Setup</b>, copy the <b>Phone number ID</b> (a long number, not the phone number itself). Add your own phone under <b>To</b> so the test number may message you.', field: { name: 'phoneNumberId', label: 'Phone number ID', secret: false, placeholder: '123456789012345', config: true } },
+      { title: '复制访问 Token', body: `The temporary token on API Setup works for 24 hours. For one that lasts, create a system user with WhatsApp permissions and generate its token. ${link('https://business.facebook.com/settings/system-users', 'System users')}`, field: { name: 'access_token', label: 'Access token', secret: true, placeholder: 'EAAG…' } },
+      { title: '复制 App secret', body: 'Open <b>App settings</b> → <b>Basic</b> → <b>App secret</b> → <b>Show</b>. PandaCode uses it to check that messages really come from Meta.', field: { name: 'signing_secret', label: 'App secret', secret: true, placeholder: '32 characters' } },
+      { title: '连接后在 Meta 中设置指向本机的地址', body: '连接后，频道会显示 Webhook 设置步骤及可复制的值。' },
     ];
     default: return [];
   }
@@ -87,7 +87,7 @@ function result(): string {
   if (!tested || tested.kind !== adding) return '';
   if (tested.error) return `<div class="bots-check fail" role="alert">${icon('alert')}<span>${escape(tested.error)}</span></div>`;
   const identity = tested.identity!;
-  return `<div class="bots-check ok" role="status">${icon('check')}<span>Works — connects as <b>${escape(identity.name)}</b>${identity.warnings.map(warning => `<small>${escape(warning)}</small>`).join('')}</span></div>`;
+  return `<div class="bots-check ok" role="status">${icon('check')}<span>连接成功，身份为 <b>${escape(identity.name)}</b>${identity.warnings.map(warning => `<small>${escape(warning)}</small>`).join('')}</span></div>`;
 }
 
 export function connectSection(detail: BotDetail): string {
@@ -140,7 +140,7 @@ export function channelGuide(detail: BotDetail, channel: Channel): string {
   }
   const fallback = channel.kind === 'web' ? Boolean(channel.config.remote) : !paired;
   const open = guides.get(channel.id) ?? fallback;
-  return `${warnings}<details class="bots-guide" data-guide="${escape(channel.id)}" data-default="${fallback ? 'open' : 'closed'}" ${open ? 'open' : ''}><summary>${channel.kind === 'web' ? 'How to use' : paired ? 'How to use' : 'Finish setting up'}</summary>${body}</details>`;
+  return `${warnings}<details class="bots-guide" data-guide="${escape(channel.id)}" data-default="${fallback ? 'open' : 'closed'}" ${open ? 'open' : ''}><summary>${channel.kind === 'web' ? '使用方法' : paired ? '使用方法' : '完成设置'}</summary>${body}</details>`;
 }
 
 async function webLink(context: PanelContext, channelId: string): Promise<string> { return context.call<string>('bot_web_link', { channelId }); }
@@ -152,7 +152,7 @@ export function connectClick(target: HTMLElement, context: PanelContext): boolea
   const done = async (text: string) => { context.notify(text); await context.reload(); };
   if (data.addKind !== undefined) { adding = (data.addKind || null) as ChannelKind | null; tested = null; context.rerender(); target.closest('.bots-panel')?.querySelector<HTMLInputElement>('.bots-connect input')?.focus(); return true; }
   if (data.openUrl) { void context.work(async () => { await context.call('open_external_url', { url: data.openUrl }); }); return true; }
-  if (data.copy) { void context.work(async () => { await navigator.clipboard.writeText(data.copy!); context.notify('Copied'); }); return true; }
+  if (data.copy) { void context.work(async () => { await navigator.clipboard.writeText(data.copy!); context.notify('已复制'); }); return true; }
   if (target.hasAttribute('data-test-channel') && adding) {
     const kind = adding, form = target.closest<HTMLFormElement>('form');
     void context.work(async () => {
@@ -163,20 +163,20 @@ export function connectClick(target: HTMLElement, context: PanelContext): boolea
     return true;
   }
   if (data.webOpen) { void context.work(async () => { await context.call('open_external_url', { url: await webLink(context, data.webOpen!) }); }); return true; }
-  if (data.webCopy) { void context.work(async () => { await navigator.clipboard.writeText(await webLink(context, data.webCopy!)); context.notify('Private link copied. Anyone with it can talk to this bot.'); }); return true; }
-  if (data.webRotate) { context.confirm('Create a new web chat link?', 'Pages opened with the current link stop working right away. Use this if the link was shared by mistake.', 'New link', async () => { await navigator.clipboard.writeText(await context.call<string>('bot_web_new_link', { channelId: data.webRotate })); await done('New link copied'); }); return true; }
+  if (data.webCopy) { void context.work(async () => { await navigator.clipboard.writeText(await webLink(context, data.webCopy!)); context.notify('已复制私密链接。持有链接的人可与此 Bot 对话。'); }); return true; }
+  if (data.webRotate) { context.confirm('创建新的网页聊天链接？', '使用当前链接打开的网页将立即断开。若误分享了链接，可以使用此选项。', '新建链接', async () => { await navigator.clipboard.writeText(await context.call<string>('bot_web_new_link', { channelId: data.webRotate })); await done('已复制新链接'); }); return true; }
   if (data.phoneLink) {
     const channel = detail.channels.find(item => item.id === data.phoneLink);
     void context.work(async () => {
       const local = new URL(await webLink(context, data.phoneLink!));
       await navigator.clipboard.writeText(`${String(channel?.config.publicUrl ?? '')}${local.pathname}${local.hash}`);
-      context.notify('Phone link copied. Send it to yourself and open it on your phone.');
+      context.notify('已复制手机链接。发给自己后在手机上打开。');
     });
     return true;
   }
   if (data.savePublic) {
     const field = target.closest('li')?.querySelector<HTMLInputElement>(`[data-public-url="${CSS.escape(data.savePublic)}"]`);
-    void context.work(async () => { await context.call('bot_channel_configure', { channelId: data.savePublic, config: { publicUrl: field?.value ?? '' } }); values.delete(`public:${data.savePublic}`); await done('Address saved'); });
+    void context.work(async () => { await context.call('bot_channel_configure', { channelId: data.savePublic, config: { publicUrl: field?.value ?? '' } }); values.delete(`public:${data.savePublic}`); await done('已保存地址'); });
     return true;
   }
   return false;
@@ -204,7 +204,7 @@ export function connectSubmit(form: HTMLFormElement, context: PanelContext): boo
     await context.call('bot_channel_add', { botId: detail.bot.id, input: kind === 'web' ? { kind, label: '', config: {}, secrets: {} } : input(kind, form) });
     for (const key of [...values.keys()]) if (key.startsWith(`${kind}:`)) values.delete(key);
     adding = null; tested = null;
-    context.notify(`${kindLabel(kind)} connected`);
+    context.notify(`${kindLabel(kind)} 已连接`);
     await context.reload();
   });
   return true;

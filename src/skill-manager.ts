@@ -25,7 +25,7 @@ type State = Readonly<{
   saveError: string;
 }>;
 const INITIAL: State = { inventory: null, loading: true, loadError: '', failedScope: '', query: '', projectId: '', expanded: new Set(), saving: new Set(), errors: {}, note: '', reset: 'idle', resetError: '', switched: false, restore: null, uninstall: null, undo: null, saveError: '' };
-const ALL_PROJECTS: ScopeOption = { id: '', name: 'All projects' };
+const ALL_PROJECTS: ScopeOption = { id: '', name: '所有项目' };
 /** Agent names on chips need a list at least this wide (px; Settings at 1200px gives about 700)… */
 const NAMES_MIN_LIST_PX = 680;
 /** …no row naming more agents than this (more chips keep every row to logos)… */
@@ -198,7 +198,7 @@ export function mountSkillManager(host: HTMLElement, options: SkillManagerHost):
     });
     const note = state.inventory?.skills.length ? enforcementNote() : '';
     // Rewrite only when the words change: the mark may hold keyboard focus.
-    if (info.dataset.note !== note) { info.dataset.note = note; info.innerHTML = note ? infoMark(note, 'How switches work') : ''; }
+    if (info.dataset.note !== note) { info.dataset.note = note; info.innerHTML = note ? infoMark(note, '关于技能开关') : ''; }
     info.hidden = !note;
     const showApplies = state.switched && !!state.inventory?.skills.length;
     if (showApplies !== !applies.hidden) {
@@ -371,13 +371,13 @@ export function mountSkillManager(host: HTMLElement, options: SkillManagerHost):
         announceChange();
         if (disposed) return;
         update({ restore: null });
-        if (state.projectId !== projectId || (inventory.projectId ?? '') !== projectId) { void refresh(`Restored ${name}.`); return; }
+        if (state.projectId !== projectId || (inventory.projectId ?? '') !== projectId) { void refresh(`已恢复 ${name}。`); return; }
         revision++; // Discard older reads.
         remember(inventory, projectId);
-        update({ inventory: withIntents(inventory, projectId), loading: false, note: `Restored ${name}.` });
+        update({ inventory: withIntents(inventory, projectId), loading: false, note: `已恢复 ${name}。` });
         body.querySelector<HTMLElement>(`[data-id="${CSS.escape(name)}"] [data-sm-toggle]`)?.focus();
       } catch (error) {
-        if (!disposed) update({ restore: null, errors: withError(state.errors, name, `Couldn’t restore ${name}: ${errorText(error)}`) });
+        if (!disposed) update({ restore: null, errors: withError(state.errors, name, `无法恢复 ${name}：${errorText(error)}`) });
       }
     });
   }
@@ -401,7 +401,7 @@ export function mountSkillManager(host: HTMLElement, options: SkillManagerHost):
         // The line floats at the bottom of the view: focusing it never scrolls the list.
         undone.querySelector<HTMLElement>('[data-sm-undo]')?.focus({ preventScroll: true });
       } catch (error) {
-        if (!disposed) update({ uninstall: null, errors: withError(state.errors, name, `Couldn’t uninstall ${name}: ${errorText(error)}`) });
+        if (!disposed) update({ uninstall: null, errors: withError(state.errors, name, `无法卸载 ${name}：${errorText(error)}`) });
       }
     });
   }

@@ -18,16 +18,16 @@ export const LAUNCHER_CLASS = 'is-launcher';
 /** `session` is the thread the button was rendered for: a held transcript may mix threads, and each image loads with its own. */
 type ViewerItem = { readonly path: string; readonly shown: string | null; readonly session: string };
 
-const COPY_LABEL = 'Copy path';
+const COPY_LABEL = '复制路径';
 const COPIED_LABEL = 'Copied';
 const COPY_FEEDBACK_MS = 1500;
-const FIT_LABEL = 'Show actual size';
-const ACTUAL_LABEL = 'Fit to window';
+const FIT_LABEL = '显示原始大小';
+const ACTUAL_LABEL = '适应窗口';
 /** The zoom button's name when the image already shows every pixel, so there is nothing to toggle. */
-const FITS_LABEL = 'Shown at actual size';
+const FITS_LABEL = '正在显示原始大小';
 /** The same wording as the file menus' reveal item in main.ts. */
-export const REVEAL_LABEL = isMac ? 'Reveal in Finder' : isWindows ? 'Show in Explorer' : 'Open folder';
-export const REVEAL_FAILED = 'Couldn’t reveal the file';
+export const REVEAL_LABEL = isMac ? 'Reveal in Finder' : isWindows ? '在资源管理器中显示' : 'Open folder';
+export const REVEAL_FAILED = '无法定位文件';
 
 /** Every distinct image (thread and path) under `scope` in document order, with the URL a loaded button already
  * shows; a button not stamped with its thread takes `fallback`. */
@@ -66,7 +66,7 @@ function viewerHtml(launcherless: boolean): string {
     ${reveal ? `<button type="button" class="ds-btn tool-image-viewer-action" data-tool-image-action="reveal" aria-label="${REVEAL_LABEL}" title="${REVEAL_LABEL}">${icon('folder')}<span>${REVEAL_LABEL}</span></button>` : ''}
     <button type="button" class="ds-btn tool-image-viewer-action" data-tool-image-action="copy" aria-label="${COPY_LABEL}" title="${COPY_LABEL}">${icon('copy')}<span class="tool-image-viewer-copy-label" data-alt="${COPIED_LABEL}"><span>${COPY_LABEL}</span></span></button></div>
     <div class="tool-image-viewer-controls"><div class="tool-image-viewer-nav" hidden>${nav('prev', 'Previous', '←')}<span class="tool-image-viewer-count" aria-live="polite"></span>${nav('next', 'Next', '→')}</div>
-    <button type="button" class="tool-image-viewer-close" data-tool-image-action="close" aria-label="Close image" title="Close (Esc)">${icon('close')}</button></div></header>
+    <button type="button" class="tool-image-viewer-close" data-tool-image-action="close" aria-label="关闭图片" title="关闭（Esc）">${icon('close')}</button></div></header>
     <div class="tool-image-viewer-stage"><button type="button" class="tool-image-viewer-zoom" data-tool-image-action="zoom" aria-pressed="false" aria-label="${FIT_LABEL}" title="${FIT_LABEL}"><img class="tool-image-viewer-image" alt="" hidden></button>
       <p class="tool-image-viewer-missing" hidden>${escape(MISSING_TITLE)}</p></div></div>`;
 }
@@ -164,7 +164,7 @@ function showHeader(viewer: Viewer, item: ViewerItem): void {
   head.textContent = item.path.slice(0, cut + 1); tail.textContent = item.path.slice(cut + 1);
   pathLine.replaceChildren(head, tail); pathLine.title = item.path;
   part(viewer, '.tool-image-viewer-nav').hidden = items.length < 2;
-  part(viewer, '.tool-image-viewer-count').textContent = `${index + 1} of ${items.length}`;
+  part(viewer, '.tool-image-viewer-count').textContent = `${index + 1} / ${items.length}`;
   action(viewer, 'prev').disabled = index === 0;
   action(viewer, 'next').disabled = index === items.length - 1;
   // Reveal leaves the header for relative and network paths; it sits before Copy, so nothing else moves.
@@ -238,7 +238,7 @@ function copyPath(viewer: Viewer): void {
   };
   const target = viewer.items[viewer.index].path;
   Promise.resolve().then(() => navigator.clipboard.writeText(target))
-    .then(() => flash(COPIED_LABEL), error => { console.error('Copy path failed', error); flash('Couldn’t copy'); });
+    .then(() => flash(COPIED_LABEL), error => { console.error('复制路径失败', error); flash('无法复制'); });
 }
 
 /** The inline status line in the header (a failed reveal); the live region stays in the page so it announces. */

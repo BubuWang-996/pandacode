@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.document ??= { documentElement: { dataset: {} } };
-import { summarizeTools } from '../src/tool-trace.ts';
+import { groupTallies, summarizeGroup, summarizeTools } from '../src/tool-trace.ts';
 
 const tool = (name, input, extra = {}) => ({ name, status: 'completed', input: JSON.stringify(input), output: '', ...extra });
 const read = tool('Read', { file_path: '/repo/a.ts' });
@@ -83,4 +83,11 @@ test('blocked, denied and interrupted calls share one `stopped` tally when more 
   const ls = bash('ls', 'a', 'completed');
   assert.equal(summarizeTools([ls, failed, blocked, denied]), 'Ran 1 command · 1 failed · 2 stopped');
   assert.equal(summarizeTools([ls, blocked]), 'Ran 1 command · 1 blocked');
+});
+
+test('Chinese tool summaries keep the same outcome keys and counts', () => {
+  const items = [npmTest, read, mcp];
+  const chinese = summarizeGroup(items, { locale: 'zh-CN' });
+  assert.match(chinese.sentence, /已运行 测试.*已读取 1 个文件/);
+  assert.deepEqual(groupTallies(chinese), groupTallies(summarizeGroup(items)));
 });

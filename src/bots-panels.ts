@@ -25,7 +25,7 @@ export function age(at: number | null, now = Date.now()): string {
   if (!at) return '';
   const minutes = Math.round((at - now) / 60000);
   const format = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' });
-  if (Math.abs(minutes) < 1) return at > now ? 'in a moment' : 'just now';
+  if (Math.abs(minutes) < 1) return at > now ? 'in a moment' : '刚刚';
   if (Math.abs(minutes) < 60) return format.format(minutes, 'minute');
   if (Math.abs(minutes) < 1440) return format.format(Math.round(minutes / 60), 'hour');
   return format.format(Math.round(minutes / 1440), 'day');
@@ -36,10 +36,10 @@ let scheduleKind: Schedule['kind'] = 'daily';
 let activity: { botId: string; items: Activity[]; done: boolean; loading: boolean } = { botId: '', items: [], done: false, loading: false };
 
 function threadLabel(detail: BotDetail, channelId: string, externalId: string): string {
-  if (channelId === 'desktop') return 'This app';
-  if (channelId === 'schedule') return 'Scheduled work';
+  if (channelId === 'desktop') return '此应用';
+  if (channelId === 'schedule') return '计划执行';
   const channel = detail.channels.find(item => item.id === channelId);
-  const kind = channel ? kindLabel(channel.kind) : 'Removed channel';
+  const kind = channel ? kindLabel(channel.kind) : '已移除的频道';
   return channel?.kind === 'web' ? kind : `${kind} · ${externalId.length > 14 ? `…${externalId.slice(-8)}` : externalId}`;
 }
 
@@ -47,7 +47,7 @@ function threadLabel(detail: BotDetail, channelId: string, externalId: string): 
 function conversationsPanel(detail: BotDetail, context: PanelContext): string {
   const threads = [...detail.threads].sort((a, b) => Number(b.channelId === 'desktop') - Number(a.channelId === 'desktop') || b.updatedAt - a.updatedAt);
   const web = detail.channels.find(item => item.kind === 'web' && item.enabled);
-  const row = (thread: BotDetail['threads'][number]) => `<li><span class="bots-item-main"><b>${escape(threadLabel(detail, thread.channelId, thread.externalId))}</b><small>${context.running(thread.sessionId) ? 'Working…' : escape(age(thread.updatedAt))}</small></span><button type="button" class="secondary-button" data-open-task="${escape(thread.sessionId)}">打开</button></li>`;
+  const row = (thread: BotDetail['threads'][number]) => `<li><span class="bots-item-main"><b>${escape(threadLabel(detail, thread.channelId, thread.externalId))}</b><small>${context.running(thread.sessionId) ? '正在处理…' : escape(age(thread.updatedAt))}</small></span><button type="button" class="secondary-button" data-open-task="${escape(thread.sessionId)}">打开</button></li>`;
   return `${threads.length ? `<ul class="bots-items">${threads.map(row).join('')}</ul>` : '<p class="bots-empty-note">暂无对话。打开聊天即可开始。</p>'}
     ${web ? `<div class="bots-callout">${icon('globe')}<span>也可在此电脑的任意浏览器中聊天。</span><button type="button" class="secondary-button" data-web-open="${escape(web.id)}">打开网页聊天</button></div>` : ''}`;
 }
@@ -55,15 +55,15 @@ function conversationsPanel(detail: BotDetail, context: PanelContext): string {
 function memoryPanel(detail: BotDetail): string {
   const items = [...detail.memories].reverse();
   return `<form class="bots-inline-form bots-memory"><input name="content" maxlength="2000" placeholder="添加记忆" aria-label="新建记忆" autocomplete="off"><button type="submit" class="secondary-button">记住</button></form>
-    ${items.length ? `<ul class="bots-items">${items.map(memory => `<li><span class="bots-item-main"><span>${escape(memory.content)}</span><small>${memory.source === 'bot' ? 'Learned' : 'Added by you'} · ${escape(age(memory.createdAt))}</small></span><button type="button" class="icon-button" data-forget="${escape(memory.id)}" aria-label="移除这条记忆" title="移除">${icon('trash')}</button></li>`).join('')}</ul>` : '<p class="bots-empty-note">暂无记忆。</p>'}`;
+    ${items.length ? `<ul class="bots-items">${items.map(memory => `<li><span class="bots-item-main"><span>${escape(memory.content)}</span><small>${memory.source === 'bot' ? 'Learned' : '由你添加'} · ${escape(age(memory.createdAt))}</small></span><button type="button" class="icon-button" data-forget="${escape(memory.id)}" aria-label="移除这条记忆" title="移除">${icon('trash')}</button></li>`).join('')}</ul>` : '<p class="bots-empty-note">暂无记忆。</p>'}`;
 }
 
 export function describeSchedule(schedule: Pick<Schedule, 'kind' | 'intervalMinutes' | 'timeOfDay' | 'nextRunAt'>): string {
   switch (schedule.kind) {
-    case 'interval': { const minutes = schedule.intervalMinutes ?? 0; return minutes % 60 === 0 ? `Every ${minutes / 60 === 1 ? 'hour' : `${minutes / 60} hours`}` : `Every ${minutes} minutes`; }
-    case 'daily': return `Daily at ${schedule.timeOfDay}`;
-    case 'weekdays': return `Weekdays at ${schedule.timeOfDay}`;
-    default: return schedule.nextRunAt ? `Once, ${new Date(schedule.nextRunAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'Once';
+    case 'interval': { const minutes = schedule.intervalMinutes ?? 0; return minutes % 60 === 0 ? `每 ${minutes / 60 === 1 ? 'hour' : `${minutes / 60} 小时`}` : `每 ${minutes} 分钟`; }
+    case 'daily': return `每天 ${schedule.timeOfDay}`;
+    case 'weekdays': return `工作日 ${schedule.timeOfDay}`;
+    default: return schedule.nextRunAt ? `${new Date(schedule.nextRunAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} 执行一次` : '一次';
   }
 }
 
@@ -74,7 +74,7 @@ function schedulesPanel(detail: BotDetail): string {
   return `<form class="bots-schedule">
       <label class="bots-field"><span>让 Bot 做什么？</span><textarea name="prompt" rows="2" maxlength="8000" placeholder="查看我的 GitHub 通知并汇总需要我处理的事项"></textarea></label>
       <div class="bots-grid three"><label class="bots-field"><span>名称</span><input name="title" maxlength="120" placeholder="每日早报" autocomplete="off"></label>
-      <label class="bots-field"><span>重复</span><select name="kind">${[['daily', 'Every day'], ['weekdays', 'Weekdays'], ['interval', 'Every few minutes or hours'], ['once', 'Once']].map(([id, label]) => `<option value="${id}" ${id === scheduleKind ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+      <label class="bots-field"><span>重复</span><select name="kind">${[['daily', '每天'], ['weekdays', '工作日'], ['interval', '每隔几分钟或几小时'], ['once', '一次']].map(([id, label]) => `<option value="${id}" ${id === scheduleKind ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
       ${field(['daily', 'weekdays'], '<label class="bots-field"><span>时间</span><input type="time" name="timeOfDay" value="09:00"></label>')}
       ${field(['interval'], '<label class="bots-field"><span>间隔（分钟）</span><input type="number" name="intervalMinutes" min="5" max="10080" step="5" value="60"></label>')}
       ${field(['once'], `<label class="bots-field"><span>时间</span><input type="datetime-local" name="runAt" value="${local}"></label>`)}</div>
@@ -89,7 +89,7 @@ function channelCard(detail: BotDetail, channel: Channel): string {
   const label = kindLabel(channel.kind);
   const actions = channel.kind === 'web' ? `<button type="button" class="secondary-button" data-web-copy="${escape(channel.id)}">复制链接</button><button type="button" class="icon-button" data-web-rotate="${escape(channel.id)}" aria-label="新建链接" title="新建链接后，已用旧链接打开的页面会失效">${icon('refresh')}</button>` : '';
   const identity = (channel.config.identity as { name?: string } | undefined)?.name;
-  return `<li class="bots-channel ${channel.enabled ? '' : 'off'}" data-kind="${channel.kind}"><div class="bots-channel-row"><span class="bots-kind" data-kind="${channel.kind}" aria-hidden="true">${escape(label.slice(0, 1))}</span><span class="bots-item-main"><b>${escape(channel.label || label)}${identity && channel.kind !== 'web' ? ` <small class="bots-identity">${escape(identity)}</small>` : ''}</b><small>${escape(channel.enabled ? channel.status || 'Starting…' : 'Off')}</small></span>${actions}
+  return `<li class="bots-channel ${channel.enabled ? '' : 'off'}" data-kind="${channel.kind}"><div class="bots-channel-row"><span class="bots-kind" data-kind="${channel.kind}" aria-hidden="true">${escape(label.slice(0, 1))}</span><span class="bots-item-main"><b>${escape(channel.label || label)}${identity && channel.kind !== 'web' ? ` <small class="bots-identity">${escape(identity)}</small>` : ''}</b><small>${escape(channel.enabled ? channel.status || 'Starting…' : '关闭')}</small></span>${actions}
     <input type="checkbox" class="bots-switch" data-channel-toggle="${escape(channel.id)}" ${channel.enabled ? 'checked' : ''} aria-label="${escape(channel.label || label)} on">
     <button type="button" class="icon-button" data-remove-channel="${escape(channel.id)}" aria-label="移除 ${escape(channel.label || label)}" title="移除">${icon('trash')}</button></div>${channel.enabled ? channelGuide(detail, channel) : ''}</li>`;
 }
@@ -97,7 +97,7 @@ function channelCard(detail: BotDetail, channel: Channel): string {
 function pairingsList(detail: BotDetail): string {
   if (!detail.pairings.length) return '';
   const label = (channelId: string) => kindLabel(detail.channels.find(channel => channel.id === channelId)?.kind);
-  return `<h4>成员 ${infoMark('Unknown senders get a four-digit code. Approve it here to let them talk to the bot. Blocked senders are ignored.', 'About pairing')}</h4><ul class="bots-items">${detail.pairings.map(pairing => {
+  return `<h4>成员 ${infoMark('未知发送者会收到四位数验证码。在此批准后，对方即可与 Bot 对话。已屏蔽的发送者会被忽略。', '关于配对')}</h4><ul class="bots-items">${detail.pairings.map(pairing => {
     const id = `data-channel="${escape(pairing.channelId)}" data-sender="${escape(pairing.senderId)}"`;
     const actions = pairing.status === 'pending' ? `<button type="button" class="primary-button" data-pairing="approved" ${id}>批准</button><button type="button" class="secondary-button" data-pairing="blocked" ${id}>阻止</button>`
       : `<button type="button" class="secondary-button" data-pairing="removed" ${id}>${pairing.status === 'blocked' ? 'Unblock' : 'Remove'}</button>`;
@@ -107,7 +107,7 @@ function pairingsList(detail: BotDetail): string {
 
 function channelsPanel(detail: BotDetail): string {
   return `${detail.channels.length ? `<ul class="bots-items">${detail.channels.map(channel => channelCard(detail, channel)).join('')}</ul>` : ''}
-    ${pairingsList(detail)}<h4>${detail.channels.length ? 'Add another channel' : 'Add a channel'}</h4>${connectSection(detail)}`;
+    ${pairingsList(detail)}<h4>${detail.channels.length ? 'Add another channel' : '添加频道'}</h4>${connectSection(detail)}`;
 }
 
 function rulesPanel(detail: BotDetail): string {
@@ -170,9 +170,9 @@ function skillsPanel(detail: BotDetail, context: PanelContext): string {
     const status = own ? `From ${own.source}` : `Unsupported for this bot's harness`;
     return `<li class="${own ? '' : 'off'}"><span class="bots-item-main"><b>${escape(name)}</b><small data-mcp-status>${escape(status)}</small></span><input type="checkbox" class="bots-switch" data-bot-mcp="${escape(name)}" ${bot.mcp.includes(name) ? 'checked' : ''} aria-label="使用 MCP 服务器 ${escape(name)}"></li>`;
   };
-  return `<h4>技能 ${infoMark('Chosen skills are turned on only in this bot\'s workspace, or for a project task started with this bot, where they ride in its brief. Switches in Settings → Tools → Skills also apply to bots: a skill switched off there stays off here.', 'About bot skills')}</h4>
+  return `<h4>技能 ${infoMark('所选技能用于此 Bot 的工作区，也可随 Bot 的说明用于与它关联的项目任务。设置 → 工具 → 技能中的开关也作用于 Bot，已关闭的技能在这里仍不会启用。', '关于 Bot 技能')}</h4>
     ${skills.length ? `<ul class="bots-items bots-skills">${skills.map(skillRow).join('')}</ul>` : '<p class="bots-empty-note">技能库为空。打开「设置 → 工具 → 技能」，点击「添加技能」，选择安装到「Bot 资料库」。</p>'}
-    <h4>MCP 服务器 ${infoMark('Servers come from each harness\'s own configuration and keep their credentials there. PandaCode passes no server definitions per run, so a server is usable only when the bot\'s harness already has it; others show as unsupported.', 'About MCP servers')}</h4>
+    <h4>MCP 服务器 ${infoMark('服务器及凭据来自 Agent CLI 自身的配置。Bot 只能使用其 Agent CLI 已配置的服务器，其余会显示为不支持。', '关于 MCP 服务器')}</h4>
     ${names.length ? `<ul class="bots-items bots-mcp">${names.map(mcpRow).join('')}</ul>` : '<p class="bots-empty-note">Agent CLI 尚未配置 MCP 服务器。</p>'}`;
 }
 

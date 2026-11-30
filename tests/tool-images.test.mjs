@@ -173,7 +173,7 @@ test('the header thumbnail and viewer share the retrying cache', () => {
 test('viewer reveal uses the platform label and says when it fails', () => {
   const viewer = readFileSync(new URL('../src/tool-image-viewer.ts', import.meta.url), 'utf8');
   assert.match(viewer, /import \{ isMac, isWindows \} from '\.\/platform\.ts';/);
-  assert.match(viewer, /REVEAL_LABEL = isMac \? 'Reveal in Finder' : isWindows \? 'Show in Explorer' : 'Open folder'/);
+  assert.match(viewer, /REVEAL_LABEL = isMac \? 'Reveal in Finder' : isWindows \? '在资源管理器中显示' : 'Open folder'/);
   assert.ok(!/<span>Reveal in Finder<\/span>/.test(viewer), 'no hard-coded Finder label');
   assert.match(viewer, /class="tool-image-viewer-notice" role="status" aria-live="polite"/);
   assert.match(viewer, /showNotice\(viewer, REVEAL_FAILED\)/);

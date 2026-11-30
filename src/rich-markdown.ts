@@ -119,7 +119,7 @@ function block({ kind, code }: Block, pending: Promise<void>[]): HTMLElement {
       base.textContent = typeBase + shadowBase + '*{max-width:100%}table{border-collapse:collapse}td,th{padding:4px 8px}th{background:var(--fill-hover)}tr:nth-child(even) td{background:var(--fill-hover)}';
       root.append(base, clean);
     }
-  }).catch(() => failed(figure, 'This view could not be shown.', code)));
+  }).catch(() => failed(figure, '无法显示此视图。', code)));
   return figure;
 }
 

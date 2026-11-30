@@ -117,7 +117,7 @@ export const SCHEDULES_CHANGED = 'schedules-changed';
 /** First line of the folded block a fired schedule appends to its message. Matches native `TRACE_HEADER`. */
 export const TRACE_HEADER = 'Scheduled wake-up (PandaCode scheduler)';
 
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 // One clock format everywhere: "9:00 AM" or "09:00" as the locale writes it, never a forced 2-digit hour.
 const CLOCK = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
 
@@ -136,16 +136,16 @@ export function clockTime(hhmm: string): string {
 export function cadence(schedule: Pick<TaskSchedule, 'kind' | 'intervalMinutes' | 'timeOfDay' | 'days' | 'watchSessionTitle' | 'onlyOnSuccess'>): string {
   const time = clockTime(schedule.timeOfDay ?? '');
   switch (schedule.kind) {
-    case 'once': return 'Once';
+    case 'once': return '一次';
     case 'interval': {
       const minutes = schedule.intervalMinutes ?? 0;
-      return minutes % 1440 === 0 ? `Every ${minutes / 1440 === 1 ? 'day' : `${minutes / 1440} days`}`
-        : minutes % 60 === 0 ? `Every ${minutes / 60 === 1 ? 'hour' : `${minutes / 60} hours`}` : `Every ${minutes} min`;
+      return minutes % 1440 === 0 ? `每 ${minutes / 1440} 天`
+        : minutes % 60 === 0 ? `每 ${minutes / 60} 小时` : `每 ${minutes} 分钟`;
     }
-    case 'daily': return `Daily at ${time}`;
-    case 'weekdays': return `Weekdays at ${time}`;
-    case 'weekly': return `Weekly on ${[...schedule.days].sort().map(day => DAY_NAMES[day]).join(', ')} at ${time}`;
-    case 'after': return `After “${schedule.watchSessionTitle ?? 'a thread'}” ${schedule.onlyOnSuccess ? 'succeeds' : 'finishes'}`;
+    case 'daily': return `每天 ${time}`;
+    case 'weekdays': return `工作日 ${time}`;
+    case 'weekly': return `每${[...schedule.days].sort().map(day => DAY_NAMES[day]).join('、')} ${time}`;
+    case 'after': return `“${schedule.watchSessionTitle ?? '对话'}”${schedule.onlyOnSuccess ? '成功' : '结束'}后`;
   }
 }
 
@@ -153,15 +153,15 @@ export function cadence(schedule: Pick<TaskSchedule, 'kind' | 'intervalMinutes' 
 export function when(at: number | null, now = Date.now()): string {
   if (at === null) return '';
   const minutes = Math.round((at - now) / 60_000);
-  if (Math.abs(minutes) < 1) return 'now';
-  if (minutes < 0) return -minutes < 60 ? `${-minutes} min ago` : -minutes < 1440 ? `${Math.round(-minutes / 60)} h ago` : `${Math.round(-minutes / 1440)} d ago`;
-  if (minutes < 60) return `in ${minutes} min`;
-  if (minutes < 6 * 60) return `in ${Math.round(minutes / 6) / 10} h`.replace('.0 ', ' ');
+  if (Math.abs(minutes) < 1) return '现在';
+  if (minutes < 0) return -minutes < 60 ? `${-minutes} 分钟前` : -minutes < 1440 ? `${Math.round(-minutes / 60)} 小时前` : `${Math.round(-minutes / 1440)} 天前`;
+  if (minutes < 60) return `${minutes} 分钟后`;
+  if (minutes < 6 * 60) return `${Math.round(minutes / 6) / 10} 小时后`;
   const date = new Date(at), today = new Date(now);
   const time = clockAt(at);
   const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date(today).setHours(0, 0, 0, 0)) / 86_400_000);
-  if (days === 0) return `today ${time}`;
-  if (days === 1) return `tomorrow ${time}`;
+  if (days === 0) return `今天 ${time}`;
+  if (days === 1) return `明天 ${time}`;
   if (days < 7) return `${DAY_NAMES[date.getDay()]} ${time}`;
   return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${time}`;
 }

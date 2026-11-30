@@ -129,7 +129,7 @@ class GenerativeView extends HTMLElement {
       // Agents also write HTML and SVG as examples: the light-DOM source (slotted, not copied) is one click away.
       if (kind === 'html' || kind === 'svg') root.append(sourceToggle());
     } catch {
-      if (this.drawn === key) { const note = document.createElement('p'); note.className = 'gu-error'; note.textContent = 'This view could not be shown.'; root.replaceChildren(note); }
+      if (this.drawn === key) { const note = document.createElement('p'); note.className = 'gu-error'; note.textContent = '无法显示此视图。'; root.replaceChildren(note); }
     }
   }
 }
@@ -178,7 +178,7 @@ class CodeBlock extends HTMLElement {
     copy.type = 'button'; show('Copy code', 'copy');
     copy.addEventListener('click', () => {
       void navigator.clipboard?.writeText(this.querySelector('code')?.textContent ?? '')
-        .then(() => show('Copied', 'check'), () => show('Copy failed', 'alert'))
+        .then(() => show('已复制', 'check'), () => show('复制失败', 'alert'))
         .finally(() => setTimeout(() => show('Copy code', 'copy'), 1500));
     });
     root.append(style, document.createElement('slot'), copy);

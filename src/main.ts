@@ -83,14 +83,15 @@ import { PROJECT_LINKS } from './about-settings';
 import { bindMessageActions, messageActionsHtml } from './message-actions';
 import { providerLogo } from './provider-logos';
 import { decodeToolActivity, groupToolRuns, renderToolActivity, renderToolGroup, renderToolStatus, toolStackHtml } from './tool-activity';
-import { describeTool, kindIcon, summarizeTools, toolKind, traceRowHtml } from './tool-trace';
+import { describeTool, groupTallies, kindIcon, summarizeGroup, toolKind, traceRowHtml } from './tool-trace';
+import { toolTallyLabel, toolTraceLocale } from './tool-trace-labels';
 import { choreograph, enterHeader, enterText, foldTurn, foldWait, readingTrace, revealRow } from './trace-motion';
 import { groupTurns, normalizeCardTurns, mergeLeadTurns, splitLiveExchange, combineChanges, formatDuration, turnLabel, type TranscriptTurn } from './turn-activity';
 import { initializeNativeAppearance } from './appearance';
 import { restoreSolidSurfaces, solidSurfacesEnabled } from './solid-surfaces';
 import { currentTheme, setTheme } from './theme';
 import { palette, SKY_SCENE } from './palette';
-import { contextSummary, fallbackModel, parseContextUsage } from './model-catalog';
+import { contextSummary, fallbackModel, modelSettingLabel, parseContextUsage } from './model-catalog';
 import { openCodeChoices, type OpenCodeModels } from './preview-opencode';
 import { SECTIONS } from './settings-sections';
 import { MODE_TONES, approvalMode, approvalModes, toned, type ApprovalMode } from './approval-modes';
@@ -164,7 +165,8 @@ import { INSPECTOR_VIEWS, closeTab, closedViews, loadTabs, openTab, sameTabs, sa
 import { TailText } from './tail-text';
 import { noteChangedPaths, preloadDiffsAfterPaint, preloadDiffsWhenWanted } from './diff-prefetch';
 import { applyRestoredDraft, createCommittedDrafts } from './composer-restore';
-import { errorText } from './error-text';
+import { errorDisplayText, errorText } from './error-text';
+import { streamStatusLabel } from './status-display';
 import { escapeClosesToast, globalErrorText, isBenignGlobalError, nextToastCount, queueToast, shouldShowGlobalError, shouldToastLiveError, toastTitle, type ToastTone } from './toast-model';
 import { DISMISS_BATCH, dismissJournal, errorKey, foldErrorTurns, hiddenRunErrors, parseDismissJournal, errorSummary, groupErrors, savedErrorId, shouldAnnounce, stripErrorPrefix, type ErrorGroup, type RunHide, type ShownTurn } from './thread-errors';
 
@@ -417,9 +419,9 @@ async function showArchitectSetup(anchor: HTMLElement): Promise<void> {
     const currentTask = state.sessions.find(s => s.id === task.id) ?? task;
     return { task: currentTask, team, library, providers, loadModels,
       save: (config, architect, profileId) => saveExplicitHarness(task.id, async () => {
-        if (task.id !== state.sessionId) throw new Error('Select this task again to change its team.');
+        if (task.id !== state.sessionId) throw new Error('请重新选中此任务后再切换团队。');
         while (provisionalCorrections.has(task.id)) await provisionalCorrections.get(task.id)?.catch(() => undefined);
-        if (task.id !== state.sessionId || deletedSessions.has(task.id) || taskBusyConfiguring(task.id)) throw new Error('Select this task again to change its team.');
+        if (task.id !== state.sessionId || deletedSessions.has(task.id) || taskBusyConfiguring(task.id)) throw new Error('请重新选中此任务后再切换团队。');
         configuringSessions.add(task.id);
         try {
           const saved = await call<TeamSnapshot | null>('architect_configure', { sessionId: task.id, config, architect, profileId });
@@ -439,11 +441,11 @@ async function showArchitectSetup(anchor: HTMLElement): Promise<void> {
   }, () => { architectSetupCleanup = undefined; });
 }
 /** Team mode needs no setup: the task's selected model leads, and the lead (or the user's prompt) picks worker models. */
-const TEAM_TIP = 'Your model leads and starts agents. Name workers in your prompt to pick them.';
+const TEAM_TIP = '当前模型负责带队和启动 Agent。可在 Prompt 中点名成员。';
 const routeIcon = (path: string) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 /** The Team menu's team kinds. Each one is Panda Router's global mode, so the next task pre-checks the kind used last. */
 /** The kinds are one global setting: every automatic team follows it, and new tasks start with it. */
-const TEAM_KINDS_HINT = 'Worker models for every team · remembered', TEAM_KINDS_OFF_HINT = 'Worker models for every team · turns routing on';
+const TEAM_KINDS_HINT = '团队成员模型 · 已记为默认', TEAM_KINDS_OFF_HINT = '团队成员模型 · 将开启模型路由';
 const TEAM_KINDS: { id: RoutingMode; label: string; description: string; leading: string }[] = [
   { id: 'cheapest', label: '省成本团队', description: '优先选择成本最低的可用模型', leading: routeIcon('<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.2"/>') },
   { id: 'balanced', label: '均衡团队', description: '兼顾质量和成本', leading: routeIcon('<path d="M12 4v16M7 20h10M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z"/>') },
@@ -460,12 +462,12 @@ function teamState(s: Session): { id: string; label: string } {
 }
 const teamButtonHtml = (s: Session) => `${teamToggles.has(s.id) ? '<span class="support-spinner" aria-hidden="true"></span>' : icon('team')}<span class="sr-only">${escape(teamState(s).label)}</span>${icon('down')}`;
 /** The Team button's tooltip leads with its state, since the button is only an icon. */
-const teamName = (s: Session) => teams.get(s.id) ? `${teamState(s).label}: on` : 'Team: off';
+const teamName = (s: Session) => teams.get(s.id) ? `${teamState(s).label}: on` : '团队：关闭';
 const teamTip = (s: Session) => `${teamName(s)}. ${TEAM_TIP}`;
 /** A tray icon's one tip, state first; the description also reaches assistive tech. */
 const modeTip = (mode: ApprovalMode) => `${mode.label}: ${mode.description}`;
 /** The mode button's name says what it is; its visible (sr-only) label stays the mode alone. */
-const modeName = (mode: ApprovalMode) => `Mode: ${mode.label}`;
+const modeName = (mode: ApprovalMode) => `模式：${mode.label}`;
 const modeFaceHtml = (mode: ApprovalMode) => `${icon(mode.icon)}<span class="sr-only">${escape(mode.label)}</span>${icon('down')}`;
 const trayStateChanged = () => { const id = state.sessionId; if (id) syncTrayState(id, teams.has(id)); };
 /** Team always opens the menu. Classic team setup also adds a shortcut to the setup panel. */
@@ -474,7 +476,7 @@ function teamButton(s: Session): string {
   const on = Boolean(teams.get(s.id)), busy = teamToggles.has(s.id);
   const menu = `<button type="button" id="team-trigger" class="composer-team-button" data-action="team-menu" aria-description="${escape(teamTip(s))}" data-tip="${escape(teamTip(s))}" aria-label="${escape(teamName(s))}" aria-haspopup="dialog" aria-expanded="false" aria-busy="${busy}" ${on ? 'data-on' : ''}>${teamButtonHtml(s)}</button>`;
   return menu + (classicTeamSetup()
-    ? `<button type="button" id="architect-setup-trigger" class="composer-team-button" data-action="architect-setup" aria-label="架构师与成员" aria-description="${on ? 'On' : 'Off'}" aria-pressed="${on}" aria-busy="${busy}" ${busy ? 'disabled' : ''} data-tip="Architect & workers: ${on ? 'on' : 'off'}">${icon('team')}<span class="sr-only">团队</span></button>`
+    ? `<button type="button" id="architect-setup-trigger" class="composer-team-button" data-action="architect-setup" aria-label="架构师与成员" aria-description="${on ? '开启' : '关闭'}" aria-pressed="${on}" aria-busy="${busy}" ${busy ? 'disabled' : ''} data-tip="架构师与成员：${on ? 'on' : 'off'}">${icon('team')}<span class="sr-only">团队</span></button>`
     : '');
 }
 /** Panda Router's global mode, cached for the Team button and menu; Settings announces every status it shows. */
@@ -507,7 +509,7 @@ function syncTeamButton(): void {
     classic.setAttribute('aria-pressed', String(on));
     if (pendingMenuOpen?.anchor !== classic) classic.setAttribute('aria-busy', String(toggling));
     classic.disabled = toggling;
-    classic.dataset.tip = `Architect & workers: ${on ? 'on' : 'off'}`;
+    classic.dataset.tip = `架构师与成员：${on ? 'on' : 'off'}`;
   }
   const send = document.querySelector<HTMLButtonElement>('#composer button[type="submit"].send-button');
   if (send) send.disabled = toggling;
@@ -532,7 +534,7 @@ function loadRouting(): Promise<RoutingStatus | null> {
     try {
       const next = await call<RoutingStatus>('model_routing_status');
       routingFailedAt = 0; applyRead(ticket, next); return next;
-    } catch (cause) { routingFailedAt = Date.now(); console.warn('Model routing status is unavailable', cause); return null; }
+    } catch (cause) { routingFailedAt = Date.now(); console.warn('暂时无法读取模型路由状态', cause); return null; }
     finally { routingLoad = null; }
   })();
 }
@@ -590,18 +592,18 @@ async function showTeamMenu(anchor: HTMLElement): Promise<void> {
   });
   const selected = selectedProfile ? `profile:${selectedProfile.id}` : current;
   // A kind replaces a named agent team, and turns routing on when it is off (or its status is unknown).
-  const note = current === 'named' ? `Replaces ${label}` : '';
+  const note = current === 'named' ? `替换 ${label}` : '';
   const items = [
     { id: 'off', label: '不使用团队', description: '单个 Agent', leading: icon('bot') },
     ...(current === 'named' && !selectedProfile ? [{ id: 'named', label, description: 'Agent 团队', leading: toned(icon('team'), 'team') }] : []),
     ...(!routed || current === 'lead' ? [{ id: 'lead', label: '团队', description: '由负责人选择模型', leading: toned(icon('team'), 'team') }] : []),
     ...TEAM_KINDS.map((k, index) => ({ id: k.id, label: k.label, description: note || k.description, leading: toned(k.leading, 'team'), heading: index ? undefined : routed ? TEAM_KINDS_HINT : TEAM_KINDS_OFF_HINT })),
     ...(classicTeamSetup() ? [{ id: 'setup', label: '架构师与成员…', leading: icon('team'), separator: true }] : []),
-    ...profiles.map((profile, index) => ({ id: `profile:${profile.id}`, label: profile.name, description: profile.setup.config.rosterOnly ? 'Agent 团队' : pickerTeamDetail(profile), leading: toned(icon('team'), 'team'), heading: index ? undefined : 'Saved teams' })),
+    ...profiles.map((profile, index) => ({ id: `profile:${profile.id}`, label: profile.name, description: profile.setup.config.rosterOnly ? 'Agent 团队' : pickerTeamDetail(profile), leading: toned(icon('team'), 'team'), heading: index ? undefined : '已保存的团队' })),
   ].map(item => ({ ...item, selected: item.id === selected }));
   // A team turned on here redraws the composer once the menu closes, so a routing error can still show in it.
   let turnedOn = false, openSetup = false;
-  await showChoices(live, { title: '团队', width: 320, items, searchPlaceholder: items.length > 100 ? 'Find a team…' : undefined, afterClose: () => {
+  await showChoices(live, { title: '团队', width: 320, items, searchPlaceholder: items.length > 100 ? '搜索团队…' : undefined, afterClose: () => {
     if (!canChange()) return;
     if (openSetup) { const trigger = liveAnchor(live); if (trigger) run(showArchitectSetup(trigger)); }
     if (turnedOn) { renderComposer(); renderHeader(); }
@@ -635,9 +637,9 @@ function prepareModelRouting(): void {
       const ticket = routingTicket;
       return call<RoutingStatus>('model_routing_prepare').then(next => applyRead(ticket, next));
     })
-    .catch(cause => console.warn('Model routing could not prepare', cause));
+    .catch(cause => console.warn('模型路由准备失败', cause));
 }
-const mirrorTeamNote = (task: Session) => `Teams for this task are set up on ${task.remoteDevice?.name ?? 'the other computer'}.`;
+const mirrorTeamNote = (task: Session) => `请在 ${task.remoteDevice?.name ?? '另一台电脑'} 上设置此任务的团队。`;
 /** Turns an automatic team on (replacing any other team) or the task's team off; false when nothing changed.
  * While it saves, the task is configuring: the Team button shows it, and sending and queue dispatch wait. */
 async function setTeam(task: Session, on: boolean, render = true): Promise<boolean> {
@@ -782,9 +784,9 @@ const github = createGithub({
     // Synchronous for github.ts: before the harness list is known (and while the last launch's may not be used yet) say
     // so instead of choosing from an empty or stale list or calling the agents missing.
     const choice = providersForChoiceNow();
-    if (!choice) throw new Error('Agent harnesses are still loading. Try again in a moment.');
+    if (!choice) throw new Error('正在加载 Agent CLI，请稍后重试。');
     const harness = pickHarness(choice);
-    if (!harness) throw new Error('Open Settings to check your installed agents.');
+    if (!harness) throw new Error('请在设置中查看已安装的 Agent。');
     return { provider: harness.id, model: rememberedModel(harness.id) };
   },
   upsert: saved => { upsertSession(saved); pullView.forget(saved.id); },
@@ -835,11 +837,11 @@ const fileTabs = createFileTabs({
   report: error => report(error),
   selection: async request => {
     const task = session();
-    if (!task || task.projectId !== request.context.projectId || request.context.sessionId && request.context.sessionId !== task.id) throw new Error('Open this file in its project task before asking the model.');
-    if (task.archived || taskStage(task) === 'completed') throw new Error('Reopen this task before asking the model.');
+    if (!task || task.projectId !== request.context.projectId || request.context.sessionId && request.context.sessionId !== task.id) throw new Error('请在该文件所属的项目任务中打开它，再向模型提问。');
+    if (task.archived || taskStage(task) === 'completed') throw new Error('请先重新打开此任务，再向模型提问。');
     const fence = '`'.repeat([...request.text.matchAll(/`+/g)].reduce((length, match) => Math.max(length, match[0].length + 1), 3));
     const instruction = request.action === 'fix' ? 'Fix the selected code in this file. Keep the change focused and verify the fix.' : 'Answer the question about this selected code. Do not change files.';
-    const question = request.question || (request.action === 'fix' ? 'Fix any problems in this selection.' : 'Explain what this code does.');
+    const question = request.question || (request.action === 'fix' ? '修复选中代码中的问题。' : '解释这段代码的作用。');
     const text = `${question}\n\nFile context: ${request.path}\nSelected lines: ${request.startLine}–${request.endLine}\n${instruction}${request.unsaved ? '\nSource: unsaved editor buffer; use the selected text below.' : ''}\n${fence}\n${request.text}\n${fence}`;
     const entry = await call<QueuedMessage>('queue_add', { sessionId: task.id, text, attachments: [] });
     setQueue(task.id, [...queueOf(task.id).filter(item => item.id !== entry.id), entry]);
@@ -991,7 +993,7 @@ function copyInGesture(text: string | Promise<string | null>, done: string, fail
       return;
     }
     if (typeof ClipboardItem === 'undefined' || typeof clipboard?.write !== 'function') { fail(); return; }
-    const blob = text.then(value => { if (!value) throw new Error('No link to copy.'); return new Blob([value], { type: 'text/plain' }); });
+    const blob = text.then(value => { if (!value) throw new Error('没有可复制的链接。'); return new Blob([value], { type: 'text/plain' }); });
     clipboard.write([new ClipboardItem({ 'text/plain': blob })]).then(() => notify(done), fail);
   } catch (error) { fail(error); }
 }
@@ -1004,7 +1006,7 @@ async function webServerCliStarted(event: unknown): Promise<void> {
   const url = typeof event === 'string' ? event : typeof status.url === 'string' ? status.url : '';
   const host = typeof status.host === 'string' ? status.host : '';
   const shown = url ? reachableDisplayUrl(url, location.origin, webMode) : '';
-  const where = shown ? `Web access listening on ${shown}` : 'Web access started';
+  const where = shown ? `Web 访问正在监听 ${shown}` : 'Web 访问已启动';
   const exposed = Boolean(host) && !isLoopbackHost(host);
   const text = exposed ? `${where} — plain HTTP on ${formatHost(host)}: traffic and access token are unencrypted unless on a private Tailscale/WireGuard network. Prefer 127.0.0.1 with an SSH tunnel.` : where;
   const fetchLink = async (): Promise<string | null> => {
@@ -1014,7 +1016,7 @@ async function webServerCliStarted(event: unknown): Promise<void> {
   };
   const sessionUrl = await fetchLink().catch(error => { console.warn('Could not read the web access status:', error); return null; });
   const actions: ToastAction[] = [
-    { label: '复制链接', run: () => copyInGesture(sessionUrl ?? fetchLink(), 'Session link copied', COPY_LINK_FAILED) },
+    { label: '复制链接', run: () => copyInGesture(sessionUrl ?? fetchLink(), '已复制会话链接', COPY_LINK_FAILED) },
     { label: '打开', run: () => {
       (async () => {
         const link = sessionUrl ?? await fetchLink();
@@ -1027,7 +1029,7 @@ async function webServerCliStarted(event: unknown): Promise<void> {
   notify(text, actions, exposed ? { tone: 'warn', important: true } : {});
 }
 /** Voice input records on the PandaCode machine; a browser tab never starts it (the server refuses `voice_*`). */
-const VOICE_DESKTOP_ONLY = 'Voice input is available in the desktop app.';
+const VOICE_DESKTOP_ONLY = '请在桌面应用中使用语音输入。';
 const voiceCall: typeof call = webMode
   ? (command, args) => command.startsWith('voice_') ? Promise.reject(new Error(VOICE_DESKTOP_ONLY)) : call(command, args)
   : call;
@@ -1054,16 +1056,16 @@ const attachments = mountPromptAttachments({
   taskId: () => state.sessionId,
   blocked: taskId => {
     const task = state.sessions.find(s => s.id === taskId);
-    if (!task) return 'Start a task before attaching anything.';
-    if (taskStage(task) === 'completed') return 'Reopen this settled task before attaching anything.';
+    if (!task) return '请先创建任务，再添加附件。';
+    if (taskStage(task) === 'completed') return '请先重新打开已完成的任务，再添加附件。';
     return null;
   },
   otherImages: taskId => (state.browserAttachments.get(taskId) ?? []).filter(item => item.kind === 'screenshot').length,
   // Grok Build's ACP agent advertises no image input; say so before a send fails.
   imagesUnsupported: taskId => {
     const provider = state.sessions.find(s => s.id === taskId)?.provider;
-    if (provider === 'grok') return 'Grok Build does not accept images yet. Describe them, or attach documents and folders instead.';
-    if (provider === 'zcode') return 'ZCode does not accept images yet. Describe them, or attach documents and folders instead.';
+    if (provider === 'grok') return 'Grok Build 暂不接收图片。可以描述图片，或添加文档和文件夹。';
+    if (provider === 'zcode') return 'ZCode 暂不接收图片。可以描述图片，或添加文档和文件夹。';
     return null;
   },
   notify: message => notify(message),
@@ -1101,7 +1103,7 @@ async function openRecipes(): Promise<void> {
 async function openSketch(taskId: string, existing?: PromptImage): Promise<void> {
   const { showSketch } = await import('./sketch');
   const task = state.sessions.find(s => s.id === taskId);
-  if (!task) throw new Error('Select the task again to sketch a mockup.');
+  if (!task) throw new Error('请重新选中此任务后再绘制草图。');
   showSketch({
     taskId, existing, modal, close: closeModal,
     attach: async (dataUrl, name, sketchId, replace) => {
@@ -1140,8 +1142,8 @@ function openGoal(task: Session, initialObjective?: string): void {
   });
 }
 function openCommandPanel(task: Session, kind: string, argumentsText = ''): void {
-  if (kind === 'usage' && argumentsText && !['daily', 'weekly', 'cumulative'].includes(argumentsText)) throw new Error('Use /usage, /usage daily, /usage weekly, or /usage cumulative.');
-  const titles: Record<string, string> = { usage: 'Codex usage', hooks: 'Lifecycle hooks', preferences: 'Codex preferences', imports: 'Import agent setup', conversations: 'Resume a Codex task', plugins: 'Installed plugins', jobs: 'Background commands' };
+  if (kind === 'usage' && argumentsText && !['daily', 'weekly', 'cumulative'].includes(argumentsText)) throw new Error('请使用 /usage、/usage daily、/usage weekly 或 /usage cumulative。');
+  const titles: Record<string, string> = { usage: 'Codex 用量', hooks: '生命周期钩子', preferences: 'Codex 偏好设置', imports: '导入 Agent 配置', conversations: '恢复 Codex 任务', plugins: '已安装的插件', jobs: '后台命令' };
   const load = (cursor?: string) => kind === 'jobs'
     ? call<CommandPanel>('codex_jobs', { sessionId: task.id })
     : call<CommandPanel>('codex_command', { sessionId: task.id, request: { action: kind, ...(kind === 'conversations' ? { cursor: cursor ?? null, search: argumentsText || null } : {}) } });
@@ -1160,7 +1162,7 @@ function openCommandPanel(task: Session, kind: string, argumentsText = ''): void
   } });
 }
 async function openHarnessConsole(task: Session, command?: string): Promise<void> {
-  if (isRunning(task.id)) throw new Error('Stop this task before opening its harness console.');
+  if (isRunning(task.id)) throw new Error('请先停止任务，再打开其 CLI 控制台。');
   if (task.id !== state.sessionId) return;
   terminalPanel.select(workspaceContext(task), project()?.name ?? task.title);
   await terminalPanel.add({ provider: task.provider, command });
@@ -1768,7 +1770,7 @@ function refreshQueueAgentNames(): void {
     if (!task || !state.queues.get(task.id)?.length || state.queueHolds.has(task.id) || !isRunning(task.id)) return;
     const label = document.querySelector<HTMLElement>(selector);
     if (!label) return;
-    const text = agentName ? `Waiting – ${agentName} is working` : 'Sends when the agent finishes';
+    const text = agentName ? `等待 ${agentName} 完成本轮运行` : 'Agent 本轮运行结束后发送';
     if (label.textContent !== text) label.textContent = text;
   };
   const main = session();
@@ -1837,11 +1839,11 @@ function finishLiveMessage(current: Stream, sessionId: string): void {
  function shortProvider(id: ProviderId): string { return ({ claude: 'Claude', codex: 'Codex', kimi: 'Kimi', opencode: 'OpenCode', glm: 'GLM', antigravity: 'Antigravity', grok: 'Grok', mimo: 'MiMo', alibaba: 'Alibaba', pi: 'Pi', deepseek: 'DeepSeek', commandcode: 'Command Code', cline: 'Cline', kilo: 'Kilo', omp: 'omp', 'github-copilot': 'GitHub Copilot CLI', muse: 'Muse Code', devin: 'Devin', zcode: 'ZCode', hermes: 'Hermes', cursor: 'Cursor' })[id]; }
 function selectedModel(s: Session): ProviderModel { return provider(s.provider)?.models.find(model => model.id === (s.model || 'default')) ?? fallbackModel(s.provider, s.model); }
 function modelLabel(s?: Session, withEffort = true): string {
-  if (!s) return 'Default model';
+  if (!s) return '默认模型';
   const named = teams.get(s.id)?.config;
   if (named?.rosterOnly && named.name) return named.name;
   const model = selectedModel(s);
-  const name = model.name === 'Default' ? 'Default model' : model.name;
+  const name = model.name === 'Default' ? '默认模型' : model.name;
   const effort = withEffort && effortLabel(s);
   return effort ? `${name} · ${effort}` : name;
 }
@@ -1851,7 +1853,7 @@ function effortLabel(s: Session): string {
   const model = selectedModel(s), tier = s.codexSettings?.serviceTier;
   const effort = s.reasoningEffort ? model.reasoningEfforts?.find(effort => effort.id === s.reasoningEffort)?.name ?? s.reasoningEffort : '';
   const speed = tier ? model.speedTiers?.find(speed => speed.id === tier)?.name ?? '' : '';
-  return [effort, speed].filter(Boolean).join(' · ');
+  return [effort && modelSettingLabel(s.reasoningEffort ?? '', effort), speed && modelSettingLabel(tier ?? '', speed)].filter(Boolean).join(' · ');
 }
 /** The trigger's logo, or a named team's stacked roster. */
 function triggerLogo(s: Session): string {
@@ -1865,16 +1867,16 @@ function triggerLogo(s: Session): string {
 function teamModelLabel(s?: Session): string {
   const team = s ? teams.get(s.id) : null;
   // A named agent team shows its name in place of the model and counts its models.
-  if (team?.config.rosterOnly) { const count = team.config.workers.length; return `${count} ${count === 1 ? 'model' : 'models'}`; }
+  if (team?.config.rosterOnly) { const count = team.config.workers.length; return `${count} 个模型`; }
   // An auto team shows only its lead's model; the Team button carries the state.
   if (team?.config.auto) return '';
   const count = team?.config.workers.length ?? 0;
-  return count ? `+${count} ${count === 1 ? 'model' : 'models'}${team?.pendingSetup ? ' · queued' : ''}` : '';
+  return count ? `+${count} 个模型${team?.pendingSetup ? ' · 排队中' : ''}` : '';
 }
 /** The model pill's tooltip names the model and effort, which an icon-only tray no longer shows. */
 function modelTitle(s: Session): string {
   const team = teams.get(s.id), effort = effortLabel(s);
-  return `${modelLabel(s, false)}${effort ? ` · ${effort}` : ''} — ${team && !team.config.auto ? 'Choose team profile and models' : 'Choose harness and model'}`;
+  return `${modelLabel(s, false)}${effort ? ` · ${effort}` : ''} — ${team && !team.config.auto ? '选择团队配置和模型' : '选择 Agent CLI 和模型'}`;
 }
 function refreshModelLabels(): void {
   const s = session(); if (!s) return;
@@ -1888,7 +1890,7 @@ function refreshModelLabels(): void {
   });
   const modelTrigger = document.querySelector('#model-picker-trigger');
   modelTrigger?.setAttribute('aria-label', `模型：${modelLabel(s)}`);
-  modelTrigger?.setAttribute('aria-description', ['Choose harness and model', teamLabel].filter(Boolean).join('. '));
+  modelTrigger?.setAttribute('aria-description', ['选择 Agent CLI 和模型', teamLabel].filter(Boolean).join('. '));
   modelTrigger?.setAttribute('data-tip', modelTitle(s));
   const logo = modelTrigger?.querySelector<HTMLElement>('[data-logo]'), nextLogo = triggerLogo(s);
   if (logo && logo.dataset.logo !== /data-logo="([^"]*)"/.exec(nextLogo)?.[1]) logo.outerHTML = nextLogo;
@@ -2077,7 +2079,7 @@ function hideToastLater(toast: HTMLElement, generation: number, delay: number): 
   }, delay);
 }
 /** A notice raised by a failure (danger tone); modules get it as `host.notifyError`. */
-function notifyError(text: string): void { notify(text, undefined, { tone: 'danger' }); }
+function notifyError(text: string): void { notify(errorDisplayText(text), undefined, { tone: 'danger' }); }
 function report(error: unknown): void { console.error(error); notifyError(errorText(error, '出错了，请重试。')); }
 /** Rejections and errors nothing caught: logged in full, shown once and calmly (globalErrorText). Never throws. */
 let lastGlobalError: { key: string; at: number } | null = null;
@@ -2266,7 +2268,7 @@ async function adaptPickerToComputer(task: Session, deviceId: string, name: stri
       if (!next) return;
       localChoice ??= { provider: task.provider, model };
       choice = { provider: next.id, model: 'default' };
-      notice = `${name} doesn’t have ${have ? model : provider(task.provider)?.name ?? task.provider}. Using ${next.name}.`;
+      notice = `${name} 没有模型 ${have ? model : provider(task.provider)?.name ?? task.provider}，已改用 ${next.name}。`;
     } catch { return; }
   }
   if (!choice || state.sessionId !== task.id || remoteChoice !== deviceId) return;
@@ -2282,7 +2284,7 @@ function taskSignal(s: Session, now: number): { status: string; statusLabel: str
   const status = live && (live.approvals.size || live.inputs.size) || s.status === 'waiting_approval' ? 'attention' : isRunning(s.id) && !teamHeld(s.id) ? 'running' : limitActive(s, now) ? 'limited' : FAILED_STATUS.has(s.status) ? 'failed' : '';
   const statusLabel = status === 'attention' ? answer ? '等待回复' : '等待批准' : status === 'limited' ? `达到用量上限 · ${resetLabel(s.limitedUntil, now)}` : status === 'failed' ? s.status === 'interrupted' ? '已中断' : '失败' : '运行中';
   // States that need you say so in a word; running shows its clock, the rest their age.
-  const word = status === 'attention' ? answer ? 'Answer' : 'Approval' : status === 'failed' ? statusLabel : status === 'limited' ? (limitReset(s.limitedUntil, now) ? `Limited · ${limitReset(s.limitedUntil, now)}` : 'Limited') : '';
+  const word = status === 'attention' ? answer ? '等待回复' : '等待批准' : status === 'failed' ? statusLabel : status === 'limited' ? (limitReset(s.limitedUntil, now) ? `用量受限 · ${limitReset(s.limitedUntil, now)}` : '用量受限') : '';
   return { status, statusLabel, word };
 }
 function renderNavigation(): void {
@@ -2337,30 +2339,30 @@ function renderNavigation(): void {
     const age = elapsed || (activityAt == null ? '' : responseAge(activityAt, now));
     const { status, statusLabel, word } = taskSignal(s, now);
     const unread = seen.has(s.id) && s.id !== state.sessionId;
-    const checkout = s.worktreePath ? s.worktreePath.split(/[\\/]/).filter(Boolean).pop() ?? p?.name ?? 'Project' : p?.name ?? 'Project';
+    const checkout = s.worktreePath ? s.worktreePath.split(/[\\/]/).filter(Boolean).pop() ?? p?.name ?? '项目' : p?.name ?? '项目';
     const link = s.pullRequest ?? s.issue;
-    const linkMark = link ? `<span class="task-link ${link.kind === 'pull' ? 'pull' : 'issue'}" title="${escape(`${link.kind === 'pull' ? 'Pull request' : 'Issue'} #${link.number}: ${link.title}`)}">#${link.number}</span>` : '';
+    const linkMark = link ? `<span class="task-link ${link.kind === 'pull' ? 'pull' : 'issue'}" title="${escape(`${link.kind === 'pull' ? 'PR' : 'Issue'} #${link.number}: ${link.title}`)}">#${link.number}</span>` : '';
     // Worktree tasks show their branch; the worktree mark keeps its accessible name either way.
     const worktreeMark = (s.worktreePath ? `<span class="task-worktree" role="img" aria-label="Worktree" title="${escape(s.worktreePath)}">${icon('worktree')}</span>` : '')
       + (s.cloud ? `<span class="task-cloud" role="img" aria-label="运行于 ${escape(s.cloud.label)}" title="运行于 ${escape(s.cloud.label)} 云主机">${cloudIcon()}</span>` : '')
       + (s.remoteDevice ? `<span class="task-cloud task-remote" role="img" aria-label="运行于 ${escape(s.remoteDevice.name)}" title="运行于 ${escape(s.remoteDevice.name)}">${icon('monitor')}</span>` : '');
     const branch = s.worktreePath || s.cloud || s.remoteDevice ? `<span class="task-branch">${worktreeMark}${s.worktreeBranch ? branchLabel(s.worktreeBranch) : ''}</span>` : '';
-    const signals = `${status ? `<span class="task-indicator ${status}" role="img" aria-label="${statusLabel}" title="${statusLabel}"></span>` : unread ? '<span class="task-indicator unread" role="img" aria-label="未读" title="未读"></span>' : '<span class="task-indicator" aria-hidden="true"></span>'}${word ? `<span class="task-status ${status}" aria-hidden="true">${word}</span>` : ''}${age && !word ? `<span class="task-age${elapsed ? ' task-runtime' : ''}"${elapsed ? ` data-started-at="${startedAt}"` : ''} title="${elapsed ? `Working for ${elapsed}` : `Last message: ${escape(new Date(activityAt!).toLocaleString())}`}">${age}</span>` : ''}${wakeGlyph(s.id)}`;
+    const signals = `${status ? `<span class="task-indicator ${status}" role="img" aria-label="${statusLabel}" title="${statusLabel}"></span>` : unread ? '<span class="task-indicator unread" role="img" aria-label="未读" title="未读"></span>' : '<span class="task-indicator" aria-hidden="true"></span>'}${word ? `<span class="task-status ${status}" aria-hidden="true">${word}</span>` : ''}${age && !word ? `<span class="task-age${elapsed ? ' task-runtime' : ''}"${elapsed ? ` data-started-at="${startedAt}"` : ''} title="${elapsed ? `已运行 ${elapsed}` : `上次消息：${escape(new Date(activityAt!).toLocaleString())}`}">${age}</span>` : ''}${wakeGlyph(s.id)}`;
     const stage = taskStage(s), done = stage === 'completed';
     const selected = s.id === state.sessionId;
-    const button = `<button class="task-item${card ? '' : ' task-oneline'}${selected ? ' selected' : ''}${unread ? ' unread' : ''}" data-action="select-task" data-id="${escape(s.id)}" data-activity="${activeTask(s, now) ? 'active' : 'inactive'}" draggable="true" data-reorderable="${reorderable}" data-pinned="${Boolean(s.pinned)}" tabindex="-1" ${reorderable ? 'aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"' : ''} ${selected ? 'aria-current="page"' : ''} aria-description="${shortProvider(s.provider)}" title="${escape([s.title, showProject || card ? chatTask(s) ? 'Chat' : p?.name ?? '' : '', s.worktreeBranch ?? ''].filter(Boolean).join('\n'))}">`;
+    const button = `<button class="task-item${card ? '' : ' task-oneline'}${selected ? ' selected' : ''}${unread ? ' unread' : ''}" data-action="select-task" data-id="${escape(s.id)}" data-activity="${activeTask(s, now) ? 'active' : 'inactive'}" draggable="true" data-reorderable="${reorderable}" data-pinned="${Boolean(s.pinned)}" tabindex="-1" ${reorderable ? 'aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"' : ''} ${selected ? 'aria-current="page"' : ''} aria-description="${shortProvider(s.provider)}" title="${escape([s.title, showProject || card ? chatTask(s) ? '聊天' : p?.name ?? '' : '', s.worktreeBranch ?? ''].filter(Boolean).join('\n'))}">`;
     const pin = s.pinned ? `<span class="task-pin" role="img" aria-label="已置顶">${icon('pin')}</span>` : '';
-    const projectLabel = `<span class="task-project">${escape(p?.name ?? 'Project')}</span>`;
+    const projectLabel = `<span class="task-project">${escape(p?.name ?? '项目')}</span>`;
     // Row actions sit beside the row's button (buttons cannot nest), over its right edge. They
     // are not Tab stops: ⌘↩ completes and the menu key or ⇧F10 opens the menu.
     const title = escape(s.title), id = escape(s.id), busy = isRunning(s.id) || configuringSession(s.id);
-    const tick = busy ? '' : `<button class="task-action task-check${done ? ' checked' : ''}" data-action="${done ? 'sidebar-reopen' : 'sidebar-complete'}" data-task="${id}" tabindex="-1" aria-label="${done ? 'Reopen' : 'Settle'}: ${title}" title="${done ? 'Reopen task' : 'Settle task'}">${icon('check')}</button>`;
+    const tick = busy ? '' : `<button class="task-action task-check${done ? ' checked' : ''}" data-action="${done ? 'sidebar-reopen' : 'sidebar-complete'}" data-task="${id}" tabindex="-1" aria-label="${done ? 'Reopen' : 'Settle'}: ${title}" title="${done ? '重新打开任务' : '完成任务'}">${icon('check')}</button>`;
     // Delete and the rest sit in the row's menu.
     const extra = `<button class="task-action task-more" data-action="sidebar-more" data-task="${id}" tabindex="-1" aria-haspopup="menu" aria-label="任务操作：${title}" title="任务操作">${icon('more')}</button>`;
     const wrap = (content: string) => `<div class="task-row${card ? '' : ' task-row-oneline'}" id="task-row-${id}" data-stage="${stage}">${content}<span class="task-actions">${tick}${extra}</span></div>`;
     // One line: the title, then the worktree mark, linked PR or issue, status, age and harness.
     // A flat list names each row's project: its icon first, its name after the title.
-    if (!card && showProject) return wrap(`${button}<span class="task-line task-top">${projectAppIcon(s.projectId, p?.name ?? '')}<span class="task-title">${title}</span><span class="task-project-name" aria-hidden="true">${escape(chatTask(s) ? 'Chat' : p?.name ?? 'Project')}</span>${worktreeMark}${linkMark}${pin}${projectLabel}${signals}${providerLogo(s.provider, 'task-provider')}</span></button>`);
+    if (!card && showProject) return wrap(`${button}<span class="task-line task-top">${projectAppIcon(s.projectId, p?.name ?? '')}<span class="task-title">${title}</span><span class="task-project-name" aria-hidden="true">${escape(chatTask(s) ? '聊天' : p?.name ?? '项目')}</span>${worktreeMark}${linkMark}${pin}${projectLabel}${signals}${providerLogo(s.provider, 'task-provider')}</span></button>`);
     if (!card) return wrap(`${button}<span class="task-line task-top"><span class="task-title">${title}</span>${worktreeMark}${linkMark}${pin}${projectLabel}${signals}${providerLogo(s.provider, 'task-provider')}</span></button>`);
     // Two lines: where (app icon, checkout, status, age), then what (title, branch, PR, harness).
     return wrap(`${button}<span class="task-line task-head">${projectAppIcon(s.projectId, p?.name ?? '')}<span class="task-checkout">${escape(checkout)}</span>${pin}${signals}</span>`
@@ -2389,7 +2391,7 @@ function renderNavigation(): void {
   const pinned = visible.filter(s => s.pinned).sort(compareManual);
   // "Show N more" / "Show less" under a capped list; `key` is a project id, "chats" or "all".
   const moreButton = (key: string, total: number, shown: number, expanded: boolean, limit: number) => !filtering && (total > shown || expanded && total > limit)
-    ? `<button class="folder-more" data-action="toggle-folder-more" data-project="${escape(key)}" tabindex="-1">${expanded ? 'Show less' : `Show ${total - shown} more`}</button>` : '';
+    ? `<button class="folder-more" data-action="toggle-folder-more" data-project="${escape(key)}" tabindex="-1">${expanded ? '收起' : `再显示 ${total - shown} 个`}</button>` : '';
   const capped = (key: string, tasks: Session[], limit: number) => {
     const expanded = state.expandedFolders.has(key);
     const rows = filtering ? tasks : shownTasks(tasks, expanded, state.sessionId, limit);
@@ -2426,7 +2428,7 @@ function renderNavigation(): void {
   // Rows sit one level deeper than before (.task-row around .task-item), so morph one level deeper.
   retainedMore?.remove();
   morph(nav, !userProjects().length && !chats.length && !pinned.length && !sectioned ? (projectsListed ? '<div class="sidebar-empty">打开一个项目即可开始。</div>' : '')
-    : `${pinnedGroup}${section('active', 'Active', 'Active tasks', sections.active.length, () => sections.active.map(s => row(s, !single)).join(''))}${section('review', 'Finished', 'Finished tasks', sections.review.length, () => { const { rows, more } = capped('review', sections.review, sidebarSort.perProject); return rows.map(s => row(s, !single, manual)).join('') + more; })}${chatGroup}${tasksGroup}${projectList}${filtering && !matching.length ? empty : ''}${completedSection}`, 6);
+    : `${pinnedGroup}${section('active', '进行中', '进行中的任务', sections.active.length, () => sections.active.map(s => row(s, !single)).join(''))}${section('review', '已结束', '已结束的任务', sections.review.length, () => { const { rows, more } = capped('review', sections.review, sidebarSort.perProject); return rows.map(s => row(s, !single, manual)).join('') + more; })}${chatGroup}${tasksGroup}${projectList}${filtering && !matching.length ? empty : ''}${completedSection}`, 6);
   if (retainedRow) {
     const replacement = nav.querySelector<HTMLElement>(`.task-item[data-id="${CSS.escape(retainedRow.dataset.id!)}"]`);
     if (replacement) {
@@ -2488,7 +2490,7 @@ function renderHeader(): void {
   document.body.classList.toggle('shared-channel-thread', Boolean(state.sharedChannelId));
   if (state.sharedChannelId) {
     const channel = state.sharedChannelDetail;
-    $('#breadcrumb').innerHTML = `<button class="channel-back" data-action="close-shared-channel" aria-label="返回对话">${icon('chevron')}</button><span>${escape(channel ? `#${channel.name}` : 'Shared channel')}</span>`;
+    $('#breadcrumb').innerHTML = `<button class="channel-back" data-action="close-shared-channel" aria-label="返回对话">${icon('chevron')}</button><span>${escape(channel ? `#${channel.name}` : '共享频道')}</span>`;
     return;
   }
   // A chat has no project: no project bar, deploy or run script.
@@ -2608,7 +2610,7 @@ function drawTile(id: string, rows: HTMLElement, scroller: HTMLElement): void {
   if (!live) { slot.replaceChildren(); return; }
   paintAccountSwitches(slot.querySelector<HTMLElement>('.live-account-switches')!, live.accountSwitches);
   const records = liveToolRecords(live);
-  slot.querySelector<HTMLElement>('.turn-activity-label')!.innerHTML = records.length ? foldedLabelHtml(records) : 'Thinking';
+  slot.querySelector<HTMLElement>('.turn-activity-label')!.innerHTML = records.length ? foldedLabelHtml(records) : '思考中';
   slot.querySelector<HTMLElement>('.thread-mirror-time')!.innerHTML = timeHtml(Date.now() - live.startedAt + Number(slot.dataset.earlierMs), true);
   const reply = slot.querySelector<HTMLElement>('.turn-card-reply')!;
   reply.hidden = !live.text;
@@ -2621,12 +2623,12 @@ const tileWindows = mountTileWindows<TranscriptTurn>({
 /** A tile's live card: its read-only header and reply, with the exchange a wake continues folded between them. */
 function tileLiveCard(earlier: TranscriptTurn | undefined, sessionId: string, thread: Thread): string {
   const tools = earlier?.activity.flatMap(message => { const tool = message.role === 'tool' ? decodeToolActivity(message.content) : undefined; return tool ? [tool] : []; }) ?? [];
-  const trace = earlier?.activity.length ? activityHtml(earlier.key, tools.length ? foldedLabelHtml(tools) : 'Earlier in this turn', `<div class="live-earlier">${savedActivityHtml(earlier.activity, activityExpanded(), thread)}</div>`) : '';
+  const trace = earlier?.activity.length ? activityHtml(earlier.key, tools.length ? foldedLabelHtml(tools) : '本轮较早的操作', `<div class="live-earlier">${savedActivityHtml(earlier.activity, activityExpanded(), thread)}</div>`) : '';
   return `<section class="turn-card is-live"><div class="turn-card-head"><span class="turn-activity-label"></span><span class="thread-mirror-time"></span></div>${trace}<div class="turn-card-reply ds-card-inner"><article class="message agent-message"><div class="message-content markdown"></div></article></div>${earlier ? cardErrorsHtml(earlier, sessionId) + dismissedNoteHtml(earlier) + cardFootHtml(sessionId, earlierChangeSets(earlier)) : ''}</section>${earlier ? notesHtml(earlier, thread) : ''}<div class="live-account-switches"></div>`;
 }
 /** A wake's earlier rows in the live trace: one closed line, so the card does not grow as the wake starts. */
 function liveEarlierFold(earlier: TranscriptTurn, tools: ToolActivity[]): string {
-  return `<details class="live-earlier" data-earlier-key="${escape(earlier.key)}"${wakeOpenTraces.has(earlier.key) ? ' open' : ''}><summary class="tool-group-summary">${tools.length ? foldedLabelHtml(tools) : 'Earlier in this turn'}${icon('chevron')}</summary><div class="tool-group-body">${savedActivityHtml(earlier.activity)}</div></details>`;
+  return `<details class="live-earlier" data-earlier-key="${escape(earlier.key)}"${wakeOpenTraces.has(earlier.key) ? ' open' : ''}><summary class="tool-group-summary">${tools.length ? foldedLabelHtml(tools) : '本轮较早的操作'}${icon('chevron')}</summary><div class="tool-group-body">${savedActivityHtml(earlier.activity)}</div></details>`;
 }
 /** What stands above a turn's card: the user's bubble, a handoff, or a coordination label with no earlier card to join. */
 function turnLeadHtml(turn: TranscriptTurn, thread = shownThread()): string {
@@ -2653,7 +2655,7 @@ function markupEnv(sessionId: string, chatRows: boolean, thread = shownThread())
   const task = state.sessions.find(item => item.id === sessionId);
   // A later handoff names the harness of every reply before it (historicalProvider).
   // Whether the thread is the open one: only its changes cards act (changesRow, changesFoot); a tile of it does not.
-  return JSON.stringify([sessionId, sessionId === state.sessionId, chatRows, thread.provider, task?.remoteDevice?.id ?? '', chatRows && Boolean(teams.get(sessionId)), activityExpanded(), state.view === 'board', projectRunner.available(), lastHandoff(thread.messages), state.providers.length, schedulesVersion(), ...turnInputs.inputs()]);
+  return JSON.stringify([sessionId, sessionId === state.sessionId, chatRows, thread.provider, task?.remoteDevice?.id ?? '', chatRows && Boolean(teams.get(sessionId)), activityExpanded(), state.view === 'board', projectRunner.available(), lastHandoff(thread.messages), state.providers.length, schedulesVersion(), toolTraceLocale(), ...turnInputs.inputs()]);
 }
 /** A saved turn's markup, from turnMarkup when it still holds: the open thread's, or a tile's with its `thread`. */
 function savedTurnHtml(turn: CardTurn, sessionId: string, chatRows: boolean, env: string, thread?: Thread): string {
@@ -2697,7 +2699,7 @@ function turnCardHtml(turn: TranscriptTurn, sessionId: string, thread: Thread): 
   const decoded = turn.activity.map(message => message.role === 'tool' ? decodeToolActivity(message.content) : undefined);
   const tools = decoded.filter((tool): tool is ToolActivity => Boolean(tool)), steps = decoded.every(Boolean);
   const time = timeHtml(turn.durationMs);
-  const label = tools.length ? foldedLabelHtml(tools) : escape(turn.final ? 'Replied' : turn.errors.length || (turn as ShownTurn).errorsDismissed ? 'Stopped' : 'Worked');
+  const label = tools.length ? foldedLabelHtml(tools) : escape(turn.final ? '已回复' : turn.errors.length || (turn as ShownTurn).errorsDismissed ? '已停止' : '已处理');
   const head = turn.activity.length
     ? activityHtml(turn.key, label, savedActivityHtml(turn.activity, steps || activityExpanded(), thread, true), { steps, meta: time })
     : `<div class="turn-card-head"><span class="turn-activity-label">${label}</span>${time}</div>`;
@@ -2975,7 +2977,7 @@ function drawTranscript(preservePosition: boolean): void {
   if (tailRoom && s?.id !== tailSession) setTailRoom(0);
   botThread.noteThread(s?.id ?? '');
   if (!s && !projectsListed) { releaseTranscriptHold(transcript, false); transcript.innerHTML = ''; return; }
-  if (!s) { releaseTranscriptHold(transcript, false); transcript.innerHTML = `<div class="welcome"><span class="welcome-mark" aria-hidden="true">${icon('bamboo')}</span><h1>${project() ? 'No task selected' : 'Choose a project'}</h1><button class="primary-button" data-action="${project() ? 'new-task' : 'add-project'}">${icon('plus')}${project() ? 'Start a task' : 'Open a project'}</button></div>`; return; }
+  if (!s) { releaseTranscriptHold(transcript, false); transcript.innerHTML = `<div class="welcome"><span class="welcome-mark" aria-hidden="true">${icon('bamboo')}</span><h1>${project() ? '未选择任务' : '选择项目'}</h1><button class="primary-button" data-action="${project() ? 'new-task' : 'add-project'}">${icon('plus')}${project() ? '开始任务' : '打开项目'}</button></div>`; return; }
   if ((state.messagesLoading || state.messagesError) && !state.streams.has(s.id) && !finishingStreams.has(s.id)) {
     if (!state.messagesError && holdTranscript(transcript, s.id, heldRows)) return;
     // After a hold the line shows at once (the 150 ms wait is spent); a line already up keeps its fade.
@@ -3267,8 +3269,9 @@ function savedTurnActivity(key: string, label: string, activity: Message[], thre
 }
 function foldedLabelHtml(tools: ToolActivity[]): string {
   // Tallies after the sentence (`2 running`, `1 failed`, `1 blocked`, `1 interrupted`): only failures read as a failure.
-  const [sentence, ...tallies] = summarizeTools(tools).split(' · ');
-  const status = tallies.map(tally => `<span class="tool-group-status${/\bfailed$/.test(tally) ? ' has-failure' : /\b(blocked|denied|interrupted)$/.test(tally) ? ' is-blocked' : /\brunning$/.test(tally) ? ' is-running' : ''}"><span class="tool-group-sep"> · </span>${escape(tally)}</span>`).join('');
+  const summary = summarizeGroup(tools, { locale: 'zh-CN' });
+  const { sentence } = summary;
+  const status = groupTallies(summary).map(([count, state]) => `<span class="tool-group-status${state === 'failed' ? ' has-failure' : state === 'running' ? ' is-running' : ' is-blocked'}"><span class="tool-group-sep"> · </span>${escape(toolTallyLabel(count, state))}</span>`).join('');
   // The sentence ellipsizes; the tallies after it never shrink, so a narrow header still says what failed.
   return `<span class="trace-summary-text"><span class="trace-summary-sentence">${escape(sentence)}</span>${status}</span>${toolStackHtml(tools)}`;
 }
@@ -3351,7 +3354,7 @@ function messageHtml(m: Message, afterTrace = false, actions = true, thread = sh
   if (m.role === 'system') return accountSwitchHtml(m) ?? `<p class="message-note">${escape(m.content)}</p>`;
   const isUser = m.role === 'user';
   const author = historicalProvider(m, thread.messages, thread.provider);
-  return `<article class="message ${isUser ? 'user-message' : 'agent-message'}${afterTrace && !isUser ? ' after-trace' : ''}" data-message-id="${m.id}"><div class="message-meta"><span class="message-avatar ${isUser ? 'user-avatar' : ''}">${isUser ? 'Y' : providerLogo(author)}</span><strong${isUser ? '' : ` data-author="${escape(author)}"`}>${isUser ? 'You' : escape(authorName(author))}</strong><time>${formatTime(m.createdAt)}</time></div><div class="message-content ${isUser ? '' : 'markdown'}" ${isUser ? '' : `data-markdown="${m.id}"`}>${isUser ? scheduledMark(m.content) + userContent(m.content, m.id) : escape(m.content)}</div>${isUser && m.id < 0 ? steerStateHtml(m) : ''}${actions ? messageActionsHtml(m.sessionId, m.id, m.id > 0 && (isUser || m.role === 'assistant'), isUser && m.id > 0) : ''}</article>`;
+  return `<article class="message ${isUser ? 'user-message' : 'agent-message'}${afterTrace && !isUser ? ' after-trace' : ''}" data-message-id="${m.id}"><div class="message-meta"><span class="message-avatar ${isUser ? 'user-avatar' : ''}">${isUser ? 'Y' : providerLogo(author)}</span><strong${isUser ? '' : ` data-author="${escape(author)}"`}>${isUser ? '你' : escape(authorName(author))}</strong><time>${formatTime(m.createdAt)}</time></div><div class="message-content ${isUser ? '' : 'markdown'}" ${isUser ? '' : `data-markdown="${m.id}"`}>${isUser ? scheduledMark(m.content) + userContent(m.content, m.id) : escape(m.content)}</div>${isUser && m.id < 0 ? steerStateHtml(m) : ''}${actions ? messageActionsHtml(m.sessionId, m.id, m.id > 0 && (isUser || m.role === 'assistant'), isUser && m.id > 0) : ''}</article>`;
 }
 // Context appended at send time (files, documents, folders, GitHub, browser, images) shows as
 // read-only chips under what you said; each opens its attachment (see message-attachments.ts).
@@ -3402,7 +3405,7 @@ async function openMessageAttachment(element: HTMLElement): Promise<void> {
   const relative = item.kind === 'file' && !/^(?:\/|[A-Za-z]:[\\/])/.test(item.path) ? item.path
     : root && [root + '/', root + '\\'].some(prefix => item.path.startsWith(prefix)) ? item.path.slice(root.length + 1) : '';
   if (relative && item.kind !== 'folder') { await openFile(relative, 'file'); return; }
-  if (!/^(?:\/|[A-Za-z]:[\\/])/.test(item.path)) throw new Error(`${item.name} was dropped from a browser, so its location is unknown.`);
+  if (!/^(?:\/|[A-Za-z]:[\\/])/.test(item.path)) throw new Error(`${item.name} 从浏览器拖入，无法确定其本地路径。`);
   if (webMode) {
     const dialog = modal(item.name, `<p class="dialog-description">此路径位于运行 PandaCode 的电脑上，浏览器无法打开。</p><pre class="message-attachment-raw">${escape(item.path)}</pre><div class="dialog-footer"><button type="button" class="secondary-button" data-action="close-dialog">关闭</button><button type="button" class="primary-button" data-copy-attachment-path>${icon('copy')}复制路径</button></div>`, 'message-attachment-dialog');
     dialog.querySelector<HTMLButtonElement>('[data-copy-attachment-path]')?.addEventListener('click', () => copyInGesture(item.path, '路径已复制', '无法自动复制路径，请选中上方路径后手动复制。'));
@@ -3539,7 +3542,7 @@ function paintStream(region: HTMLElement, sessionId: string, transcript: HTMLEle
   if (appeared && message.parentElement?.classList.contains('turn-card-reply-content')) fadeInReply(message);
   const card = region.querySelector<HTMLElement>('.turn-card.is-live');
   if (card && card.hasAttribute('data-done') !== Boolean(finishing)) card.toggleAttribute('data-done', Boolean(finishing));
-  const label = current.status || 'Working…'; if (status.textContent !== label) status.textContent = label;
+  const label = streamStatusLabel(current.status || 'Working…'); if (status.textContent !== label) status.textContent = label;
   setHidden(status, Boolean(finishing) || current.approvals.size > 0 || current.inputs.size > 0);
   const bot = main ? botForThread() : undefined;
   if (bot) botThread.paintWorking(region, bot, provider()?.name || 'the agent', () => state.streams.get(sessionId), Boolean(finishing));
@@ -3578,7 +3581,7 @@ type CountedMessage = Message & { count?: number; savedIds?: number[] };
 /** "3 errors dismissed" where an emptied turn's error box was; plain muted text, not announced (the toast was). */
 function dismissedNoteHtml(turn: ShownTurn): string {
   const count = turn.dismissedErrors ?? 0;
-  return count && !turn.errors.length ? `<p class="errors-dismissed-note">已关闭 ${count === 1 ? '1 error' : `${count} errors`}</p>` : '';
+  return count && !turn.errors.length ? `<p class="errors-dismissed-note">已关闭 ${count === 1 ? '1 error' : `${count} 个错误`}</p>` : '';
 }
 /** Drops dismissed error rows (hiddenErrors, and a mirrored thread's run copies, runHides) and folds errors-only turns
  * into the turn before (foldErrorTurns). */
@@ -4025,7 +4028,7 @@ function paintLiveHeader(activity: HTMLDetailsElement, current: Stream, workedMs
     // A tool-only turn folds to its summary mid-answer (a card's as the answer starts); a narrated one keeps its steps until it ends.
     mode = 'folded';
     // In a card the time stands on the right, so the label is the steps' summary; bot rows keep `Worked for`.
-    html = allTools.length && (!narrated || carded) ? foldedLabelHtml(allTools) : carded ? escape('Replied') : escape(`Worked for ${formatDuration(workedMs ?? 0)}`);
+    html = allTools.length && (!narrated || carded) ? foldedLabelHtml(allTools) : carded ? escape('已回复') : escape(`用时 ${formatDuration(workedMs ?? 0)}`);
   } else if (last && !status && carded && (last.status !== 'running' || last.output)) {
     // In a card, once the step the header mirrored finishes or prints, its own row shows it: the header moves on
     // to the turn's running summary (`Ran 1 command`), so header and rows never say the same thing.
@@ -4051,7 +4054,7 @@ function paintLiveHeader(activity: HTMLDetailsElement, current: Stream, workedMs
     activity.open = true;
   }
   const summary = activity.querySelector<HTMLElement>('.turn-activity-summary')!;
-  const working = `Working for ${formatDuration(Date.now() - current.startedAt)}`;
+  const working = `已运行 ${formatDuration(Date.now() - current.startedAt)}`;
   // A card shows the time beside the sentence, so only a bot's trace keeps it as the tooltip.
   if (!carded && workedMs === undefined && summary.title !== working) summary.title = working;
   const changed = label.dataset.mode !== mode || label.dataset.step !== step;
@@ -4108,7 +4111,7 @@ function loadStepImage(label: HTMLElement, retry = true, sessionId = state.sessi
 function workingLabel(current: Stream): string {
   let label = current.inputs.size ? 'Waiting for your answer' : current.approvals.size ? 'Waiting for approval' : current.status;
   if (current.status === 'Stopping agent') label = current.status;
-  return !label || STARTUP_STATUS.has(label) ? 'Thinking' : label;
+  return !label || STARTUP_STATUS.has(label) ? '思考中' : streamStatusLabel(label);
 }
 /** When the card's time would have started: a wake's card counts the work its exchange already did, not the wait between. */
 const workStart = (current: Stream): number => current.startedAt - (current.earlier?.turn.durationMs ?? 0);
@@ -4425,9 +4428,9 @@ function renderComposer(): void {
   const team = teams.get(s.id), togglingTeam = teamToggles.has(s.id), modelLocked = (running && !team && !botForThread()) || togglingTeam;
   const target = remoteTargetFor(s), offline = remoteOffline(s), checking = remoteChecks.has(s.id), retrying = target ? remoteRetries.has(target.deviceId) : false;
   const sendControl = running
-    ? `<button type="button" class="send-button stop-button" data-action="stop" title="停止任务 (Esc)" aria-label="${remoteStartCancels.has(s.id) ? 'Stopping…' : 'Stop task'}" ${remoteStartCancels.has(s.id) ? 'disabled' : ''}>${icon('stop')}</button>`
+    ? `<button type="button" class="send-button stop-button" data-action="stop" title="停止任务 (Esc)" aria-label="${remoteStartCancels.has(s.id) ? 'Stopping…' : '停止任务'}" ${remoteStartCancels.has(s.id) ? 'disabled' : ''}>${icon('stop')}</button>`
     : checking ? '<button type="button" class="secondary-button remote-checking" aria-label="检查中…" disabled>检查中…</button>'
-    : offline ? `<button type="button" class="secondary-button remote-composer-retry" data-action="remote-retry" aria-label="${retrying ? 'Reconnecting…' : 'Retry connection'}" ${retrying ? 'disabled' : ''}>${icon('refresh')}<span>${retrying ? 'Reconnecting…' : 'Retry'}</span></button>`
+    : offline ? `<button type="button" class="secondary-button remote-composer-retry" data-action="remote-retry" aria-label="${retrying ? 'Reconnecting…' : '重新连接'}" ${retrying ? 'disabled' : ''}>${icon('refresh')}<span>${retrying ? 'Reconnecting…' : 'Retry'}</span></button>`
     : `<button type="submit" class="send-button" title="发送消息 (${shortcut('Enter')})" aria-label="发送消息" ${togglingTeam ? 'disabled' : ''}>${icon('arrow')}</button>`;
   // The composer redraws on every session change; the orchestration slot's nodes outlive it.
   const orchestrationSlot = document.querySelector('#machine-orchestration');
@@ -4522,7 +4525,7 @@ document.addEventListener('input', event => { if ((event.target as Element | nul
 /** The composer's harness/model trigger. `main` marks the open thread's (its id and the labels refreshModelLabels updates). */
 function modelTriggerHtml(s: Session, locked: boolean, main = false): string {
   const teamLabel = teamModelLabel(s), effort = effortLabel(s);
-  return `<button type="button" ${main ? 'id="model-picker-trigger" ' : ''}class="model-picker" data-action="model" aria-label="${escape(`Model: ${modelLabel(s)}`)}" aria-description="${escape(['Choose harness and model', teamLabel].filter(Boolean).join('. '))}" aria-haspopup="dialog" aria-expanded="false" data-tip="${escape(modelTitle(s))}" ${locked ? 'disabled' : ''}>${triggerLogo(s)}<span class="model-detail"${main ? ' data-model-label' : ''}>${escape(modelLabel(s, false))}</span><span class="model-effort-pill" ${effort ? '' : 'hidden'}>${GAUGE_ICON}<span class="model-effort"${main ? ' data-effort-label' : ''} ${effort ? '' : 'hidden'}>${escape(effort)}</span></span><span class="team-model-count"${main ? ' data-team-model-label' : ''} ${teamLabel ? '' : 'hidden'}>${teamLabel}</span>${icon('down')}</button>`;
+  return `<button type="button" ${main ? 'id="model-picker-trigger" ' : ''}class="model-picker" data-action="model" aria-label="${escape(`模型：${modelLabel(s)}`)}" aria-description="${escape(['选择 Agent CLI 和模型', teamLabel].filter(Boolean).join('. '))}" aria-haspopup="dialog" aria-expanded="false" data-tip="${escape(modelTitle(s))}" ${locked ? 'disabled' : ''}>${triggerLogo(s)}<span class="model-detail"${main ? ' data-model-label' : ''}>${escape(modelLabel(s, false))}</span><span class="model-effort-pill" ${effort ? '' : 'hidden'}>${GAUGE_ICON}<span class="model-effort"${main ? ' data-effort-label' : ''} ${effort ? '' : 'hidden'}>${escape(effort)}</span></span><span class="team-model-count"${main ? ' data-team-model-label' : ''} ${teamLabel ? '' : 'hidden'}>${teamLabel}</span>${icon('down')}</button>`;
 }
 function modeTriggerHtml(s: Session, disabled: boolean, main = false): string {
   const behavior = approvalMode(s.provider, s.mode);
@@ -4530,17 +4533,17 @@ function modeTriggerHtml(s: Session, disabled: boolean, main = false): string {
 }
 function renderBrowserAttachments(): void {
   const target = document.querySelector('.browser-context-attachments'); if (!target) return;
-  target.innerHTML = (state.browserAttachments.get(state.sessionId) ?? []).map(item => `<div class="browser-context-chip" data-attachment-id="${escape(item.id)}">${item.kind === 'screenshot' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(item.dataUrl) ? `<img src="${item.dataUrl}" alt="截图预览">` : icon('select')}<span><strong>${escape(item.kind === 'screenshot' ? 'Screenshot' : item.selector)}</strong><small>${escape(item.title || item.url)}</small></span><button type="button" data-action="detach-browser" data-id="${escape(item.id)}" aria-label="移除 ${item.kind === 'screenshot' ? 'screenshot' : 'element'}">${icon('close')}</button></div>`).join('');
+  target.innerHTML = (state.browserAttachments.get(state.sessionId) ?? []).map(item => `<div class="browser-context-chip" data-attachment-id="${escape(item.id)}">${item.kind === 'screenshot' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(item.dataUrl) ? `<img src="${item.dataUrl}" alt="截图预览">` : icon('select')}<span><strong>${escape(item.kind === 'screenshot' ? '截图' : item.selector)}</strong><small>${escape(item.title || item.url)}</small></span><button type="button" data-action="detach-browser" data-id="${escape(item.id)}" aria-label="移除 ${item.kind === 'screenshot' ? 'screenshot' : 'element'}">${icon('close')}</button></div>`).join('');
 }
 function attachBrowserContext(taskId: string, attachment: BrowserAttachment): void {
   if (!state.sessions.some(s => s.id === taskId)) return;
   const items = state.browserAttachments.get(taskId) ?? [];
-  if (items.length >= 8) throw new Error('Attach up to eight browser items per message.');
+  if (items.length >= 8) throw new Error('每条消息最多可添加 8 项浏览器内容。');
   if (attachment.kind === 'screenshot') {
-    if (items.filter(a => a.kind === 'screenshot').length >= 4) throw new Error('Attach up to four screenshots per message.');
+    if (items.filter(a => a.kind === 'screenshot').length >= 4) throw new Error('每条消息最多可添加 4 张截图。');
     const all = [...state.browserAttachments.values()].flat();
     const bytes = all.reduce((size, a) => size + (a.kind === 'screenshot' ? a.dataUrl.length : 0), attachment.dataUrl.length);
-    if (bytes > 16 * 1024 * 1024) throw new Error('Remove a screenshot from your drafts before attaching another.');
+    if (bytes > 16 * 1024 * 1024) throw new Error('请先从草稿中移除一张截图，再添加新的截图。');
   }
   state.browserAttachments.set(taskId, [...items, attachment]);
   if (taskId === state.sessionId) renderBrowserAttachments();
@@ -4559,7 +4562,7 @@ function renderBoardView(): void {
   $('.workspace').classList.toggle('side-thread', board || (hub && state.boardPanel));
   renderSidebarVisibility();
   const viewMenu = $('#view-menu'), current = WORKSPACE_VIEWS.find(view => view.id === state.view)!;
-  const viewIcons = `${icon(current.icon)}${icon('down')}`, viewName = `Workspace view: ${current.label}`;
+  const viewIcons = `${icon(current.icon)}${icon('down')}`, viewName = `工作区视图：${current.label}`;
   if (!showsHtml(viewMenu, viewIcons)) viewMenu.innerHTML = viewIcons;
   if (viewMenu.getAttribute('aria-label') !== viewName) { viewMenu.setAttribute('aria-label', viewName); viewMenu.title = viewName; }
   syncGithubHub(hub);
@@ -4746,7 +4749,7 @@ async function saveBoardTaskForm(form: HTMLFormElement, data: FormData): Promise
   if (id) saved = await call<Session>('update_task_details', { sessionId: id, title, description });
   else {
     const harness = pickHarness(await providersForChoice());
-    if (!harness) throw new Error('Open Settings to check your installed agents.');
+    if (!harness) throw new Error('请在设置中查看已安装的 Agent。');
     // Read before the await: the real list may land while the task is being created.
     const provisional = !providersKnown;
     saved = await call<Session>('create_board_task', { projectId: form.dataset.projectId, provider: harness.id, model: rememberedModel(harness.id), mode: 'full', title, description });
@@ -5032,7 +5035,7 @@ async function forkAtMessage(sessionId: string, messageId: number, draft?: strin
   } finally { pendingMessageForks.delete(key); }
 }
 async function editAtMessage(sessionId: string, messageId: number): Promise<void> {
-  if (isRunning(sessionId)) throw new Error('Stop the agent before editing a message.');
+  if (isRunning(sessionId)) throw new Error('请先停止 Agent，再编辑消息。');
   const content = await call<string>('get_message_content', { sessionId, messageId });
   // Attached context (files, images) is not re-attached; only what you typed returns.
   await forkAtMessage(sessionId, messageId, contextBlocks(content).typed);
@@ -5397,7 +5400,7 @@ async function addProject(path: string): Promise<void> {
 async function locateProjectFolder(): Promise<void> {
   const p = project();
   if (!p || isChatProject(p)) return;
-  const path = await chooseFolder(`Locate the moved "${p.name}" folder`);
+  const path = await chooseFolder(`选择移动后的“${p.name}”文件夹`);
   if (!path) return;
   try {
     const updated = await call<Project>('relink_project', { projectId: p.id, path });
@@ -5439,7 +5442,7 @@ async function btwSlash(side: Session, text: string, toolbar: HTMLElement | null
 }
 /** The context line in `/status`: what the harness last reported, kept current while the dialog stays open. */
 function contextDetail(task: Session): string {
-  return contextSummary(task.contextUsage)?.detail ?? 'This harness has not reported context usage yet.';
+  return contextSummary(task.contextUsage)?.detail ?? '此 Agent CLI 尚未报告上下文用量。';
 }
 /** A Task status dialog open during a run takes each new reading instead of the one it opened with. */
 function updateStatusContext(task: Session): void {
@@ -5476,12 +5479,12 @@ async function performSlashAction(action: string, argumentsText: string, task: S
       const added = await call<Project>('add_project', { path: argumentsText }); if (!state.projects.some(p => p.id === added.id)) state.projects.push(added); await createTask(added.id); break;
     }
     case 'plan': case 'fast': {
-      if (action === 'fast' && argumentsText && !['on', 'off'].includes(argumentsText)) throw new Error('Use /fast, /fast on, or /fast off.');
+      if (action === 'fast' && argumentsText && !['on', 'off'].includes(argumentsText)) throw new Error('请使用 /fast、/fast on 或 /fast off。');
       const settings = task.codexSettings;
       const current = action === 'plan' ? settings?.collaborationMode?.mode === 'plan' : Boolean(settings?.serviceTier);
       const enabled = argumentsText === 'off' ? false : argumentsText === 'on' || (action === 'plan' && Boolean(argumentsText)) ? true : !current;
       const updated = await call<Session>('set_task_preference', { sessionId: task.id, request: { action, enabled } }); Object.assign(task, updated);
-      notify(`${action === 'plan' ? 'Plan mode' : 'Fast service tier'} ${enabled ? 'enabled' : 'disabled'}`);
+      notify(`${action === 'plan' ? '规划模式' : '快速服务档位'} ${enabled ? 'enabled' : 'disabled'}`);
       if (action === 'plan' && argumentsText && !['on', 'off'].includes(argumentsText)) await instruction(task, argumentsText);
       break;
     }
@@ -5510,7 +5513,7 @@ async function performSlashAction(action: string, argumentsText: string, task: S
       break;
     case 'copy': {
       const answer = [...state.messages].reverse().find(message => message.role === 'assistant' && message.content.trim());
-      if (!answer) throw new Error('There is no agent response to copy yet.');
+      if (!answer) throw new Error('还没有可复制的 Agent 回复。');
       await navigator.clipboard.writeText(answer.content); notify('回复已复制'); break;
     }
     case 'btw': { const refusal = btwRefusal(task); if (refusal) throw new Error(refusal); openBtw(); if (argumentsText) await sendBtw(argumentsText); else btwPanel.focus(); break; }
@@ -5743,7 +5746,7 @@ function steerEvent(event: AgentEvent): void {
   const shown = drawn ? drawn.id : !known && data.status !== 'failed' && event.text && event.sessionId === state.sessionId ? transientId-- : undefined;
   if (shown !== undefined && !drawn) state.messages = [...state.messages, { id: shown, sessionId: event.sessionId, role: 'user', content: event.text, createdAt: Date.now() }];
   steers.set(data.id, { sessionId: event.sessionId, text: event.text, ...known, ...(shown !== undefined ? { messageId: shown } : {}), mode: data.mode ?? known?.mode ?? 'live', status: data.status });
-  if (data.status === 'failed') void requeueSteer(event.sessionId, event.text || known?.text || '', (event.data as { reason?: string } | undefined)?.reason || 'The agent could not take it during this turn.');
+  if (data.status === 'failed') void requeueSteer(event.sessionId, event.text || known?.text || '', (event.data as { reason?: string } | undefined)?.reason || 'Agent 本轮未能接收这条消息。');
   if (event.sessionId === state.sessionId && (known?.messageId !== undefined || shown !== undefined)) renderTranscript(true);
   btwPanel.event(event.sessionId, 'steer');
 }
@@ -5763,7 +5766,7 @@ function steerStateHtml(m: Message): string {
   const steer = [...steers.values()].find(item => item.messageId === m.id && item.status !== 'delivered');
   if (!steer) return '';
   if (steer.status === 'failed') return `<div class="steer-state failed">${icon('alert')}<span>Agent 暂未接收 · 已加入队列</span></div>`;
-  return `<div class="steer-state" role="status"><span class="support-spinner" aria-hidden="true"></span><span>${steer.mode === 'next-turn' ? 'Sends when this turn ends' : 'Steering…'}</span></div>`;
+  return `<div class="steer-state" role="status"><span class="support-spinner" aria-hidden="true"></span><span>${steer.mode === 'next-turn' ? '本轮结束后发送' : 'Steering…'}</span></div>`;
 }
 /** Sends the composer's text into the running turn; anything that cannot steer is queued instead. */
 async function steerFromComposer(): Promise<void> {
@@ -5887,7 +5890,7 @@ async function maybeTurnChecks(id: string): Promise<void> {
     queued: () => queueOf(id).length,
     mode: () => current()?.codexSettings?.collaborationMode?.mode === 'plan' ? 'plan' : current()?.mode,
     onQueued: queued => { void run(dispatchQueue(queued)); },
-    onError: error => console.warn('Project checks failed to run', error),
+    onError: error => console.warn('未能运行项目检查', error),
   });
 }
 /** Sends a task's next queued message once it is idle and its queue is not held (Send now skips the hold). */
@@ -6112,8 +6115,8 @@ function remoteRefusal(s: Session, error: unknown): boolean {
  *  message is (`deliverQueued`), so the prompt's draft and attachments are never touched. */
 async function councilKeepFixing(sessionId: string): Promise<void> {
   const task = state.sessions.find(item => item.id === sessionId);
-  if (!task) throw new Error('This task is gone.');
-  if (isRunning(task.id)) throw new Error('The team is already working.');
+  if (!task) throw new Error('此任务已不存在。');
+  if (isRunning(task.id)) throw new Error('团队正在运行。');
   // Its failure is the card's to show: the user's real queue keeps whatever hold it had.
   const hold = state.queueHolds.get(task.id), at = Date.now();
   try { await deliverQueued(task, { id: '', sessionId: task.id, position: 0, text: 'Keep fixing until every reviewer reaches the target.', attachments: [], createdAt: at, updatedAt: at }); }
@@ -6215,20 +6218,20 @@ async function sendDraft(): Promise<void> {
   const screenshots = browserItems.filter(a => a.kind === 'screenshot').map(a => a.id);
   const commandGeneration = state.generation;
   try {
-    if (screenshots.length + attachments.imageIds(promptItems).length > MAX_IMAGES) throw new Error(`Attach up to ${MAX_IMAGES} images per message, including browser screenshots.`);
+    if (screenshots.length + attachments.imageIds(promptItems).length > MAX_IMAGES) throw new Error(`每条消息最多可添加 ${MAX_IMAGES} 张图片，含浏览器截图。`);
     if (/^\/(?:[\p{L}\p{N}_:.-]+|\?)(?:\s|$)/u.test(text)) {
       const resolved = await call<{ action: string | null; arguments: string; acceptsAttachments?: boolean }>('resolve_slash_command', { sessionId: s.id, text });
-      if (state.sessionId !== s.id || state.generation !== commandGeneration || document.querySelector<HTMLTextAreaElement>('#prompt')?.value !== draft) throw new Error('Your task or message changed while commands were loading. Send it again.');
-      if (!resolved.action && resolved.acceptsAttachments === false && (filePaths.length || browserItems.length || moodboardItems.length || promptItems.length)) throw new Error('This command does not accept attachments. Remove them before running it.');
+      if (state.sessionId !== s.id || state.generation !== commandGeneration || document.querySelector<HTMLTextAreaElement>('#prompt')?.value !== draft) throw new Error('加载命令时任务或消息已更改，请重新发送。');
+      if (!resolved.action && resolved.acceptsAttachments === false && (filePaths.length || browserItems.length || moodboardItems.length || promptItems.length)) throw new Error('此命令不支持附件，请先移除附件。');
       if (resolved.action) {
         configuringSessions.delete(s.id);
         if (s.remoteDevice && remoteSlashUnavailable(resolved.action)) {
-          showComposerNote(s, `${text} needs a checkout on this computer. Run it in a local task, or ask the remote agent in plain text.`);
+          showComposerNote(s, `${text} 需要本机的项目副本。请在本地任务中运行，或用普通消息向远程 Agent 提问。`);
           return;
         }
-        if (state.sessionId !== s.id) throw new Error('Return to the task to run this command.');
+        if (state.sessionId !== s.id) throw new Error('请返回原任务再运行此命令。');
         const prompt = document.querySelector<HTMLTextAreaElement>('#prompt');
-        if (prompt?.value !== draft) throw new Error('Your message changed while commands were loading. Send it again.');
+        if (prompt?.value !== draft) throw new Error('加载命令时消息已更改，请重新发送。');
         const finishSubmit = voiceDictation.beginSubmit(s.id); if (!finishSubmit) return;
         prompt.value = ''; state.drafts.delete(s.id); resizePrompt();
         try { await performSlashAction(resolved.action, resolved.arguments, s); }
@@ -6412,7 +6415,7 @@ function btwDraftTask(): Session | undefined {
 function saveBtwDraft(task: Session, change: Partial<Session>): void {
   const mainId = task.id.slice(BTW_DRAFT.length);
   // createBtw is applying (then clearing) the picks; a late pick from a picker opened before the send would vanish.
-  if (btwSending.has(mainId)) throw new Error('The side thread is starting. Change it once it has started.');
+  if (btwSending.has(mainId)) throw new Error('旁支对话正在启动，请在启动后修改。');
   btwDrafts.set(mainId, { ...(btwDrafts.get(mainId) ?? task), ...change });
   btwPanel.refresh();
 }
@@ -6422,7 +6425,7 @@ async function applyBtwDraft(mainId: string, side: Session): Promise<Session> {
   const draft = btwDrafts.get(mainId);
   if (!draft) return side;
   const step = async <T>(setting: string, work: () => Promise<T>): Promise<T> => {
-    try { return await work(); } catch (error) { throw new Error(`The side thread could not use the ${setting} you picked. ${errorText(error)}`); }
+    try { return await work(); } catch (error) { throw new Error(`旁支对话无法使用选定的 ${setting}。${errorText(error)}`); }
   };
   let current = side;
   if (draft.provider !== current.provider || (draft.model || 'default') !== (current.model || 'default')) current = await step('model', () => call<Session>('configure_session', { sessionId: current.id, provider: draft.provider, model: draft.model }));
@@ -6444,8 +6447,8 @@ function btwLink(mainId: string): BtwLink | undefined {
 function openBtw(): void { inspectorSuppressed = false; state.inspector = chooseInspector(true); state.inspectorTab = 'btw'; state.selectedKind = ''; renderInspector(); }
 /** Why this task cannot open a side thread, if it cannot. */
 function btwRefusal(main: Session): string {
-  if (main.remoteDevice || main.cloud) return 'Side threads run on this computer, and this task runs elsewhere.';
-  if (botProjects.has(main.projectId)) return 'Bot conversations cannot open side threads. Ask in a project task instead.';
+  if (main.remoteDevice || main.cloud) return '旁支对话只能在本机运行，此任务在另一台电脑上运行。';
+  if (botProjects.has(main.projectId)) return 'Bot 对话无法打开旁支，请在项目任务中提问。';
   return '';
 }
 /** `/btw …` in the main prompt goes to the side thread, never to the main thread's queue or steer. */
@@ -6475,7 +6478,7 @@ async function createBtw(main: Session, prompt: string): Promise<BtwLink> {
     // Only a fork keeps a worktree checkout; its copied transcript stays hidden in the panel.
     const page = await call<MessagePage>('get_messages', { sessionId: main.id });
     const last = [...page.messages].reverse().find(m => m.id > 0 && (m.role === 'user' || m.role === 'assistant'));
-    if (!last) throw new Error('Send a first message in this task before asking on the side.');
+    if (!last) throw new Error('请先在此任务中发送第一条消息，再开启旁支对话。');
     side = await call<Session>('fork_session_at_message', { sessionId: main.id, messageId: last.id });
     link = { sideId: side.id, seenId: last.id, hiddenThrough: 0 };
   } else {
@@ -6518,7 +6521,7 @@ function sendBtw(text: string): Promise<void> {
 async function deliverBtw(main: Session, text: string): Promise<void> {
   const link = btwLink(main.id) ?? await createBtw(main, text);
   const side = state.sessions.find(task => task.id === link.sideId)!;
-  if (isRunning(side.id)) throw new Error('The side thread is still answering. Send this when it finishes.');
+  if (isRunning(side.id)) throw new Error('旁支对话仍在回复，请等回复结束后再发送。');
   // Running from here on: no second send can pass the check above, and a failure below tears down only this run.
   stream(side.id).status = 'Starting agent'; side.status = 'running';
   const showing = () => state.sessionId === main.id && state.inspectorTab === 'btw';
@@ -6692,7 +6695,7 @@ function onAgent(event: AgentEvent): void {
       const owner = [...teams.values()].flatMap(team => team?.workers ?? []).find(worker => worker.sessionId === event.sessionId);
       if (workerActive(owner)) {
         notify(event.kind === 'approval' ? '有成员需要你批准。请打开「架构师与成员」。' : '有成员需要你回复。请打开「架构师与成员」。', undefined, { important: true });
-        notifyEvent(event.kind === 'approval' ? 'approval' : 'input', event.sessionId, 'A worker', event.requestId);
+        notifyEvent(event.kind === 'approval' ? 'approval' : 'input', event.sessionId, '一位团队成员', event.requestId);
       }
     }
     void ensureArchitectView().then(view => {
@@ -6811,7 +6814,7 @@ function onAgent(event: AgentEvent): void {
       if (saved) saved.eventSeen = true;
       else current.accountSwitches.push({ id: transientId--, sessionId: event.sessionId, role: 'system', content, createdAt: Date.now(), eventSeen: true });
       current.revision++;
-      if (event.sessionId === state.sessionId) announce('Account switched');
+      if (event.sessionId === state.sessionId) announce('已切换账号');
     }
   }
   let becameActive = false;
@@ -7082,7 +7085,7 @@ function syncBrowserPanel(): void {
 async function performAgentUiAction(request: AgentUiAction): Promise<unknown> {
   const active = async () => {
     const pending = await call<boolean>('agent_ui_request_active', { requestId: request.requestId });
-    if (!pending || !transcriptVisible() || state.sessionId !== request.sessionId) throw new Error('App action is no longer active for the visible task.');
+    if (!pending || !transcriptVisible() || state.sessionId !== request.sessionId) throw new Error('此操作在当前可见任务中已失效。');
   };
   await active();
   const { action, args } = request;
@@ -7094,10 +7097,10 @@ async function performAgentUiAction(request: AgentUiAction): Promise<unknown> {
   if (action === 'open_browser') {
     state.inspector = true; state.inspectorTab = 'browser'; renderInspector();
     await browserLifecycle; await active();
-    if (!browserPanel) throw new Error('Browser could not be opened.');
+    if (!browserPanel) throw new Error('无法打开浏览器。');
     return browserPanel.navigate(String(args.url));
   }
-  if (!browserPanel || !state.inspector || state.inspectorTab !== 'browser') throw new Error('Open the browser in this task first.');
+  if (!browserPanel || !state.inspector || state.inspectorTab !== 'browser') throw new Error('请先在此任务中打开浏览器。');
   if (action === 'read_browser') return call('browser_inspect', { action: 'read' });
   if (action === 'browser_click' || action === 'browser_type') return call('browser_inspect', { action: action === 'browser_click' ? 'click' : 'type', selector: args.selector, text: args.text });
   if (action === 'browser_action') { await call('browser_action', { action: args.action }); return { dispatched: true }; }
@@ -7105,7 +7108,7 @@ async function performAgentUiAction(request: AgentUiAction): Promise<unknown> {
     const screenshot = await call<import('./types').BrowserScreenshot>('browser_capture');
     return { path: screenshot.path, url: screenshot.url, title: screenshot.title, width: screenshot.width, height: screenshot.height };
   }
-  throw new Error('Unknown app action.');
+  throw new Error('未知的应用操作。');
 }
 /** Adds the selected view's tab when something opened it, then draws the strip in the open order. */
 /** Keeps the selected tab clear of the sticky + and of the 16px edge fades (inspector-bar.css), which end at the strip's scroll ends. */
@@ -7309,12 +7312,12 @@ function drawInspector(): void {
   if (state.inspectorTab === 'search' && !state.selectedKind) { searchPanel.show(target); return; }
   // A refresh keeps the mounted Changes view on screen until the new status arrives.
   if (state.inspectorLoading && changesView) return;
-  if (state.inspectorLoading) { target.innerHTML = `<div class="inspector-empty" role="status">${icon('refresh')}<p>${state.inspectorTab === 'changes' ? 'Loading changes…' : 'Loading files…'}</p></div>`; return; }
+  if (state.inspectorLoading) { target.innerHTML = `<div class="inspector-empty" role="status">${icon('refresh')}<p>${state.inspectorTab === 'changes' ? '正在加载更改…' : '正在加载文件…'}</p></div>`; return; }
   const loadError = state.inspectorTab === 'changes' ? state.gitError : state.filesError;
   if (loadError) {
     // A project folder that was renamed or moved on disk can be relinked; worktree and chat folders cannot.
     const relocatable = loadError.startsWith('Project folder is unavailable') && !isChatProject(project());
-    target.innerHTML = `<div class="inspector-empty" role="alert">${icon('alert')}<h3>${state.inspectorTab === 'changes' ? '无法加载更改' : '无法读取文件夹'}</h3><p>${escape(loadError)}</p><button class="secondary-button" data-action="refresh-inspector">${icon('refresh')}重试</button>${relocatable ? `<button class="secondary-button" data-action="locate-project-folder">${icon('folder')}定位文件夹…</button>` : ''}</div>`;
+    target.innerHTML = `<div class="inspector-empty" role="alert">${icon('alert')}<h3>${state.inspectorTab === 'changes' ? '无法加载更改' : '无法读取文件夹'}</h3><p>${escape(errorDisplayText(loadError))}</p><button class="secondary-button" data-action="refresh-inspector">${icon('refresh')}重试</button>${relocatable ? `<button class="secondary-button" data-action="locate-project-folder">${icon('folder')}定位文件夹…</button>` : ''}</div>`;
     target.querySelector('p')!.style.overflowWrap = 'anywhere';
     return;
   }
@@ -7368,7 +7371,7 @@ async function previewFile(path: string, context = workspaceContext(), active?: 
   await browserLifecycle;
   await active?.();
   if (request !== fileRequest || generation !== state.generation || !browserWanted) return;
-  if (!browserPanel) throw new Error('Browser could not be opened.');
+  if (!browserPanel) throw new Error('无法打开浏览器。');
   await browserPanel.navigate(file.url);
 }
 async function openFile(path: string, kind: 'file' | 'diff', staged = false, context = workspaceContext(), source = false, userInitiated = true): Promise<void> {
@@ -7427,7 +7430,7 @@ function modal(title: string, body: string, cls = ''): HTMLDialogElement {
   if (!dialog.open) previousFocus = document.activeElement as HTMLElement;
   dialog.className = cls;
   dialog.setAttribute('aria-label', title);
-  dialog.innerHTML = `<div class="dialog-heading"><div class="dialog-title"><h2>${escape(title)}</h2></div>${button('close-dialog', 'Close dialog', 'close')}</div>${body}`;
+  dialog.innerHTML = `<div class="dialog-heading"><div class="dialog-title"><h2>${escape(title)}</h2></div>${button('close-dialog', '关闭弹窗', 'close')}</div>${body}`;
   // A long explanation moves behind an info mark beside the title; a short one stays as
   // a single line. The text remains in the DOM for assistive technology.
   const description = dialog.querySelector<HTMLElement>('.dialog-description');
@@ -7435,7 +7438,7 @@ function modal(title: string, body: string, cls = ''): HTMLDialogElement {
   if (description && explanation.length > LONG_DESCRIPTION) {
     description.classList.add('sr-only'); description.id ||= 'dialog-description';
     dialog.setAttribute('aria-describedby', description.id);
-    dialog.querySelector('.dialog-title')!.insertAdjacentHTML('beforeend', infoMark(explanation, 'About this dialog'));
+    dialog.querySelector('.dialog-title')!.insertAdjacentHTML('beforeend', infoMark(explanation, '关于此弹窗'));
   } else dialog.removeAttribute('aria-describedby');
   // Static field hints join their label as a mark; live previews and alerts stay in place.
   for (const help of dialog.querySelectorAll<HTMLElement>('.field-help:not([role]):not([data-live]):not([hidden])')) {
@@ -7481,12 +7484,12 @@ function showOpenProject(forTask = false): void {
 }
 async function changeTaskProject(projectId: string): Promise<void> {
   let selected = session();
-  if (!selected || !newTaskView() || taskBusyConfiguring(selected.id)) throw new Error('A project can only be changed before starting the task.');
+  if (!selected || !newTaskView() || taskBusyConfiguring(selected.id)) throw new Error('任务开始前才能更改所属项目。');
   const generation = state.generation;
   while (provisionalCorrections.has(selected.id)) await provisionalCorrections.get(selected.id)?.catch(() => undefined);
   selected = state.sessions.find(s => s.id === selected!.id);
-  if (!selected || selected.id !== state.sessionId || generation !== state.generation || !newTaskView() || taskBusyConfiguring(selected.id)) throw new Error('Select the task again to change its project.');
-  if (selected.worktreePath && selected.projectId !== projectId) throw new Error('A worktree task stays with its original project. Start a new task to use another project.');
+  if (!selected || selected.id !== state.sessionId || generation !== state.generation || !newTaskView() || taskBusyConfiguring(selected.id)) throw new Error('请重新选中此任务后再更改所属项目。');
+  if (selected.worktreePath && selected.projectId !== projectId) throw new Error('Worktree 任务保留在原项目。使用其他项目时请新建任务。');
   if (selected.projectId === projectId) { document.querySelector<HTMLTextAreaElement>('#prompt')?.focus(); return; }
   configuringSessions.add(selected.id);
   try {
@@ -7523,10 +7526,10 @@ async function showProjectPicker(anchor: HTMLElement): Promise<void> {
   if (epoch !== menuEpoch || projectPickerCleanup || !live || selected.id !== state.sessionId || generation !== state.generation || !newTaskView() || taskBusyConfiguring(selected.id)) return;
   anchor = live;
   projectPickerCleanup = openProjectPicker({
-    anchor, projects: [{ id: NO_PROJECT, name: 'No project', path: 'Chat in its own folder' }, ...userProjects()], currentProjectId: chatTask(selected) ? NO_PROJECT : selected.projectId,
+    anchor, projects: [{ id: NO_PROJECT, name: '无所属项目', path: '在独立文件夹中聊天' }, ...userProjects()], currentProjectId: chatTask(selected) ? NO_PROJECT : selected.projectId,
     onClose: () => { projectPickerCleanup = undefined; },
     onSelect: async projectId => {
-      if (selected.id !== state.sessionId || generation !== state.generation) throw new Error('Select the task again to change its project.');
+      if (selected.id !== state.sessionId || generation !== state.generation) throw new Error('请重新选中此任务后再更改所属项目。');
       // createChat closes this picker, which would drop an error thrown back to it.
       if (projectId === NO_PROJECT) { if (!chatTask(selected)) await createChat(selected).catch(report); return; }
       await changeTaskProject(projectId);
@@ -7549,9 +7552,9 @@ function pickerTeamDetail(profile: TeamLibrary['profiles'][number]): string {
 function saveTeamProfile(task: Session, profile: TeamProfile, canChange: () => boolean): Promise<void> {
   return saveExplicitHarness(task.id, async () => {
     const available = () => canChange() && !deletedSessions.has(task.id) && !taskBusyConfiguring(task.id);
-    if (!available()) throw new Error('Select this task again to change its team.');
+    if (!available()) throw new Error('请重新选中此任务后再切换团队。');
     while (provisionalCorrections.has(task.id)) await provisionalCorrections.get(task.id)?.catch(() => undefined);
-    if (!available()) throw new Error('Select this task again to change its team.');
+    if (!available()) throw new Error('请重新选中此任务后再切换团队。');
     configuringSessions.add(task.id);
     try {
       const saved = await call<TeamSnapshot | null>('architect_configure', { sessionId: task.id, config: profile.setup.config, architect: profile.setup.architect, profileId: profile.id });
@@ -7596,7 +7599,7 @@ async function showModel(anchor: HTMLElement, target = session()): Promise<void>
     teams: named.map(profile => ({ id: profile.id, name: profile.name, detail: pickerTeamDetail(profile), provider: profile.setup.architect.provider, roster: [profile.setup.architect.provider, ...profile.setup.config.workers.map(worker => worker.provider)], selected: isTeam(teams.get(selected.id)?.config, profile) })),
     onTeamSelect: async id => {
       const profile = named.find(team => team.id === id);
-      if (!profile) throw new Error('This agent team no longer exists.');
+      if (!profile) throw new Error('此 Agent 团队已不存在。');
       await saveTeamProfile(selected, profile, () => current() && generation === state.generation && !isRunning(selected.id));
       if (inPanel) btwPanel.refresh(); else if (selected.id === state.sessionId) { renderComposer(); renderHeader(); }
     },
@@ -7607,10 +7610,10 @@ async function showModel(anchor: HTMLElement, target = session()): Promise<void>
     loadModels: device ? id => remoteModels(device, id) : loadModels, loadProviders: device ? () => remoteProviders(device) : providersKnown ? undefined : () => providersReady,
     recent: device ? undefined : recentModels, onClose: () => { modelPickerCleanup = undefined; },
     onEffortSelect: async reasoningEffort => {
-      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('Select the task again to change its reasoning effort.');
+      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('请重新选中此任务后再修改推理强度。');
       if (isBtwDraft(selected)) { saveBtwDraft(selected, { reasoningEffort }); return; }
       while (provisionalCorrections.has(selected.id)) await provisionalCorrections.get(selected.id)?.catch(() => undefined);
-      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('Select the task again to change its reasoning effort.');
+      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('请重新选中此任务后再修改推理强度。');
       configuringSessions.add(selected.id);
       try {
         const updated = await call<Session>('set_reasoning_effort', { sessionId: selected.id, reasoningEffort });
@@ -7624,10 +7627,10 @@ async function showModel(anchor: HTMLElement, target = session()): Promise<void>
     },
     // Speed is stored natively per task (Codex service tier, Claude fast mode); a side-thread draft has no task yet.
     onSpeedSelect: isBtwDraft(selected) ? undefined : async tier => {
-      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('Select the task again to change its speed.');
+      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('请重新选中此任务后再修改速度。');
       while (provisionalCorrections.has(selected.id)) await provisionalCorrections.get(selected.id)?.catch(() => undefined);
-      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('Select the task again to change its speed.');
-      if (!['codex', 'claude'].includes(savedSelection().provider)) throw new Error('This agent does not support speed tiers.');
+      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('请重新选中此任务后再修改速度。');
+      if (!['codex', 'claude'].includes(savedSelection().provider)) throw new Error('此 Agent 不支持速度档位。');
       configuringSessions.add(selected.id);
       try {
         const updated = await call<Session>('set_task_preference', { sessionId: selected.id, request: { action: 'speed', tier } });
@@ -7642,10 +7645,10 @@ async function showModel(anchor: HTMLElement, target = session()): Promise<void>
         botThread.setNextModel(selected.id, changed ? { provider: providerId, model, label: model && model !== 'default' ? model : provider(providerId)?.name ?? providerId } : undefined);
         renderHeader(); return;
       }
-      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('Select the task again to change its model.');
+      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('请重新选中此任务后再切换模型。');
       if (isBtwDraft(selected)) { saveBtwDraft(selected, { provider: providerId, model, reasoningEffort: null }); return; }
       while (provisionalCorrections.has(selected.id)) await provisionalCorrections.get(selected.id)?.catch(() => undefined);
-      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('Select the task again to change its model.');
+      if (!current() || generation !== state.generation || isRunning(selected.id) || taskBusyConfiguring(selected.id)) throw new Error('请重新选中此任务后再切换模型。');
       const previousProvider = savedSelection().provider;
       configuringSessions.add(selected.id);
       try {
@@ -7900,16 +7903,16 @@ async function showMode(anchor: HTMLElement, target = session()): Promise<void> 
   const current = () => inPanel ? (btwSideTask() ?? btwDraftTask())?.id === s.id : s.id === state.sessionId;
   const modes = approvalModes(s.provider, s.mode);
   await showChoices(anchor, { title: '权限', width: 320, items: modes.map(mode => ({ ...mode, leading: toned(icon(mode.icon), MODE_TONES[mode.id]), selected: s.mode === mode.id })), onSelect: async id => {
-    if (!current() || generation !== state.generation || isRunning(s.id) || taskBusyConfiguring(s.id)) throw new Error('Select the task again to change its permissions.');
+    if (!current() || generation !== state.generation || isRunning(s.id) || taskBusyConfiguring(s.id)) throw new Error('请重新选中此任务后再修改权限。');
     if (isBtwDraft(s)) {
-      const chosen = modes.find(mode => mode.id === id); if (!chosen) throw new Error('Choose an available approval behavior.');
+      const chosen = modes.find(mode => mode.id === id); if (!chosen) throw new Error('请选择可用的审批方式。');
       saveBtwDraft(s, { mode: id as Mode }); return;
     }
     while (provisionalCorrections.has(s.id)) await provisionalCorrections.get(s.id)?.catch(() => undefined);
     const live = state.sessions.find(item => item.id === s.id);
-    if (!live || deletedSessions.has(s.id) || !current() || generation !== state.generation || isRunning(s.id) || taskBusyConfiguring(s.id)) throw new Error('Select the task again to change its permissions.');
+    if (!live || deletedSessions.has(s.id) || !current() || generation !== state.generation || isRunning(s.id) || taskBusyConfiguring(s.id)) throw new Error('请重新选中此任务后再修改权限。');
     const chosen = approvalModes(live.provider, live.mode).find(mode => mode.id === id);
-    if (!chosen) throw new Error('Choose an available approval behavior.');
+    if (!chosen) throw new Error('请选择可用的审批方式。');
     configuringSessions.add(s.id);
     try {
       await call('update_session', { sessionId: s.id, mode: id as Mode });
@@ -8110,10 +8113,10 @@ function reorderFolders(ids: string[], focus: string): void {
 async function showSidebarSort(anchor: HTMLElement): Promise<void> {
   const sort = sidebarSort;
   await showChoices(anchor, { title: '排序与视图', width: 280, items: [
-    { id: 'tasks:manual', label: '手动', description: '拖动排序', heading: 'Sort tasks', selected: sort.tasks === 'manual' },
+    { id: 'tasks:manual', label: '手动', description: '拖动排序', heading: '任务排序', selected: sort.tasks === 'manual' },
     { id: 'tasks:recent', label: '最近活动', selected: sort.tasks === 'recent' },
     { id: 'tasks:created', label: '创建时间', selected: sort.tasks === 'created' },
-    ...PER_PROJECT.map(count => ({ id: `perProject:${count}`, label: `${count} 项任务`, short: String(count), segment: 'Show per section', selected: sort.perProject === count })),
+    ...PER_PROJECT.map(count => ({ id: `perProject:${count}`, label: `${count} 项任务`, short: String(count), segment: '每组显示', selected: sort.perProject === count })),
   ], onSelect: id => {
     const [key, value] = id.split(':');
     const next: SidebarSort = key === 'perProject' ? { ...sidebarSort, perProject: Number(value) } : { ...sidebarSort, [key]: value };
@@ -8166,7 +8169,7 @@ function projectAppIcon(projectId: string, name: string): string {
   return projectIconHtml(projectId, name, id => call<string | null>('project_icon', { projectId: id }), () => renderNavigation());
 }
 async function showProjectFilter(anchor: HTMLElement): Promise<void> {
-  await showChoices(anchor, { title: '筛选项目', searchPlaceholder: 'Search projects…', width: 300, items: [
+  await showChoices(anchor, { title: '筛选项目', searchPlaceholder: '搜索项目…', width: 300, items: [
     { id: '', label: '所有项目', icon: 'folder', selected: !state.projectFilter },
     ...userProjects().map(p => ({ id: p.id, label: p.name, description: p.path, leading: projectAppIcon(p.id, p.name), selected: p.id === state.projectFilter })),
   ], onSelect: async id => {
@@ -8507,7 +8510,7 @@ async function showConversationImport(): Promise<void> {
         state.projects = await call<Project[]>('list_projects');
         await reloadSessions();
         const count = result.imported.length;
-        if (count) notify(`Imported ${count} ${count === 1 ? 'conversation' : 'conversations'}`);
+        if (count) notify(`已导入 ${count} ${count === 1 ? 'conversation' : 'conversations'}`);
         if (count && !result.failed.length) { closeModal(); await selectSession(result.imported[0].id, true); } else renderNavigation();
       })()),
     });
@@ -8597,8 +8600,8 @@ function botTaskControl(task: Session, fresh: boolean): string {
   const bot = sidebarBots.find(item => item.id === taskBots.get(task.id));
   if (!fresh) return bot ? `<span class="composer-computer composer-computer-fixed" role="img" tabindex="0" aria-label="Bot：${escape(bot.name)}（此任务固定使用）" data-tip="With ${escape(bot.name)}">${icon('bot')}<span class="sr-only">with ${escape(bot.name)}</span></span>` : '';
   if (!sidebarBots.length || botProjects.has(task.projectId) || chatTask(task) || task.remoteDevice || task.cloud || remoteChoice !== LOCAL) return '';
-  const name = bot?.name ?? 'No bot';
-  return `<button type="button" id="composer-bot" class="composer-computer" data-action="bot-task-menu" aria-label="Bot：${escape(name)}" aria-haspopup="dialog" aria-expanded="false" data-tip="${escape(name)}: start this task with a bot">${icon('bot')}<span class="sr-only">${escape(name)}</span>${icon('down')}</button>`;
+  const name = bot?.name ?? '不使用 Bot';
+  return `<button type="button" id="composer-bot" class="composer-computer" data-action="bot-task-menu" aria-label="Bot：${escape(name)}" aria-haspopup="dialog" aria-expanded="false" data-tip="${escape(name)}：使用此 Bot 开始任务">${icon('bot')}<span class="sr-only">${escape(name)}</span>${icon('down')}</button>`;
 }
 async function showBotTaskMenu(anchor: HTMLElement): Promise<void> {
   const task = session(); if (!task) return;
@@ -8607,7 +8610,7 @@ async function showBotTaskMenu(anchor: HTMLElement): Promise<void> {
   await showChoices(anchor, { title: 'Bot', width: 280, items, onSelect: id => { closeChoiceMenu(); run(assignTaskBot(task, id === NO_BOT ? null : id)); } });
 }
 async function assignTaskBot(task: Session, botId: string | null): Promise<void> {
-  if (!newTaskView() || state.sessionId !== task.id) throw new Error('Choose a bot before the task\'s first message.');
+  if (!newTaskView() || state.sessionId !== task.id) throw new Error('请在任务的第一条消息发送前选择 Bot。');
   if (configuringSession(task.id)) return;
   configuringSessions.add(task.id);
   try {
@@ -8655,7 +8658,7 @@ function remoteOffline(s: Session): boolean {
 /** A New task's chosen computer that is no longer in the account's list, or undefined. */
 function remoteMissing(s: Session): string | undefined {
   if (s.remoteDevice || s.cloud || !newTaskView() || remoteChoice === LOCAL || cloudProvider(remoteChoice) || !remotePresenceReady) return undefined;
-  return remoteTargets.some(item => item.deviceId === remoteChoice) ? undefined : remoteChoiceName ?? 'That computer';
+  return remoteTargets.some(item => item.deviceId === remoteChoice) ? undefined : remoteChoiceName ?? '另一台电脑';
 }
 function remoteMissingNote(s: Session): string {
   const name = remoteMissing(s);
@@ -8670,8 +8673,8 @@ function syncRemoteConnection(): void {
   const region = document.querySelector<HTMLElement>('#stream-region'), s = session(), old = region?.querySelector<HTMLElement>(':scope > .remote-connection');
   if (!region || !s?.remoteDevice || !remoteOffline(s)) { old?.remove(); return; }
   const target = remoteTargetFor(s)!, retrying = remoteRetries.has(target.deviceId), failure = remoteRetryErrors.get(target.deviceId);
-  const text = retrying ? `Reconnecting to ${target.name}…` : failure ? `无法重新连接 ${target.name}：${failure}` : remoteSignedIn && !remoteConnected ? `Reconnecting to ${target.name}…` : `${target.name} is offline · ${lastSeenText(target)}`;
-  const markup = `<div class="remote-connection"><span>${escape(text)}</span><button type="button" class="secondary-button" data-action="remote-retry" aria-label="${retrying ? 'Reconnecting…' : 'Retry connection'}" ${retrying ? 'disabled' : ''}>${icon('refresh')}${retrying ? 'Reconnecting…' : 'Retry'}</button></div>`;
+  const text = retrying ? `正在重新连接 ${target.name}…` : failure ? `无法重新连接 ${target.name}：${failure}` : remoteSignedIn && !remoteConnected ? `正在重新连接 ${target.name}…` : `${target.name} 已离线 · ${lastSeenText(target)}`;
+  const markup = `<div class="remote-connection"><span>${escape(text)}</span><button type="button" class="secondary-button" data-action="remote-retry" aria-label="${retrying ? 'Reconnecting…' : '重新连接'}" ${retrying ? 'disabled' : ''}>${icon('refresh')}${retrying ? 'Reconnecting…' : 'Retry'}</button></div>`;
   if (old?.outerHTML === markup) return;
   if (old?.querySelector('span')?.textContent !== text) announce(text);
   if (old) old.outerHTML = markup; else region.insertAdjacentHTML('beforeend', markup);
@@ -8714,7 +8717,7 @@ async function retryRemoteConnection(): Promise<void> {
     const reason = errorText(error);
     remoteRetryErrors.set(id, reason);
     // A running mirror says so in its status line; a New task above its prompt.
-    if (!s.remoteDevice) showComposerNote(s, `Couldn’t reconnect to ${remoteTargetFor(s)?.name ?? remoteMissing(s) ?? 'the other computer'}: ${reason}`);
+    if (!s.remoteDevice) showComposerNote(s, `无法重新连接 ${remoteTargetFor(s)?.name ?? remoteMissing(s) ?? '另一台电脑'}：${reason}`);
   } finally { remoteRetries.delete(id); if (s.id === state.sessionId) renderComposer(); }
 }
 async function stopRemoteStart(s: Session, starting: NonNullable<ReturnType<typeof remoteStart>>): Promise<void> {
@@ -8809,7 +8812,7 @@ async function sendCloud(s: Session, target: CloudTarget, draft: string, text: s
   const filePaths = [...state.attachments], promptItems = attachments.list(s.id);
   const refusal = harnessRefusal(s.provider, provider(s.provider)?.name ?? s.provider);
   if (refusal) throw new Error(refusal);
-  if ((state.browserAttachments.get(s.id) ?? []).length || (state.moodboardAttachments.get(s.id) ?? []).length || attachments.imageIds(promptItems).length) throw new Error(`Images and browser captures can’t be sent to a cloud machine yet. Remove them, or run on this computer.`);
+  if ((state.browserAttachments.get(s.id) ?? []).length || (state.moodboardAttachments.get(s.id) ?? []).length || attachments.imageIds(promptItems).length) throw new Error(`暂时无法向云端主机发送图片和浏览器截图。请移除附件，或改在本机运行。`);
   const finishSubmit = voiceDictation.beginSubmit(s.id); if (!finishSubmit) return;
   // A cloud start opens a new task and nothing re-renders while it waits, so the emptied field shrinks now.
   clearComposerDraft(s); resizePrompt();
@@ -8855,7 +8858,7 @@ async function showComputerMenu(anchor: HTMLElement): Promise<void> {
     const task = session();
     if (task && remoteComposerKey(task) !== renderedRemoteKey) renderComposer();
     if (cloudProvider(id)) { if (task && newTaskView()) { const refusal = harnessRefusal(task.provider, provider(task.provider)?.name ?? task.provider); if (refusal) notify(refusal); } return; }
-    if (task && newTaskView()) run(adaptPickerToComputer(task, id, remoteTargets.find(item => item.deviceId === id)?.name ?? 'That computer'));
+    if (task && newTaskView()) run(adaptPickerToComputer(task, id, remoteTargets.find(item => item.deviceId === id)?.name ?? '另一台电脑'));
   } });
 }
 /** Resolves true on Continue; Cancel or closing the dialog resolves false. */
@@ -8870,17 +8873,17 @@ function confirmBehind(name: string, check: RemoteRepoCheck): Promise<boolean> {
 /** A New task sent with another computer chosen: check GitHub, then start it there with the same settings. */
 async function sendRemote(s: Session, target: RemoteTarget, draft: string, text: string): Promise<void> {
   const filePaths = [...state.attachments], promptItems = attachments.list(s.id), browserItems = state.browserAttachments.get(s.id) ?? [];
-  if ((state.moodboardAttachments.get(s.id) ?? []).length) throw new Error(`Moodboards can’t be sent to ${target.name} yet. Remove them, or run on this computer.`);
+  if ((state.moodboardAttachments.get(s.id) ?? []).length) throw new Error(`暂时无法向 ${target.name} 发送灵感板。请移除灵感板，或在本机运行。`);
   // Images and screenshots are copied to the other computer natively (remote/images.rs).
   const imageIds = [...browserItems.filter(a => a.kind === 'screenshot').map(a => a.id), ...attachments.imageIds(promptItems)];
-  if (imageIds.length > MAX_IMAGES) throw new Error(`Attach up to ${MAX_IMAGES} images per message, including browser screenshots.`);
+  if (imageIds.length > MAX_IMAGES) throw new Error(`每条消息最多可添加 ${MAX_IMAGES} 张图片，含浏览器截图。`);
   const finishSubmit = voiceDictation.beginSubmit(s.id); if (!finishSubmit) return;
   clearComposerDraft(s);
   let accepted = false;
   configuringSessions.add(s.id); remoteChecks.add(s.id); renderComposer();
   try {
     const check = await call<RemoteRepoCheck>('remote_repo_check', { projectId: s.projectId });
-    if (!check.repo) throw new Error(`${project()?.name ?? 'This project'} has no GitHub remote, so it can’t run on another computer.`);
+    if (!check.repo) throw new Error(`${project()?.name ?? '此项目'} 没有配置 GitHub 远程仓库，无法在另一台电脑上运行。`);
     if (behindText(check) && !await confirmBehind(target.name, check)) return;
     const contexts = await Promise.all(filePaths.map(path => fileContext(s, path)));
     const content = text + contexts.join('') + browserContextText(browserItems) + attachments.contextFor(promptItems) + await github.contextFor(s.projectId, s.id, text) + tokenSaver.contextFor(s.id);
@@ -8891,7 +8894,7 @@ async function sendRemote(s: Session, target: RemoteTarget, draft: string, text:
     const sentAt = Date.now(), sent: Message = { id: transientId--, sessionId: s.id, role: 'user', content, createdAt: sentAt };
     const before = { status: s.status, taskStage: s.taskStage };
     addMirrorPrompt(s.id, sent, 0);
-    const live = stream(s.id); live.lastPromptAt = sentAt; live.startedAt = Math.min(live.startedAt, sentAt); live.status = `Connecting to ${target.name}…`;
+    const live = stream(s.id); live.lastPromptAt = sentAt; live.startedAt = Math.min(live.startedAt, sentAt); live.status = `正在连接 ${target.name}…`;
     s.status = 'running'; s.taskStage = 'in_progress';
     if (state.sessionId === s.id) {
       cancelSmoothJump(); stickToBottom = true; resumeFollow = true; readerScrolledSinceOpen = false; followSend(); state.messages = [...state.messages, sent]; render();
@@ -9055,7 +9058,7 @@ function bindBotRows(list: HTMLElement): void {
     moveBot(all, row.dataset.botRow!, before);
     const id = row.dataset.botRow!;
     const live = document.querySelector<HTMLElement>('#bots-reorder-live');
-    if (live) live.textContent = `Moved ${sidebarBots.find(bot => bot.id === id)?.name ?? 'bot'} ${event.key === 'ArrowUp' ? 'up' : 'down'} within ${group}.`;
+    if (live) live.textContent = `已在 ${sidebarBots.find(bot => bot.id === id)?.name ?? 'bot'} ${event.key === 'ArrowUp' ? 'up' : 'down'}（分组：${group}）。`;
     renderBots();
     document.querySelector<HTMLButtonElement>(`[data-bot-row="${CSS.escape(id)}"] .bot-row-open`)?.focus();
   });
@@ -10034,13 +10037,13 @@ function askBootProviders(attempt: number): void {
     if (providersKnown) return;
     markProvidersOverdue();
     const wait = PROVIDER_RETRY_MS[attempt];
-    if (wait === undefined) { failProviders(new Error('Could not list agent harnesses. Refresh them in Settings → Agents.')); throw error; }
+    if (wait === undefined) { failProviders(new Error('无法列出 Agent CLI。请前往设置 → Agent 刷新。')); throw error; }
     console.warn(`Could not list agent harnesses; trying again in ${wait / 1000} s:`, error);
     window.setTimeout(() => { if (!providersKnown) askBootProviders(attempt + 1); }, wait);
   }));
 }
 function providersLanded(found: Provider[], generation: number, force = false): void {
-  if (!Array.isArray(found)) throw new Error('The agent harness list was not readable.');
+  if (!Array.isArray(found)) throw new Error('无法读取 Agent CLI 列表。');
   // A pending or failed refresh leaves this answer usable. A newer successful one has already replaced it.
   if (generation < appliedProviderListGeneration) return;
   state.providers = mergeProviderList(found, (entry, previous) => force ? previous.path === entry.path : modelCatalogs.has(entry.id));
@@ -10138,7 +10141,7 @@ function correctProvisionalTask(task: Session): Promise<'ok' | 'missing' | 'stal
   return correction;
 }
 function showMissingHarness(s: Session): void {
-  showComposerNote(s, 'This agent is not installed. Open Settings to check your installed agents.');
+  showComposerNote(s, '此 Agent 尚未安装。请在设置中查看已安装的 Agent。');
 }
 // PandaCode's own updates: checked on GitHub Releases, installed when no agent is working.
 const updates = startAppUpdates({ busy: () => state.sessions.some(task => isRunning(task.id)), notify, notifyError });

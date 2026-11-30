@@ -39,7 +39,7 @@ export function setReadingWidth(next: ReadingWidth): void {
 
 /** The Appearance row's control: a two-option segmented track; options keep the regular body weight (see AGENTS.md). */
 export function readingWidthControl(): string {
-  return `<div class="ds-seg" role="group" aria-label="Reading width">${ORDER.map(id => `<button type="button" data-reading-width="${id}" aria-pressed="${id === width}">${LABELS[id]}</button>`).join('')}</div>`;
+  return `<div class="ds-seg" role="group" aria-label="阅读宽度">${ORDER.map(id => `<button type="button" data-reading-width="${id}" aria-pressed="${id === width}">${LABELS[id]}</button>`).join('')}</div>`;
 }
 
 /** Wire the row's track after Settings renders it, so the thumb sits on the chosen option and follows clicks. */

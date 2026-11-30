@@ -18,20 +18,20 @@ export interface SchedulesSettingsOptions {
 type Filter = 'all' | 'agent' | 'user' | 'paused';
 type Start = 'now' | 'once' | 'daily' | 'weekdays' | 'after';
 interface Step { sessionId: string; prompt: string }
-const FILTERS: [Filter, string][] = [['all', 'All'], ['agent', 'Agents'], ['user', 'Yours'], ['paused', 'Paused']];
-const KINDS: [ScheduleKind, string][] = [['once', 'Once'], ['interval', 'Repeat every'], ['daily', 'Daily'], ['weekdays', 'Weekdays'], ['weekly', 'Weekly'], ['after', 'After a thread finishes']];
-const STARTS: [Start, string][] = [['now', 'Now'], ['once', 'At a time'], ['daily', 'Daily'], ['weekdays', 'Weekdays'], ['after', 'After a thread finishes']];
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const FILTERS: [Filter, string][] = [['all', '全部'], ['agent', 'Agent 创建'], ['user', '我创建的'], ['paused', '已暂停']];
+const KINDS: [ScheduleKind, string][] = [['once', '一次'], ['interval', '按间隔重复'], ['daily', '每天'], ['weekdays', '工作日'], ['weekly', '每周'], ['after', '在对话结束后']];
+const STARTS: [Start, string][] = [['now', '立即'], ['once', '指定时间'], ['daily', '每天'], ['weekdays', '工作日'], ['after', '在对话结束后']];
+const DAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const REFRESH_MS = 30_000;
 const SNOOZE_MINUTES = 60;
 const LIMIT_MIN = 1, LIMIT_MAX = 50;
 const INTERVAL_MIN = 5, INTERVAL_MAX = 7 * 24 * 60;
 const STEPS_MIN = 2, STEPS_MAX = 6;
 const TEMPLATES: { id: string; title: string; detail?: string; input?: Partial<ScheduleInput> }[] = [
-  { id: 'standup', title: 'Morning standup summary', input: { title: 'Morning standup summary', prompt: 'Summarize what changed since yesterday, what is in progress and anything blocked.', kind: 'weekdays', timeOfDay: '09:00' } },
-  { id: 'ci', title: 'Check CI every 30 min', input: { title: 'Check CI', prompt: 'Check whether CI passed on this branch and fix anything red.', kind: 'interval', intervalMinutes: 30 } },
-  { id: 'after', title: 'Review when another thread finishes', detail: 'After a thread finishes', input: { title: 'Review the finished thread', prompt: 'Another thread just finished. Review its changes and report anything that needs attention.', kind: 'after', onlyOnSuccess: true } },
-  { id: 'chain', title: 'Chain threads', detail: 'One step after another' },
+  { id: 'standup', title: '晨会摘要', input: { title: '晨会摘要', prompt: '总结昨天以来的更改、正在进行的工作和遇到的阻碍。', kind: 'weekdays', timeOfDay: '09:00' } },
+  { id: 'ci', title: '每 30 分钟检查 CI', input: { title: '检查 CI', prompt: '检查此分支的 CI 是否通过，并修复失败项。', kind: 'interval', intervalMinutes: 30 } },
+  { id: 'after', title: '另一段对话结束后审查', detail: '在对话结束后', input: { title: '审查已结束的对话', prompt: '另一段对话刚刚结束。请审查其更改，指出需要处理的事项。', kind: 'after', onlyOnSuccess: true } },
+  { id: 'chain', title: '串联对话', detail: '按顺序逐步运行' },
 ];
 
 const message = (cause: unknown) => cause instanceof Error ? cause.message : String(cause);
@@ -81,7 +81,7 @@ function stepsInOrder(steps: TaskSchedule[]): TaskSchedule[] {
 }
 
 /** The page's description, behind the Upcoming heading's mark. */
-const SCHEDULES_ABOUT = 'Agents can wake their own thread later and send messages to other threads, and you can set the same up here. A schedule sends a message to a thread once, on repeat, or after another thread finishes. A workflow chains threads: each step starts when the previous one ends. Agent-created schedules are tinted.';
+const SCHEDULES_ABOUT = '你和 Agent 都可以安排稍后唤醒对话，或向其他对话发送消息。计划可执行一次、重复执行，或在另一段对话结束后执行。工作流按顺序串联对话，前一步结束后开始下一步。Agent 创建的计划会用颜色标记。';
 const field = (label: string, control: string, cls = '') => `<label class="schedules-field ${cls}"><span>${label}</span>${control}</label>`;
 const switchRow = (key: string, title: string, detail: string) =>
   `<div class="setting-row"><div><strong>${title}</strong><span class="sr-only">${detail}</span></div><input type="checkbox" class="settings-switch" data-setting="${key}" aria-label="${title}">${infoMark(detail, `About ${title}`)}</div>`;
@@ -91,25 +91,25 @@ const segmented = (cls: string, label: string, items: [string, string][], attr: 
 export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSettingsOptions): () => void {
   host.innerHTML = `<div class="schedules">
     <div class="settings-group">
-      ${switchRow('agentsMaySchedule', 'Let agents schedule wake-ups', 'Agents get tools to wake their own thread later or send a timed message.')}
-      ${switchRow('askBeforeMessagingOtherTasks', 'Ask before agents message other threads', 'An agent scheduling a message for another thread asks you first. Self wake-ups never ask.')}
-      ${switchRow('paused', 'Pause all schedules', 'Holds every schedule without deleting it. Due runs and triggers wait until you resume.')}
-      <div class="setting-row"><div><strong>每个对话的 Agent 计划上限</strong><span class="sr-only">每个对话允许的 Agent 创建计划数。</span></div><input type="number" class="schedules-limit" min="${LIMIT_MIN}" max="${LIMIT_MAX}" step="1" aria-label="每个对话的 Agent 计划上限">${infoMark('Active agent-created schedules allowed on one thread.', 'About Agent limit per thread')}</div>
+      ${switchRow('agentsMaySchedule', '允许 Agent 安排唤醒', 'Agent 可以安排稍后唤醒自己的对话，或发送定时消息。')}
+      ${switchRow('askBeforeMessagingOtherTasks', 'Agent 给其他对话发消息前需询问', 'Agent 安排给其他对话发消息前会先询问你。唤醒自身对话无需询问。')}
+      ${switchRow('paused', '暂停全部计划', '暂停并保留所有计划。到期任务和触发条件会等到恢复后处理。')}
+      <div class="setting-row"><div><strong>每个对话的 Agent 计划上限</strong><span class="sr-only">每个对话允许的 Agent 创建计划数。</span></div><input type="number" class="schedules-limit" min="${LIMIT_MIN}" max="${LIMIT_MAX}" step="1" aria-label="每个对话的 Agent 计划上限">${infoMark('单个对话中允许由 Agent 创建且保持启用的计划数。', '关于单个对话的 Agent 计划上限')}</div>
     </div>
     <p class="schedules-paused" role="status" hidden>${icon('pause')}<span>计划任务已暂停。到期的计划以及在此期间结束的对话都会等待恢复。</span><button type="button" class="secondary-button" data-resume-all>恢复全部</button></p>
     <span id="schedules-held-note" hidden>所有计划均已暂停</span>
-    <div class="settings-heading schedules-heading"><h3>即将运行</h3>${infoMark(SCHEDULES_ABOUT, 'About schedules')}<span class="sr-only">${SCHEDULES_ABOUT}</span>${segmented('schedules-filter', 'Show schedules', FILTERS, 'filter')}<button type="button" class="secondary-button schedules-new-workflow">${icon('branch')}新建工作流</button><button type="button" class="secondary-button schedules-new">${icon('plus')}新建计划</button></div>
+    <div class="settings-heading schedules-heading"><h3>即将运行</h3>${infoMark(SCHEDULES_ABOUT, '关于计划任务')}<span class="sr-only">${SCHEDULES_ABOUT}</span>${segmented('schedules-filter', '筛选计划', FILTERS, 'filter')}<button type="button" class="secondary-button schedules-new-workflow">${icon('branch')}新建工作流</button><button type="button" class="secondary-button schedules-new">${icon('plus')}新建计划</button></div>
     <form class="schedules-editor schedules-card" aria-label="计划" novalidate hidden>
-      ${field('Thread', '<select class="schedules-thread" aria-label="对话"></select>')}
-      ${field('Title', '<input type="text" class="schedules-title" maxlength="120" autocomplete="off" aria-label="标题" placeholder="选填，留空时使用消息开头">')}
-      ${field('Message', '<textarea class="schedules-message" rows="3" aria-label="消息" placeholder="要给这个对话发送什么？"></textarea>', 'schedules-field-top')}
-      <div class="schedules-field"><span>运行时间</span>${segmented('schedules-kinds', 'When', KINDS, 'kind')}</div>
-      <div class="schedules-when" data-for="once">${field('At', '<input type="datetime-local" class="schedules-run-at" aria-label="运行于">')}</div>
-      <div class="schedules-when" data-for="interval">${field('Every', `<span class="schedules-inline"><input type="number" class="schedules-every" min="${INTERVAL_MIN}" step="1" aria-label="重复间隔"><select class="schedules-unit" aria-label="单位"><option value="1">分钟</option><option value="60">小时</option></select><small class="schedules-hint">5 分钟到 7 天</small></span>`)}</div>
-      <div class="schedules-when" data-for="daily weekdays weekly">${field('Time', '<input type="time" class="schedules-time" aria-label="每日时间">')}</div>
+      ${field('对话', '<select class="schedules-thread" aria-label="对话"></select>')}
+      ${field('标题', '<input type="text" class="schedules-title" maxlength="120" autocomplete="off" aria-label="标题" placeholder="选填，留空时使用消息开头">')}
+      ${field('消息', '<textarea class="schedules-message" rows="3" aria-label="消息" placeholder="要给这个对话发送什么？"></textarea>', 'schedules-field-top')}
+      <div class="schedules-field"><span>运行时间</span>${segmented('schedules-kinds', '运行时间', KINDS, 'kind')}</div>
+      <div class="schedules-when" data-for="once">${field('时间', '<input type="datetime-local" class="schedules-run-at" aria-label="运行于">')}</div>
+      <div class="schedules-when" data-for="interval">${field('每隔', `<span class="schedules-inline"><input type="number" class="schedules-every" min="${INTERVAL_MIN}" step="1" aria-label="重复间隔"><select class="schedules-unit" aria-label="单位"><option value="1">分钟</option><option value="60">小时</option></select><small class="schedules-hint">5 分钟到 7 天</small></span>`)}</div>
+      <div class="schedules-when" data-for="daily weekdays weekly">${field('时间', '<input type="time" class="schedules-time" aria-label="每日时间">')}</div>
       <div class="schedules-when" data-for="weekly"><div class="schedules-field"><span>天数</span><div class="schedules-days" role="group" aria-label="天数">${DAYS.map((day, index) => `<button type="button" data-day="${index}" aria-pressed="false">${day}</button>`).join('')}</div></div></div>
-      <div class="schedules-when" data-for="after">${field('Thread to follow', '<select class="schedules-watch" aria-label="等待的对话"></select>')}<div class="schedules-field"><span>仅在成功时</span><input type="checkbox" class="settings-switch schedules-success" aria-label="仅在成功时"></div><div class="schedules-field"><span>重复</span>${segmented('schedules-repeat', 'Repeat', [['next', 'Only the next time'], ['every', 'Every time it finishes']], 'repeat')}</div></div>
-      ${field('Stop after', '<span class="schedules-inline"><input type="number" class="schedules-max" min="1" step="1" aria-label="运行次数上限" placeholder="不限"><span class="schedules-unit-label">次</span></span>', 'schedules-stop')}
+      <div class="schedules-when" data-for="after">${field('要等待的对话', '<select class="schedules-watch" aria-label="等待的对话"></select>')}<div class="schedules-field"><span>仅在成功时</span><input type="checkbox" class="settings-switch schedules-success" aria-label="仅在成功时"></div><div class="schedules-field"><span>重复</span>${segmented('schedules-repeat', '重复', [['next', '仅下一次'], ['every', '每次结束时']], 'repeat')}</div></div>
+      ${field('运行次数上限', '<span class="schedules-inline"><input type="number" class="schedules-max" min="1" step="1" aria-label="运行次数上限" placeholder="不限"><span class="schedules-unit-label">次</span></span>', 'schedules-stop')}
       <p class="schedules-preview" aria-live="polite"></p>
       <p class="schedules-form-error" role="alert" hidden></p>
       <div class="schedules-actions"><button type="button" class="secondary-button" data-cancel>取消</button><button type="submit" class="primary-button">保存计划</button></div>
@@ -117,13 +117,13 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     <form class="schedules-workflow schedules-card" aria-label="工作流" novalidate hidden>
       ${field('Name', '<input type="text" class="workflow-name" maxlength="80" autocomplete="off" aria-label="工作流名称" placeholder="选填，例如构建、测试、审查">')}
       <div class="schedules-field"><span>开始</span>${segmented('workflow-starts', 'Start', STARTS, 'start')}</div>
-      <div class="workflow-when" data-for="once">${field('At', '<input type="datetime-local" class="workflow-run-at" aria-label="启动于">')}</div>
-      <div class="workflow-when" data-for="daily weekdays">${field('Time', '<input type="time" class="workflow-time" aria-label="启动时间">')}</div>
-      <div class="workflow-when" data-for="after">${field('Thread to follow', '<select class="workflow-watch" aria-label="对话结束后启动"></select>')}</div>
+      <div class="workflow-when" data-for="once">${field('时间', '<input type="datetime-local" class="workflow-run-at" aria-label="启动于">')}</div>
+      <div class="workflow-when" data-for="daily weekdays">${field('时间', '<input type="time" class="workflow-time" aria-label="启动时间">')}</div>
+      <div class="workflow-when" data-for="after">${field('要等待的对话', '<select class="workflow-watch" aria-label="对话结束后启动"></select>')}</div>
       <ol class="workflow-steps" aria-label="步骤"></ol>
       <button type="button" class="secondary-button workflow-add">${icon('plus')}添加步骤</button>
       <div class="schedules-field"><span>仅在成功时</span><input type="checkbox" class="settings-switch workflow-success" aria-label="仅在上一步成功后继续" checked></div>
-      ${field('Stop after', '<span class="schedules-inline"><input type="number" class="workflow-max" min="1" step="1" aria-label="工作流运行次数上限" placeholder="不限"><span class="schedules-unit-label">轮</span></span>')}
+      ${field('运行次数上限', '<span class="schedules-inline"><input type="number" class="workflow-max" min="1" step="1" aria-label="工作流运行次数上限" placeholder="不限"><span class="schedules-unit-label">轮</span></span>')}
       <p class="schedules-preview workflow-preview" aria-live="polite"></p>
       <p class="schedules-form-error" role="alert" hidden></p>
       <div class="schedules-actions"><button type="button" class="secondary-button" data-cancel>取消</button><button type="submit" class="primary-button">保存工作流</button></div>
@@ -156,7 +156,7 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
   const unsubscribes: (() => void)[] = [];
 
   const showError = (cause: unknown) => { error.textContent = message(cause); error.hidden = false; };
-  const threadName = (id: string) => sessions.find(session => session.id === id)?.title ?? schedules.find(s => s.sessionId === id)?.sessionTitle ?? 'Thread';
+  const threadName = (id: string) => sessions.find(session => session.id === id)?.title ?? schedules.find(s => s.sessionId === id)?.sessionTitle ?? '对话';
   const projectOf = (sessionId: string) => sessions.find(session => session.id === sessionId)?.projectId;
   /** Thread options by project; `projectId` keeps one project (a watched thread must share it), `exclude` drops a thread. */
   const sessionOptions = (selected: string, exclude?: string, projectId?: string) => projects.filter(project => !projectId || project.id === projectId).map(project => {
@@ -190,13 +190,13 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     const max = schedule.maxRuns, done = Math.min(schedule.runCount, max ?? 0);
     const progress = max && max > 1 ? `<span class="schedule-progress"><span class="schedule-bar" role="progressbar" aria-label="运行记录" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${done}"><span style="width:${(done / max) * 100}%"></span></span><small>已运行 ${done} / ${max} 次</small></span>` : '';
     const spent = isFinished(schedule);
-    const next = spent ? `<span class="schedule-when">已完成 · 于 ${schedule.runCount === 1 ? 'once' : `${schedule.runCount} times`} 运行</span>` : !schedule.enabled ? '<span class="schedule-when">已暂停</span>' : whenHtml(schedule.nextRunAt, CLOCK_KINDS.includes(schedule.kind));
-    const how = schedule.kind === 'after' && !step && schedule.maxRuns === 1 ? `Next time ${cadence(schedule).replace(/^A/, 'a')}` : cadence(schedule);
+    const next = spent ? `<span class="schedule-when">已完成 · 于 ${schedule.runCount === 1 ? 'once' : `${schedule.runCount} 次`} 运行</span>` : !schedule.enabled ? '<span class="schedule-when">已暂停</span>' : whenHtml(schedule.nextRunAt, CLOCK_KINDS.includes(schedule.kind));
+    const how = schedule.kind === 'after' && !step && schedule.maxRuns === 1 ? `下次运行：${cadence(schedule).replace(/^A/, 'a')}` : cadence(schedule);
     const controls = confirming === schedule.id ? confirmHtml(schedule.title)
       : `${step || spent ? '' : `<input type="checkbox" class="settings-switch" data-toggle aria-label="${escape(schedule.title)}" ${held()} ${schedule.enabled ? 'checked' : ''}>`}<button type="button" class="icon-button" data-more aria-haspopup="menu" aria-label="${escape(schedule.title)} 的更多操作" title="更多">${icon('more')}</button>`;
     return `<li class="schedule-row" data-id="${escape(schedule.id)}" data-origin="${schedule.createdBy}" data-enabled="${schedule.enabled}">
       <div class="schedule-main"><strong>${escape(schedule.title)}</strong><span class="schedule-meta"><button type="button" class="schedule-thread" data-thread="${escape(schedule.sessionId)}" title="打开对话">${escape(schedule.sessionTitle)}</button><span>${escape(how)}</span>${next}</span>${progress}</div>
-      <span class="schedule-origin">${schedule.createdBy === 'agent' ? `${icon('bot')}Agent` : 'You'}</span>${controls}
+      <span class="schedule-origin">${schedule.createdBy === 'agent' ? `${icon('bot')}Agent` : '你'}</span>${controls}
     </li>`;
   }
   /** A workflow as one unit: a header with one switch and menu, its steps indented below on one connector. */
@@ -296,12 +296,12 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
   /** The first thing that would stop this schedule from saving, and the field to fix. */
   function problem(input: ScheduleInput): { text: string; field: HTMLElement } | null {
     const minutes = input.intervalMinutes ?? 0;
-    if (!input.sessionId) return { text: 'Pick a thread to send to.', field: thread };
-    if (kind === 'interval' && !(minutes >= INTERVAL_MIN && minutes <= INTERVAL_MAX)) return { text: 'Intervals are 5 minutes to 7 days.', field: every };
-    if (CLOCK_KINDS.includes(kind) && !input.timeOfDay) return { text: 'Pick a time of day.', field: time };
-    if (kind === 'weekly' && !input.days?.length) return { text: 'Pick at least one day.', field: days.querySelector('button')! };
-    if (kind === 'once' && !(input.runAt && input.runAt > Date.now() - 60_000)) return { text: 'Pick a time in the future.', field: runAt };
-    if (kind === 'after' && !input.watchSessionId) return { text: 'Pick a thread to follow.', field: watch };
+    if (!input.sessionId) return { text: '请选择接收消息的对话。', field: thread };
+    if (kind === 'interval' && !(minutes >= INTERVAL_MIN && minutes <= INTERVAL_MAX)) return { text: '时间间隔须在 5 分钟到 7 天之间。', field: every };
+    if (CLOCK_KINDS.includes(kind) && !input.timeOfDay) return { text: '请选择当天的运行时间。', field: time };
+    if (kind === 'weekly' && !input.days?.length) return { text: '请至少选择一天。', field: days.querySelector('button')! };
+    if (kind === 'once' && !(input.runAt && input.runAt > Date.now() - 60_000)) return { text: '请选择未来的时间。', field: runAt };
+    if (kind === 'after' && !input.watchSessionId) return { text: '请选择要等待的对话。', field: watch };
     return null;
   }
   function updatePreview(): void {
@@ -358,7 +358,7 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     const input = readInput();
     const invalid = problem(input);
     if (invalid) { fail(invalid.field, formError, invalid.text); return; }
-    if (!input.prompt.trim()) { fail(prompt, formError, 'Add a message: what should the thread be asked?'); return; }
+    if (!input.prompt.trim()) { fail(prompt, formError, '请填写要发给对话的消息。'); return; }
     busy = true; formError.hidden = true;
     try {
       await (editing ? schedulesApi.update(editing.id, input) : schedulesApi.create(input));
@@ -379,8 +379,8 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     stepList.innerHTML = steps.map((step, index) => `<li class="workflow-step">
       <span class="workflow-step-number" aria-hidden="true">${index + 1}</span>
       <div class="workflow-step-body">
-        ${field('Thread', `<select aria-label="第 ${index + 1} 步的对话"><option value="">选择对话…</option>${choices(step, index)}</select>`)}
-        ${field('Message', `<textarea rows="2" aria-label="第 ${index + 1} 步的消息" placeholder="要让这个对话做什么？">${escape(step.prompt)}</textarea>`, 'schedules-field-top')}
+        ${field('对话', `<select aria-label="第 ${index + 1} 步的对话"><option value="">选择对话…</option>${choices(step, index)}</select>`)}
+        ${field('消息', `<textarea rows="2" aria-label="第 ${index + 1} 步的消息" placeholder="要让这个对话做什么？">${escape(step.prompt)}</textarea>`, 'schedules-field-top')}
       </div>
       <button type="button" class="icon-button" data-remove-step="${index}" aria-label="移除第 ${index + 1} 步" title="移除步骤" ${steps.length <= STEPS_MIN ? 'disabled' : ''}>${icon('close')}</button>
     </li>`).join('');
@@ -406,7 +406,7 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     const name = (id: string) => id ? quote(threadName(id)) : 'a thread';
     const begin = start === 'now' ? 'right away' : start === 'after' ? (first.watchSessionId ? `after ${name(first.watchSessionId)} ${flowSuccess.checked ? 'succeeds' : 'finishes'}` : '· pick a thread to follow') : phrase({ ...first, sessionId: '', title: '', prompt: '' }, null);
     const rest = steps.slice(1).map(step => `then ${name(step.sessionId)}`).join(', ');
-    flowPreview.textContent = `Starts ${name(steps[0]?.sessionId ?? '')} ${begin}${rest ? `, ${rest}` : ''}${steps.length > 1 ? `, each ${flowSuccess.checked ? 'when the previous step succeeds' : 'when the previous step ends'}` : ''}.`;
+    flowPreview.textContent = `Starts ${name(steps[0]?.sessionId ?? '')} ${begin}${rest ? `, ${rest}` : ''}${steps.length > 1 ? `, each ${flowSuccess.checked ? '上一步成功时' : '上一步结束时'}` : ''}.`;
   }
   function openWorkflow(): void {
     menu?.(); closeEditor(false);
@@ -430,8 +430,8 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     const max = stop ? Math.max(1, Math.round(Number(stop))) || null : null;
     const control = (index: number, part: 'select' | 'textarea') => stepList.querySelectorAll<HTMLElement>('.workflow-step')[index].querySelector<HTMLElement>(part)!;
     const missing = steps.findIndex(step => !step.sessionId || !step.prompt.trim());
-    if (missing >= 0) { fail(control(missing, steps[missing].sessionId ? 'textarea' : 'select'), flowError, `Step ${missing + 1} needs a thread and a message.`); return; }
-    if (start === 'after' && !first.watchSessionId) { fail(flowWatch, flowError, 'Pick the thread whose finish starts this workflow.'); return; }
+    if (missing >= 0) { fail(control(missing, steps[missing].sessionId ? 'textarea' : 'select'), flowError, `请为第 ${missing + 1} 步选择对话并填写消息。`); return; }
+    if (start === 'after' && !first.watchSessionId) { fail(flowWatch, flowError, '请选择要等其结束后再启动工作流的对话。'); return; }
     const label = flowName.value.trim() || 'Workflow', workflowId = crypto.randomUUID();
     busy = true; flowError.hidden = true;
     const created: string[] = [];
@@ -466,12 +466,12 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
   function openMenu(anchor: HTMLElement, schedule: TaskSchedule): void {
     if (menu) { menu(); return; }
     const step = Boolean(schedule.workflowId);
-    menu = openChoiceMenu({ anchor, title: `Actions for ${schedule.title}`, actions: true, items: [
-      { id: 'run', label: 'Run now', icon: 'arrow' },
-      { id: 'snooze', label: 'Snooze 1 h', icon: 'moon', disabled: schedule.kind === 'after' || !schedule.enabled },
-      ...step || isFinished(schedule) ? [] : [{ id: 'enable', label: schedule.enabled ? 'Pause' : 'Resume', icon: schedule.enabled ? 'pause' : 'play' }],
+    menu = openChoiceMenu({ anchor, title: `${schedule.title} 的操作`, actions: true, items: [
+      { id: 'run', label: '立即运行', icon: 'arrow' },
+      { id: 'snooze', label: '推迟 1 小时', icon: 'moon', disabled: schedule.kind === 'after' || !schedule.enabled },
+      ...step || isFinished(schedule) ? [] : [{ id: 'enable', label: schedule.enabled ? '暂停' : '恢复', icon: schedule.enabled ? 'pause' : 'play' }],
       { id: 'edit', label: 'Edit…', icon: 'edit' },
-      ...step ? [] : [{ id: 'duplicate', label: 'Duplicate', icon: 'copy' }],
+      ...step ? [] : [{ id: 'duplicate', label: '复制', icon: 'copy' }],
       { id: 'remove', label: 'Remove…', icon: 'trash', danger: true },
     ], onSelect: async id => {
       if (id === 'run') { await schedulesApi.runNow(schedule.id); await load(); }
@@ -485,10 +485,10 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
   function openFlowMenu(anchor: HTMLElement, workflowId: string): void {
     if (menu) { menu(); return; }
     const steps = stepsInOrder(schedules.filter(s => s.workflowId === workflowId)), live = steps.filter(s => !isFinished(s)), enabled = live.length > 0 && live.every(s => s.enabled);
-    menu = openChoiceMenu({ anchor, title: `Actions for ${workflowName(steps[0])}`, actions: true, items: [
-      { id: 'run', label: 'Run from start', icon: 'arrow' },
-      ...live.length ? [{ id: 'enable', label: enabled ? 'Pause' : 'Resume', icon: enabled ? 'pause' : 'play' }] : [],
-      { id: 'remove', label: 'Remove workflow…', icon: 'trash', danger: true },
+    menu = openChoiceMenu({ anchor, title: `${workflowName(steps[0])} 的操作`, actions: true, items: [
+      { id: 'run', label: '从头运行', icon: 'arrow' },
+      ...live.length ? [{ id: 'enable', label: enabled ? '暂停' : '恢复', icon: enabled ? 'pause' : 'play' }] : [],
+      { id: 'remove', label: '移除工作流…', icon: 'trash', danger: true },
     ], onSelect: async id => {
       if (id === 'run') { await schedulesApi.runNow(steps[0].id); await load(); }
       else if (id === 'enable') { await setAll(live, !enabled); await load(); }
@@ -507,7 +507,7 @@ export function mountSchedulesSettings(host: HTMLElement, options: SchedulesSett
     if (target instanceof HTMLInputElement && target.dataset.setting && settings) void saveSettings({ ...settings, [target.dataset.setting]: target.checked });
     if (target === limit && settings) {
       const value = Number(limit.value);
-      if (!Number.isInteger(value) || value < LIMIT_MIN || value > LIMIT_MAX) { showError(new Error(`The agent limit is ${LIMIT_MIN} to ${LIMIT_MAX} schedules per thread.`)); limit.value = String(settings.agentLimitPerTask); return; }
+      if (!Number.isInteger(value) || value < LIMIT_MIN || value > LIMIT_MAX) { showError(new Error(`每个对话允许创建 ${LIMIT_MIN} 到 ${LIMIT_MAX} 个 Agent 计划。`)); limit.value = String(settings.agentLimitPerTask); return; }
       void saveSettings({ ...settings, agentLimitPerTask: value });
     }
     const row = target.closest<HTMLElement>('.schedule-row');

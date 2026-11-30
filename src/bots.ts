@@ -5,7 +5,7 @@ import { errorText } from './error-text';
 import { providerLogo } from './provider-logos';
 import { infoMark } from './tooltip';
 import type { Provider, ProviderId, ProviderModel, ReasoningEffort } from './types';
-import { advertisedModelsOnly, modelChoices } from './model-catalog';
+import { advertisedModelsOnly, modelChoices, modelDisplayName, modelSettingLabel } from './model-catalog';
 import { connectInput, guideToggled } from './bots-connect';
 import { avatarPicker, botAvatarHtml, colorPicker, handleAvatarPicker } from './bot-avatars';
 import { age, renderPanel, panelClick, panelSubmit, panelChange, invalidateActivity, invalidateCapabilities, type PanelContext, type Tab } from './bots-panels';
@@ -60,7 +60,7 @@ export function failoverCardHtml(ask: FailoverAsk, names: ModelNames = {}): stri
     <header><span class="bot-failover-icon">${icon('alert')}</span><strong>${escape(title)}</strong><small>消息等待发送</small></header>
     <p>${escape(body)}</p>
     <div class="bot-failover-actions"><button type="button" class="primary-button" data-failover="send">发送给 ${escape(target)}</button>
-      <button type="button" class="secondary-button" data-failover="wait">${waits ? 'Wait for the reset' : 'Dismiss'}</button></div>
+      <button type="button" class="secondary-button" data-failover="wait">${waits ? 'Wait for the reset' : '关闭'}</button></div>
     <label class="bot-failover-always"><input type="checkbox" data-failover-always> 下次直接切换</label></section>`;
 }
 
@@ -102,12 +102,12 @@ export type Section = Tab | 'profile';
 /** The settings nav, like the app's own Settings. Activity also holds conversations and rules. */
 type Nav = 'profile' | 'skills' | 'channels' | 'schedules' | 'memory' | 'activity';
 const SECTIONS: { id: Nav; label: string; icon: string; text: string }[] = [
-  { id: 'profile', label: 'Profile', icon: 'bot', text: 'Who the bot is, how it works and what runs it.' },
-  { id: 'channels', label: 'Connections', icon: 'globe', text: 'Talk to it from a browser, Telegram, Slack, Discord or WhatsApp.' },
-  { id: 'schedules', label: 'Schedules', icon: 'refresh', text: 'Recurring or one-off work the bot starts on its own.' },
-  { id: 'memory', label: 'Memory', icon: 'leaf', text: 'Kept across conversations. The bot adds its own as it learns.' },
-  { id: 'skills', label: 'Skills', icon: 'widget', text: 'Library skills and MCP servers this bot uses, by reference. Nothing is copied.' },
-  { id: 'activity', label: 'Activity', icon: 'activity', text: 'Conversations, approval rules and everything the bot did.' },
+  { id: 'profile', label: '资料', icon: 'bot', text: '设置 Bot 的身份、工作方式和模型。' },
+  { id: 'channels', label: '连接', icon: 'globe', text: '可通过浏览器、Telegram、Slack、Discord 或 WhatsApp 与 Bot 对话。' },
+  { id: 'schedules', label: '计划', icon: 'refresh', text: '设置 Bot 自动执行的周期任务或一次性任务。' },
+  { id: 'memory', label: '记忆', icon: 'leaf', text: '记忆会跨对话保留，Bot 在使用过程中也会自行添加。' },
+  { id: 'skills', label: '技能', icon: 'widget', text: 'Bot 按引用使用资料库中的技能和 MCP 服务器，原文件继续保留在原处。' },
+  { id: 'activity', label: '活动', icon: 'activity', text: '查看 Bot 的对话、审批规则和活动记录。' },
 ];
 const navFor = (section: Section): Nav => section === 'conversations' || section === 'rules' ? 'activity' : section;
 /** One labelled row, like a Settings row: title and hint on the left, the control on the right. */
@@ -116,7 +116,7 @@ const heading = (title: string, more = '') => `<h3 class="bs-heading">${escape(t
 /** One outer card: its section head, then the inner card of rows (as in the design system's `.ds-card`). */
 const card = (title: string, body: string, more = '') => `<section class="bs-card">${heading(title, more)}<div class="bs-group">${body}</div></section>`;
 /** OpenBot-style permission levels over the harness modes; Plan only stays for bots that already use it. */
-const PERMISSIONS = [{ id: 'auto', label: 'Workspace only', hint: 'Edits files in its workspace without asking' }, { id: 'ask', label: 'Ask first', hint: 'Asks before edits and commands' }, { id: 'review', label: 'Approve for me', hint: 'A reviewer model approves safe steps and asks you about the rest' }, { id: 'full', label: 'Full access', hint: 'Runs anything without asking' }, { id: 'plan', label: 'Plan only', hint: 'Reads and plans, never changes anything' }];
+const PERMISSIONS = [{ id: 'auto', label: '仅工作区', hint: '无需询问即可编辑工作区内的文件' }, { id: 'ask', label: '先询问', hint: '编辑文件和运行命令前会询问' }, { id: 'review', label: '代为审批', hint: '评审模型会批准安全操作，其余操作由你审批' }, { id: 'full', label: '完全访问', hint: '运行操作无需询问' }, { id: 'plan', label: 'Plan only', hint: 'Reads and plans, never changes anything' }];
 const permissionChoices = (provider: ProviderId, current: string) => PERMISSIONS.filter(item => (item.id !== 'plan' || current === 'plan')
   && (item.id !== 'review' || ['claude', 'glm', 'mimo', 'alibaba'].includes(provider))
   && (item.id !== 'auto' || !['github-copilot', 'devin'].includes(provider)));
@@ -124,21 +124,21 @@ const permissionOptions = (provider: ProviderId, current: string) => {
   const choices = permissionChoices(provider, current), chosen = choices.some(item => item.id === current) ? current : 'ask';
   return choices.map(item => `<button type="button" role="radio" data-permission="${item.id}" aria-label="${escape(item.label)}" aria-checked="${item.id === chosen}"><strong>${escape(item.label)}</strong><small>${escape(item.hint)}</small></button>`).join('');
 };
-const CHECK_INS = [{ minutes: 0, label: 'Off' }, { minutes: 30, label: 'Every 30 minutes' }, { minutes: 60, label: 'Every hour' }, { minutes: 180, label: 'Every 3 hours' }, { minutes: 360, label: 'Every 6 hours' }, { minutes: 1440, label: 'Once a day' }];
+const CHECK_INS = [{ minutes: 0, label: '关闭' }, { minutes: 30, label: '每 30 分钟' }, { minutes: 60, label: '每小时' }, { minutes: 180, label: '每 3 小时' }, { minutes: 360, label: '每 6 小时' }, { minutes: 1440, label: '每天一次' }];
 const PURPOSE_MAX = 2000;
 const BOT_MISSING = 'This bot no longer exists.';
 const SAVE_TEXT = { '': '', saving: 'Saving…', saved: 'Saved', error: 'Not saved' } as const;
 
 /** Suggested bots: picking one fills the create form's name and purpose. */
 export const SUGGESTIONS: { id: string; avatar: string; name: string; role: string; purpose: string; heartbeatMinutes: number }[] = [
-  { id: 'research', avatar: 'panda:4', name: 'Researcher', role: 'Digs into questions and reports back', purpose: 'Research the questions I bring you using the web and files on this computer. Lead with the answer, then the evidence, and cite sources with links.', heartbeatMinutes: 0 },
-  { id: 'inbox', avatar: 'panda:2', name: 'Inbox Triage', role: 'Sorts what needs me from what can wait', purpose: 'When I forward messages or notifications, sort them into needs me today, can wait, and ignore. Draft short replies for the first group, but never send anything yourself.', heartbeatMinutes: 0 },
-  { id: 'chief', avatar: 'panda:1', name: 'Chief of Staff', role: 'Keeps my week on track', purpose: 'Track my commitments, follow-ups and deadlines. Each morning, tell me my top three priorities and anything about to slip. Ask before acting on my behalf.', heartbeatMinutes: 360 },
-  { id: 'review', avatar: 'panda:6', name: 'Code Reviewer', role: 'Reviews changes before they ship', purpose: 'Review the diffs and pull requests I point you to. Flag bugs, risky changes and missing tests first, style last. Suggest concrete fixes, and run the tests before saying something works.', heartbeatMinutes: 0 },
-  { id: 'release', avatar: 'panda:5', name: 'Release Notes', role: 'Turns merged work into release notes', purpose: 'When I ask, read the commits and merged pull requests since the last release tag and write release notes grouped into New, Improved and Fixed, in plain language for users.', heartbeatMinutes: 0 },
-  { id: 'standup', avatar: 'panda:7', name: 'Standup', role: 'Drafts my daily standup', purpose: 'Each weekday morning, look at what changed in my projects since yesterday and draft a short standup: done, next, and anything blocking. Keep it under 120 words.', heartbeatMinutes: 1440 },
-  { id: 'monitor', avatar: 'panda:8', name: 'Monitor', role: 'Watches things and tells me when they change', purpose: 'Check the pages, feeds or commands I give you. Only message me when something meaningfully changed, with the before, the after and a link.', heartbeatMinutes: 60 },
-  { id: 'writer', avatar: 'panda:3', name: 'Writer', role: 'Drafts and edits in my voice', purpose: 'Help me draft and edit posts, emails and docs. Match my tone, keep it tight, and offer one alternative for any line you change a lot.', heartbeatMinutes: 0 },
+  { id: 'research', avatar: 'panda:4', name: '研究助理', role: '研究问题并报告结果', purpose: '使用网页和本机文件研究我提出的问题。先给出答案，再列证据，并附来源链接。', heartbeatMinutes: 0 },
+  { id: 'inbox', avatar: 'panda:2', name: '收件箱助手', role: '区分需要及时处理和可以稍候的消息', purpose: '收到我转发的消息或通知时，分为今天要处理、可以稍候和可忽略。为第一组起草简短回复，由我发送。', heartbeatMinutes: 0 },
+  { id: 'chief', avatar: 'panda:1', name: '事务助理', role: '跟进每周事务和截止日期', purpose: '跟进我的承诺、待办和截止日期。每天早上列出三项最重要的任务和可能延期的事项。代我执行操作前先询问。', heartbeatMinutes: 360 },
+  { id: 'review', avatar: 'panda:6', name: '代码评审员', role: '在发布前评审代码更改', purpose: '评审我指定的 Diff 和 PR。优先指出缺陷、高风险改动和缺少的测试，最后检查风格。给出具体修复建议，确认可用前先运行测试。', heartbeatMinutes: 0 },
+  { id: 'release', avatar: 'panda:5', name: '发布说明助手', role: '将已合并的工作整理为发布说明', purpose: '收到请求时，阅读自上一个发布标签以来的提交和已合并 PR，按新增、改进和修复写成用户能看懂的发布说明。', heartbeatMinutes: 0 },
+  { id: 'standup', avatar: 'panda:7', name: '晨会助手', role: '起草每日晨会摘要', purpose: '每个工作日早上查看我的项目自昨天以来的变化，起草一份简短晨会摘要，写清已完成、下一步和阻碍。控制在 120 字以内。', heartbeatMinutes: 1440 },
+  { id: 'monitor', avatar: 'panda:8', name: '监测助手', role: '监测变化并及时通知', purpose: '检查我提供的页面、订阅源或命令。出现值得关注的变化时再发消息，说明变化前后的内容并附链接。', heartbeatMinutes: 60 },
+  { id: 'writer', avatar: 'panda:3', name: '写作助手', role: '按我的语气写作和编辑', purpose: '帮我起草和编辑文章、邮件与文档。保持我的语气，文字简洁，明显改写的句子附一个备选。', heartbeatMinutes: 0 },
 ];
 interface Draft { name: string; purpose: string; role: string; avatar: string; color: string; heartbeatMinutes: number; suggestion: string; provider: ProviderId | ''; model: string; reasoningEffort: string; }
 const newDraft = (): Draft => ({ name: '', purpose: '', role: '', avatar: 'panda:0', color: '', heartbeatMinutes: 0, suggestion: '', provider: '', model: '', reasoningEffort: '' });
@@ -237,7 +237,7 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
   function modelOptions(provider: ProviderId, catalog: ProviderModel[], selected: string): string {
     const choices = botModelChoices(provider, catalog, selected);
     const chosen = choices.some(model => model.id === selected) ? selected : 'default';
-    return choices.map(model => `<option value="${escape(model.id)}" ${model.id === chosen ? 'selected' : ''}>${escape(model.name)}</option>`).join('');
+    return choices.map(model => `<option value="${escape(model.id)}" ${model.id === chosen ? 'selected' : ''}>${escape(modelDisplayName(model))}</option>`).join('');
   }
   function loadFormModels(providerId: ProviderId, select: HTMLSelectElement, preferred: string): void {
     const generation = ++formModelGeneration;
@@ -285,7 +285,7 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
 
   function renderList(): void {
     if (!list) return;
-    const rows = bots.map(bot => `<button type="button" class="bots-row" data-bot="${escape(bot.id)}" aria-current="${bot.id === selected && editing !== 'new'}">${avatar(bot)}<span class="bots-row-text"><b>${escape(bot.name)}</b><small>${escape(bot.paused ? 'Paused' : working(bot) ? 'Working…' : bot.role || 'Ready')}</small></span>${bot.paused ? `<span class="bots-dot paused" title="已暂停"></span>` : working(bot) ? '<span class="bots-dot working" title="运行中"></span>' : ''}</button>`).join('');
+    const rows = bots.map(bot => `<button type="button" class="bots-row" data-bot="${escape(bot.id)}" aria-current="${bot.id === selected && editing !== 'new'}">${avatar(bot)}<span class="bots-row-text"><b>${escape(bot.name)}</b><small>${escape(bot.paused ? '已暂停' : working(bot) ? '正在处理…' : bot.role || '就绪')}</small></span>${bot.paused ? `<span class="bots-dot paused" title="已暂停"></span>` : working(bot) ? '<span class="bots-dot working" title="运行中"></span>' : ''}</button>`).join('');
     list.innerHTML = `<div class="bots-list-head"><span>Bot</span><button type="button" class="icon-button" data-bots-action="new" aria-label="新建 Bot" title="新建 Bot">${icon('plus')}</button></div><div class="bots-rows">${rows || '<p class="bots-empty-note">暂无 Bot。</p>'}</div>`;
   }
 
@@ -296,7 +296,7 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
   function effortSelect(provider: ProviderId, model: string, current: string): string {
     const levels: ReasoningEffort[] = catalogFor(provider).find(item => item.id === model)?.reasoningEfforts ?? [];
     const all = current && !levels.some(item => item.id === current) ? [...levels, { id: current, name: current, description: '' }] : levels;
-    return `<select name="reasoningEffort" aria-label="推理强度" ${all.length ? '' : 'disabled'}><option value="">默认</option>${all.map(item => `<option value="${escape(item.id)}" ${item.id === current ? 'selected' : ''}>${escape(item.name)}</option>`).join('')}</select>`;
+    return `<select name="reasoningEffort" aria-label="推理强度" ${all.length ? '' : 'disabled'}><option value="">默认</option>${all.map(item => `<option value="${escape(item.id)}" ${item.id === current ? 'selected' : ''}>${escape(modelSettingLabel(item.id, item.name))}</option>`).join('')}</select>`;
   }
   function syncEfforts(form: HTMLFormElement): void {
     const select = form.querySelector<HTMLSelectElement>('select[name=reasoningEffort]');
@@ -315,8 +315,8 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
     const wrap = (title: string, control: string) => labelled ? `<label class="bc-control"><span>${title}</span>${control}</label>` : control;
     return {
       provider,
-      harness: wrap('Harness', `<select name="provider" aria-label="Agent CLI">${providers.map(item => `<option value="${item.id}" ${item.id === provider?.id ? 'selected' : ''} ${!item.installed && hasInstalledProvider ? 'disabled' : ''}>${escape(item.name)}${!item.installed ? ' · Not installed' : ''}</option>`).join('')}</select>`),
-      model: wrap('Model', `<select name="model" aria-label="模型" data-preferred-model="${escape(preferred)}">${provider ? modelOptions(provider.id, models, shown) : '<option value="default">默认</option>'}</select>`),
+      harness: wrap('Agent CLI', `<select name="provider" aria-label="Agent CLI">${providers.map(item => `<option value="${item.id}" ${item.id === provider?.id ? 'selected' : ''} ${!item.installed && hasInstalledProvider ? 'disabled' : ''}>${escape(item.name)}${!item.installed ? ' · 未安装' : ''}</option>`).join('')}</select>`),
+      model: wrap('模型', `<select name="model" aria-label="模型" data-preferred-model="${escape(preferred)}">${provider ? modelOptions(provider.id, models, shown) : '<option value="default">默认</option>'}</select>`),
     };
   }
 
@@ -333,7 +333,7 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
       <label class="bots-field"><span>这个 Bot 要帮你做什么？</span><textarea name="purpose" rows="3" maxlength="${PURPOSE_MAX}" placeholder="说明它的职责、必须做的事和禁止做的事" aria-describedby="bc-count">${escape(draft.purpose)}</textarea></label>
       <span class="bc-count" id="bc-count">${draft.purpose.length} / ${PURPOSE_MAX}</span>
       <div class="bc-brain" role="group" aria-label="CLI 与模型">${harness}${model}<label class="bc-control"><span>推理强度</span>${efforts}</label></div>
-      <div class="bc-actions">${bots.length && !single ? '<button type="button" class="secondary-button" data-bots-action="cancel-edit">取消</button>' : ''}<button type="submit" class="primary-button bc-submit" ${creating ? 'disabled aria-busy="true"' : ''}>${creating ? '<span class="support-spinner" aria-hidden="true"></span>正在创建 Bot…' : 'Create bot'}</button></div>
+      <div class="bc-actions">${bots.length && !single ? '<button type="button" class="secondary-button" data-bots-action="cancel-edit">取消</button>' : ''}<button type="submit" class="primary-button bc-submit" ${creating ? 'disabled aria-busy="true"' : ''}>${creating ? '<span class="support-spinner" aria-hidden="true"></span>正在创建 Bot…' : '创建 Bot'}</button></div>
     </form>
     <section class="bc-suggestions" aria-labelledby="bc-suggestions-title"><h4 id="bc-suggestions-title">建议</h4><div class="bc-rail"><ul>${cards}</ul></div></section></div>`;
   }
@@ -348,14 +348,14 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
     const taken = (provider: ProviderId, model: string) => (provider === bot.provider && model === bot.model) || backups.some(item => item.provider === provider && item.model === model);
     const groups = installed().map(provider => {
       const models = botModelChoices(provider.id, catalogFor(provider.id), '').filter(model => model.id !== 'default' && !taken(provider.id, model.id));
-      return models.length ? `<optgroup label="${escape(provider.name)}">${models.map(model => `<option value="${escape(JSON.stringify({ provider: provider.id, model: model.id }))}">${escape(model.name)}</option>`).join('')}</optgroup>` : '';
+      return models.length ? `<optgroup label="${escape(provider.name)}">${models.map(model => `<option value="${escape(JSON.stringify({ provider: provider.id, model: model.id }))}">${escape(modelDisplayName(model))}</option>`).join('')}</optgroup>` : '';
     }).join('');
     const full = backups.length >= 4;
     return `<div class="bs-row stacked"><span class="bs-row-text"><strong>备用模型</strong><small>主模型不可用时按顺序尝试</small></span>
       <input type="hidden" name="backupModels" value="${escape(JSON.stringify(backups))}">
       ${items ? `<ol class="bp-backups">${items}</ol>` : ''}
       <small class="bp-backup-note">自动切换仅在 Bot 开始回复前重试。用量耗尽时等待重置，服务商报错时等待十分钟再切回。</small>
-      <div class="bp-backup-add"><select data-backup-add aria-label="添加备用模型" ${full || !groups ? 'disabled' : ''}><option value="">${full ? 'Up to four backups' : 'Add a backup model…'}</option>${groups}</select>
+      <div class="bp-backup-add"><select data-backup-add aria-label="添加备用模型" ${full || !groups ? 'disabled' : ''}><option value="">${full ? 'Up to four backups' : '添加备用模型…'}</option>${groups}</select>
       <select name="fallbackMode" aria-label="切换到备用模型"><option value="ask" ${bot.fallbackMode !== 'auto' ? 'selected' : ''}>先询问</option><option value="auto" ${bot.fallbackMode === 'auto' ? 'selected' : ''}>自动</option></select></div></div>`;
   }
 
@@ -373,27 +373,27 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
     return `<form class="bots-form bots-profile" novalidate aria-label="资料">
       <div class="bp-identity"><span class="bp-avatar-wrap"><button type="button" class="bp-avatar-button" data-bots-action="avatar" aria-haspopup="dialog" aria-expanded="${avatarOpen}" aria-label="更改图标">${avatar(bot, 'bp-avatar')}<span class="bp-avatar-badge">${icon('edit')}</span></button>${pop}</span>
         <div class="bp-identity-fields"><input name="name" maxlength="60" required value="${escape(bot.name)}" placeholder="名称" aria-label="名称" autocomplete="off"><input name="role" maxlength="200" value="${escape(bot.role)}" placeholder="标题，例如研究助理" aria-label="标题" autocomplete="off"><p class="bc-error" id="bp-name-error" hidden></p></div></div>
-      ${card('Instructions', `<label class="bs-row stacked bots-instructions"><span class="bs-row-text"><small>说明如何工作、必须做什么、禁止做什么</small></span><textarea name="instructions" rows="4" maxlength="16000" aria-label="指令">${escape(bot.instructions)}</textarea></label>`)}
-      ${card('Personality', `
+      ${card('指令', `<label class="bs-row stacked bots-instructions"><span class="bs-row-text"><small>说明如何工作、必须做什么、禁止做什么</small></span><textarea name="instructions" rows="4" maxlength="16000" aria-label="指令">${escape(bot.instructions)}</textarea></label>`)}
+      ${card('个性', `
         <div class="bs-row stacked bots-soul"><span class="bs-row-text"><strong>角色设定</strong><small>Markdown，最多 64 KB</small></span>
-          <textarea name="soul" rows="4" aria-label="角色设定" placeholder="# Leo&#10;Dry wit, fiercely loyal, blunt under pressure.">${escape(bot.soul ?? '')}</textarea>
+          <textarea name="soul" rows="4" aria-label="角色设定" placeholder="# 个性示例&#10;语气幽默，重视承诺，遇到紧急情况直说重点。">${escape(bot.soul ?? '')}</textarea>
           <span class="bots-soul-actions"><button type="button" class="secondary-button" data-bots-action="soul-import">导入 soul.md…</button><button type="button" class="secondary-button" data-bots-action="soul-remove" ${bot.soul ? '' : 'hidden'}>移除</button><input type="file" data-soul-file accept=".md,.markdown,.txt,text/markdown,text/plain" hidden></span>
           <p class="bots-error bots-soul-error" role="alert" hidden></p>
-        </div>`, infoMark('Optional. Tone, values and conversational style, kept apart from the instructions. Importing copies the file once; later changes to the file do not change the bot. Personality never grants tools or permissions.', 'About personality'))}
-      ${card('Brain', `
-        ${row('Harness', '', harness)}${row('Model', '', model)}${row('Reasoning', '', provider ? effortSelect(provider.id, bot.model, bot.reasoningEffort ?? '') : '')}
+        </div>`, infoMark('选填。可设置语气、价值取向和对话风格，独立于工作指令。导入时只复制一次，之后原文件的更改不会同步。个性设置不会授予工具权限。', '关于个性'))}
+      ${card('模型配置', `
+        ${row('Agent CLI', '', harness)}${row('模型', '', model)}${row('推理强度', '', provider ? effortSelect(provider.id, bot.model, bot.reasoningEffort ?? '') : '')}
         ${backupsRow(bot)}`)}
       ${card('Rules', `
         <input type="hidden" name="mode" value="${escape(mode)}">
-        <div class="bp-rules-row"><div class="bs-row-text"><strong>操作权限</strong><small>选择 PandaCode 在什么情况下先询问。</small></div><div class="bp-rule-options" role="radiogroup" aria-label="Rules">${permissionOptions(bot.provider, mode)}</div></div>
-        ${row('Notifications', 'Message you when it finishes work you were not watching', toggle('notify', bot.notify !== false, 'Notifications'))}
+        <div class="bp-rules-row"><div class="bs-row-text"><strong>操作权限</strong><small>选择 PandaCode 在什么情况下先询问。</small></div><div class="bp-rule-options" role="radiogroup" aria-label="规则">${permissionOptions(bot.provider, mode)}</div></div>
+        ${row('通知', '你离开时，Bot 会在工作完成后通知你', toggle('notify', bot.notify !== false, '通知'))}
         <details class="bs-advanced" ${advancedOpen ? 'open' : ''}><summary>高级</summary>
-          ${row('While working', 'What a new message does while the bot is busy', `<select name="whileWorking" aria-label="运行期间"><option value="queue" ${bot.whileWorking !== 'steer' ? 'selected' : ''}>加入队列</option><option value="steer" ${bot.whileWorking === 'steer' ? 'selected' : ''}>向本轮补充指令</option></select>`)}
+          ${row('运行期间', '选择 Bot 忙碌时如何处理新消息', `<select name="whileWorking" aria-label="运行期间"><option value="queue" ${bot.whileWorking !== 'steer' ? 'selected' : ''}>加入队列</option><option value="steer" ${bot.whileWorking === 'steer' ? 'selected' : ''}>向本轮补充指令</option></select>`)}
           ${row('Show the plan before long tasks', '', toggle('showPlan', bot.showPlan === true, 'Show the plan before long tasks'))}
         </details>`)}
       ${card('Check-ins', `
-        ${row('Check in', '', checkIns)}
-        ${row('Standing goals', 'One per line. Check-ins work toward these.', `<textarea name="goals" rows="2" maxlength="16000" aria-label="长期目标">${escape(bot.goals)}</textarea>`, true)}`, infoMark('On each check-in the bot reviews its goals and memory using read-only steps, and messages you only when something needs attention.', 'About check-ins'))}
+        ${row('周期巡检', '', checkIns)}
+        ${row('长期目标', '每行填写一项目标，Bot 会在巡检时跟进。', `<textarea name="goals" rows="2" maxlength="16000" aria-label="长期目标">${escape(bot.goals)}</textarea>`, true)}`, infoMark('Bot 每次巡检以只读方式检查目标和记忆，只有需要你处理时才会发消息。', '关于周期巡检'))}
     </form>`;
   }
 
@@ -479,14 +479,14 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
   function renderHeader(bot: Bot): string {
     const harness = options.providers.find(item => item.id === bot.provider);
     const live = working(bot);
-    const state = bot.paused ? 'Paused' : live ? 'Working' : 'Ready';
+    const state = bot.paused ? '已暂停' : live ? '运行中' : '就绪';
     const next = bot.heartbeatMinutes && bot.nextHeartbeatAt && !bot.paused ? `check-in ${age(bot.nextHeartbeatAt)}` : '';
     const meta = [bot.role, harness?.name, next].filter(Boolean).map(item => escape(item!)).join('<i aria-hidden="true">·</i>');
     return `<header class="bp-bar ${live ? 'is-working' : ''} ${bot.paused ? 'is-paused' : ''}"><span class="bots-ring bp-ring">${avatar(bot)}</span>
       <div class="bp-id"><div class="bp-name-row"><h3 class="bp-name">${escape(bot.name)}</h3><span class="bp-state" data-state="${state.toLowerCase()}">${state}</span></div><p class="bp-meta">${meta}</p></div>
       <div class="bp-actions">
         <button type="button" class="secondary-button bp-open" data-bots-action="open-chat">${icon('chat')}<span>打开聊天</span></button>
-        <button type="button" class="icon-button" data-bots-action="pause" aria-label="${bot.paused ? 'Resume' : 'Pause'}" title="${bot.paused ? 'Resume: schedules, check-ins and channels continue' : 'Pause: stop work and hold schedules and messages'}" aria-pressed="${bot.paused}">${icon(bot.paused ? 'play' : 'pause')}</button>
+        <button type="button" class="icon-button" data-bots-action="pause" aria-label="${bot.paused ? '恢复' : '暂停'}" title="${bot.paused ? '恢复计划、周期巡检和频道' : '暂停 Bot 的工作、计划和消息'}" aria-pressed="${bot.paused}">${icon(bot.paused ? 'play' : 'pause')}</button>
         <span class="bp-more"><button type="button" class="icon-button" data-bots-action="more" aria-label="更多" title="更多" aria-haspopup="menu" aria-expanded="${moreOpen}">${icon('more')}</button>
         ${moreOpen ? `<span class="bp-menu" role="menu"><button type="button" role="menuitem" data-bots-action="reset" aria-label="重置 Bot">${icon('reset')}重置…<small>清除对话、记忆和计划</small></button><button type="button" role="menuitem" class="danger" data-bots-action="delete" aria-label="删除 Bot">${icon('trash')}删除…<small>移除 Bot 及其频道</small></button></span>` : ''}</span>
       </div></header>
@@ -535,7 +535,7 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
       const nav = `<div class="bs-nav" role="tablist" aria-orientation="vertical" aria-label="Bot 设置">${SECTIONS.map(item => `<button type="button" role="tab" id="bs-tab-${item.id}" data-section="${item.id}" aria-controls="bs-panel" aria-selected="${item.id === section}" tabindex="${item.id === section ? 0 : -1}">${icon(item.icon)}<span>${item.label}</span>${badge(item.id)}</button>`).join('')}</div>`;
       const current = SECTIONS.find(item => item.id === section)!;
       const body = section === 'profile' ? renderProfile(detail.bot)
-        : section === 'activity' ? `${heading('Conversations')}${renderPanel('conversations', detail, context)}${heading('Rules', infoMark('Answer the bot\'s requests for you. Deny wins over allow, and * matches anything, as in npm test*. Risky actions such as sudo, force pushes, deleting files or anything about passwords always ask, whatever the rules say.', 'About rules'))}${renderPanel('rules', detail, context)}${heading('Activity log')}${renderPanel('activity', detail, context)}`
+        : section === 'activity' ? `${heading('Conversations')}${renderPanel('conversations', detail, context)}${heading('Rules', infoMark('用规则自动处理 Bot 的请求。拒绝规则优先于允许规则。* 匹配任意内容，例如 npm test*。sudo、强制推送、删除文件或密码相关操作仍需你批准。', '关于规则'))}${renderPanel('rules', detail, context)}${heading('活动记录')}${renderPanel('activity', detail, context)}`
         : renderPanel(section, detail, context);
       const saved = section === 'profile' ? `<span class="bs-saved" role="status" aria-live="polite" data-state="${saveState}"></span>` : '';
       morph(pane, `${renderHeader(detail.bot)}${confirm}${alert}<div class="bs-body">${nav}<div class="bots-panel" id="bs-panel" role="tabpanel" aria-labelledby="bs-tab-${section}"><div class="bs-panel-head"><h2>${current.label}${saved}</h2><p>${escape(current.text)}</p></div>${body}</div></div>`, 9);
@@ -655,8 +655,8 @@ export function mountBots(host: HTMLElement, options: BotsOptions): BotsView {
     else if (action === 'soul-remove') setSoul('');
     else if (action === 'open-chat' && bot) options.openChat(bot.id);
     else if (action === 'pause' && bot) void work(async () => { await options.call('bot_set_paused', { botId: bot.id, paused: !bot.paused }); options.notify(bot.paused ? `${bot.name} resumed` : `${bot.name} paused`); await load(); });
-    else if (action === 'reset' && bot) context.confirm(`Reset ${bot.name}?`, 'This deletes its conversations, memories, schedules and activity. Its instructions, channels and rules stay.', 'Reset', async () => { await options.call('bot_reset', { botId: bot.id }); options.notify(`${bot.name} was reset`); await load(); });
-    else if (action === 'delete' && bot) context.confirm(`Delete ${bot.name}?`, 'This removes the bot, its conversations and its channel connections. Its workspace folder stays on disk.', 'Delete', async () => { await options.call('bot_delete', { botId: bot.id }); selected = ''; options.notify(`${bot.name} was deleted`); if (single) { options.onDeleted?.(); return; } await load(); });
+    else if (action === 'reset' && bot) context.confirm(`Reset ${bot.name}?`, 'This deletes its conversations, memories, schedules and activity. Its instructions, channels and rules stay.', '重置', async () => { await options.call('bot_reset', { botId: bot.id }); options.notify(`${bot.name} was reset`); await load(); });
+    else if (action === 'delete' && bot) context.confirm(`删除 ${bot.name}？`, 'This removes the bot, its conversations and its channel connections. Its workspace folder stays on disk.', '删除', async () => { await options.call('bot_delete', { botId: bot.id }); selected = ''; options.notify(`${bot.name} was deleted`); if (single) { options.onDeleted?.(); return; } await load(); });
     else if (action === 'confirm-cancel') { confirming = null; render(); }
     else if (action === 'confirm-run' && confirming) { const run = confirming.action; confirming = null; render(); void work(run); }
     else if (section !== 'profile') panelClick(target, section, context);

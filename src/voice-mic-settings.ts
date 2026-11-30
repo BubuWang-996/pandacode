@@ -6,14 +6,14 @@ import { VOICE_CANCELLED, type VoiceMicDevice, type VoiceMicTestResult, type Voi
 export const MIC_TEST_MS = 10_000;
 const message = (cause: unknown) => String(cause instanceof Error ? cause.message : cause);
 
-const SYSTEM_DEFAULT = 'System default';
+const SYSTEM_DEFAULT = '系统默认';
 /** The saved device when it is not connected now: native then records from the system default. */
 export function disconnectedDevice(devices: readonly VoiceMicDevice[], saved: string | null | undefined): string | null {
   return saved && !devices.some(device => device.name === saved) ? saved : null;
 }
 
 /** Shown under the select (and joined to its description) while the saved device is not connected. */
-export const DISCONNECTED_HINT = `Not connected — using ${SYSTEM_DEFAULT}.`;
+export const DISCONNECTED_HINT = `设备未连接，正在使用${SYSTEM_DEFAULT}麦克风。`;
 /** How long the Refresh result stays visible in the row. */
 const REFRESHED_MS = 4_000;
 export const refreshedText = (count: number) => `Microphones refreshed: ${count} found`;
@@ -21,7 +21,7 @@ export const refreshedText = (count: number) => `Microphones refreshed: ${count}
 /** Device options: System default, each device, and a saved device that is not connected now (kept short; the
  * fallback reads on the hint line under the select). */
 export function deviceOptionsHtml(devices: readonly VoiceMicDevice[], saved: string | null): string {
-  const options = devices.map(device => `<option value="${escape(device.name)}">${escape(device.name)}${device.isDefault ? ' (default)' : ''}</option>`);
+  const options = devices.map(device => `<option value="${escape(device.name)}">${escape(device.name)}${device.isDefault ? '（默认）' : ''}</option>`);
   const absent = disconnectedDevice(devices, saved);
   const missing = absent ? `<option value="${escape(absent)}">${escape(absent)}（未连接）</option>` : '';
   return `<option value="">${SYSTEM_DEFAULT}</option>${options.join('')}${missing}`;
@@ -288,7 +288,7 @@ export class MicSettingsView {
 
   private async savePreference(patch: { deviceName?: string | null; shortcutMode?: VoiceShortcutMode }): Promise<void> {
     this.onFailure('');
-    try { await this.store.save(patch); } catch (cause) { if (!this.disposed) this.onFailure(`Could not save voice settings: ${message(cause)}`); }
+    try { await this.store.save(patch); } catch (cause) { if (!this.disposed) this.onFailure(`无法保存语音设置：${message(cause)}`); }
   }
   private change = (event: Event): void => {
     const target = event.target as HTMLSelectElement;

@@ -32,21 +32,21 @@ export type SkillsLibraryHost = {
   projects?(): { id: string; name: string }[];
 };
 
-export const FINDING_LABELS: Record<SkillFinding['rule'], string> = { secret: 'Secret-shaped value', approvals: 'Turns off approvals or the sandbox', 'pipe-to-shell': 'Download piped into a shell' };
-const STATUS_LABELS: Record<SkillCell['status'], string> = { active: 'Active', outdated: 'Older version', drifted: 'Edited on disk', missing: 'Missing on disk', prompt: 'Via prompt', off: '—' };
+export const FINDING_LABELS: Record<SkillFinding['rule'], string> = { secret: '疑似密钥', approvals: '关闭审批或沙盒', 'pipe-to-shell': '将下载内容直接交给 shell 执行' };
+const STATUS_LABELS: Record<SkillCell['status'], string> = { active: 'Active', outdated: '旧版本', drifted: '磁盘文件已编辑', missing: '磁盘文件缺失', prompt: '通过 Prompt', off: '—' };
 const listText = (items: readonly string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 const message = (error: unknown) => errorText(error);
 /** The page's one line about what is on it (rules; the bot library, read-only, when it has skills) and where skills
  * are added and switched: Skills, the one place for both. */
 const introText = (hasLibrary: boolean) =>
-  `Import rules and turn them on per agent.${hasLibrary ? ' The bot library holds skills for bots only.' : ''} To add or switch skills, use`;
-const BOT_LIBRARY_HELP = 'Skills bots can use; agents don’t see them. Add more with Skills → Add skill → Install to: Bot library. Install for agents… adds one to your agents too.';
+  `导入规则后可按 Agent 分别启用。${hasLibrary ? ' The bot library holds skills for bots only.' : ''} To add or switch skills, use`;
+const BOT_LIBRARY_HELP = '这里的技能供 Bot 使用。可在技能 → 添加技能中将安装位置选为 Bot 资料库。若也要给 Agent 使用，选择“为 Agent 安装…”。';
 
 /** Skills switched off on the Skills page (skill_manager_list), by name, with where they are off. Read for the
  * library's project (or all projects) so the two pages never contradict each other. */
 export function switchedOff(inventory: SkillInventory | null, projectName: string): ReadonlyMap<string, string> {
   const off = (inventory?.skills ?? []).flatMap(skill =>
-    skill.offInPandaCode ? [[skill.name, 'all projects'] as const] : inventory?.projectId && skill.offInProject ? [[skill.name, projectName || 'this project'] as const] : []);
+    skill.offInPandaCode ? [[skill.name, 'all projects'] as const] : inventory?.projectId && skill.offInProject ? [[skill.name, projectName || '此项目'] as const] : []);
   return new Map(off);
 }
 /** The 'Off in Skills' tooltip. Off doesn't mean the same for every agent: some won't load the skill, others can only
@@ -120,32 +120,32 @@ export function mountSkillsLibrary(host: HTMLElement, options: SkillsLibraryHost
     .map(part => `<span class="skills-source-part">${escape(part)}</span>`).join('')).join(' ');
   function itemHtml(item: SkillItem): string {
     const from = item.source.kind === 'github' ? `GitHub · ${item.source.location}${item.source.commit ? ` @ ${item.source.commit.slice(0, 7)}` : ''}` : item.source.location;
-    const findings = item.findings.length ? `<ul class="skills-findings" aria-label="${escape(`Safety findings for ${item.name}`)}">${item.findings.map(f =>
+    const findings = item.findings.length ? `<ul class="skills-findings" aria-label="${escape(`${item.name} 的安全检查结果`)}">${item.findings.map(f =>
       `<li><strong>${escape(FINDING_LABELS[f.rule])}</strong> <span>${escape(f.file)}:${f.line}</span><code>${escape(f.excerpt)}</code></li>`).join('')}</ul>` : '';
     return `<li class="skills-item" data-id="${escape(item.id)}"${item.kind === 'skill' ? ' data-kind="skill"' : ''}>
-      <div class="skills-item-head"><div><strong>${escape(item.name)}</strong><span class="skills-kind">${item.kind === 'rule' ? 'Rule' : 'Skill'}</span>${offTag(item)}<small>${escape(item.description)}</small><small class="skills-source" title="${escape(from)}">${wrapPath(from)}</small></div>
+      <div class="skills-item-head"><div><strong>${escape(item.name)}</strong><span class="skills-kind">${item.kind === 'rule' ? '规则' : '技能'}</span>${offTag(item)}<small>${escape(item.description)}</small><small class="skills-source" title="${escape(from)}">${wrapPath(from)}</small></div>
         <div class="skills-confirm">${item.kind === 'skill' ? skillActions(item) : removeButton(item)}</div></div>
       ${findings}${item.kind === 'rule' ? ruleControls(item) : skillNote(item)}</li>`;
   }
   const removeButton = (item: SkillItem) =>
-    `<button type="button" class="secondary-button" data-action="remove" aria-label="${escape(`Remove ${item.name}`)}" ${busy ? 'disabled' : ''}>移除</button>`;
+    `<button type="button" class="secondary-button" data-action="remove" aria-label="${escape(`移除 ${item.name}`)}" ${busy ? 'disabled' : ''}>移除</button>`;
   /** A library skill: 'Install for agents…' opens Add skill on the library's copy. One still active from an older build can't be
    * removed until it is turned off everywhere (native undoes every activation it recorded), then Remove appears. */
   function skillActions(item: SkillItem): string {
-    const install = item.folder ? `<button type="button" class="secondary-button" data-section="skills" data-add-skill="${escape(item.folder)}" aria-label="${escape(`Install ${item.name} for agents…`)}" ${busy ? 'disabled' : ''}>为 Agent 安装…</button>` : '';
-    const off = `<button type="button" class="secondary-button" data-action="turn-off" aria-label="${escape(`Turn ${item.name} off everywhere…`)}" ${busy || turningOff === item.id ? 'disabled' : ''}>在所有位置关闭…</button>`;
+    const install = item.folder ? `<button type="button" class="secondary-button" data-section="skills" data-add-skill="${escape(item.folder)}" aria-label="${escape(`为 Agent 安装 ${item.name}…`)}" ${busy ? 'disabled' : ''}>为 Agent 安装…</button>` : '';
+    const off = `<button type="button" class="secondary-button" data-action="turn-off" aria-label="${escape(`在所有范围关闭 ${item.name}…`)}" ${busy || turningOff === item.id ? 'disabled' : ''}>在所有位置关闭…</button>`;
     return `${install}${item.activations.length ? off : removeButton(item)}`;
   }
   const turnOffConfirm = (item: SkillItem) => turningOff === item.id
-    ? `<div class="skills-confirm" role="group" aria-label="${escape(`Turn ${item.name} off everywhere`)}"><span>${escape(`Turn ${item.name} off for ${inUse(item)} in every scope? PandaCode removes the copies it put there; files edited since stay in place.`)}</span><button type="button" class="secondary-button" data-action="turn-off-cancel">取消</button><button type="button" class="secondary-button" data-action="turn-off-confirm">关闭</button></div>` : '';
+    ? `<div class="skills-confirm" role="group" aria-label="${escape(`在所有范围关闭 ${item.name}`)}"><span>${escape(`对所有范围中的 ${item.name} 关闭 ${inUse(item)}？PandaCode 会移除自己安装的副本，并保留之后编辑过的文件。`)}</span><button type="button" class="secondary-button" data-action="turn-off-cancel">取消</button><button type="button" class="secondary-button" data-action="turn-off-confirm">关闭</button></div>` : '';
   const skillNote = (item: SkillItem) => item.activations.length
     ? `<p class="skills-note">In use by ${escape(inUse(item))}. Switch it in <button type="button" class="skills-link" data-section="skills">技能</button>, or turn it off everywhere to remove it.</p>${turnOffConfirm(item)}` : '';
   function ruleControls(item: SkillItem): string {
     const toggles = harnesses().flatMap(row => scopes().map(scope => {
-      const label = `${harnessName(row.harness)} · ${scope === 'user' ? 'User' : 'Project'}`;
+      const label = `${harnessName(row.harness)} · ${scope === 'user' ? '用户' : 'Project'}`;
       return `<label class="skills-toggle"><input type="checkbox" data-harness="${escape(row.harness)}" data-scope="${scope}" ${active(item, row.harness, scope) ? 'checked' : ''} ${busy ? 'disabled' : ''} aria-label="${escape(`${item.name}: ${label}`)}"><span>${escape(label)}</span></label>`;
     })).join('');
-    const confirm = pending?.id === item.id ? `<div class="skills-confirm" role="alert"><span>${escape(`${item.name} has ${item.findings.length} safety finding${item.findings.length === 1 ? '' : 's'}. Activate it for ${harnessName(pending.harness)} anyway?`)}</span><button type="button" class="secondary-button" data-action="acknowledge">仍然启用</button><button type="button" class="secondary-button" data-action="cancel">取消</button></div>` : '';
+    const confirm = pending?.id === item.id ? `<div class="skills-confirm" role="alert"><span>${escape(`${item.name} 有 ${item.findings.length} 项安全发现${item.findings.length === 1 ? '' : 's'}。仍要为 ${harnessName(pending.harness)} 启用吗？`)}</span><button type="button" class="secondary-button" data-action="acknowledge">仍然启用</button><button type="button" class="secondary-button" data-action="cancel">取消</button></div>` : '';
     return `${confirm}<div class="skills-toggles">${toggles}</div>`;
   }
 
@@ -154,7 +154,7 @@ export function mountSkillsLibrary(host: HTMLElement, options: SkillsLibraryHost
     const rows = matrix.harnesses, rules = items.filter(item => item.kind === 'rule');
     if (!rows.length || !rules.length) return '<p class="skills-empty">尚未找到已安装的 Agent CLI，或规则库为空。</p>';
     const columns = rows.flatMap(row => scopes().map(scope => ({ row, scope })));
-    const head = columns.map(({ row, scope }) => `<th scope="col">${escape(harnessName(row.harness))}<small>${scope === 'user' ? 'User' : 'Project'}${row.prompt ? ' · prompt' : ''}</small></th>`).join('');
+    const head = columns.map(({ row, scope }) => `<th scope="col">${escape(harnessName(row.harness))}<small>${scope === 'user' ? '用户' : 'Project'}${row.prompt ? ' · prompt' : ''}</small></th>`).join('');
     const body = rules.map(item => `<tr><th scope="row">${escape(item.name)}</th>${columns.map(({ row, scope }) => {
       const cell = row.cells.find(c => c.id === item.id && c.scope === scope);
       const status = cell?.status ?? 'off';
@@ -185,7 +185,7 @@ export function mountSkillsLibrary(host: HTMLElement, options: SkillsLibraryHost
     </div>
     <h3 class="settings-heading">规则</h3>
     ${rules.length ? `<ul class="settings-group skills-list" aria-label="规则">${rules.map(itemHtml).join('')}</ul>` : '<p class="skills-empty">暂无规则。可在上方导入一个 Markdown 文件。</p>'}
-    ${library.length ? `<div class="settings-heading"><h3>Bot 资料库</h3>${infoMark(BOT_LIBRARY_HELP, 'About the bot library')}<span class="sr-only">${BOT_LIBRARY_HELP}</span></div>
+    ${library.length ? `<div class="settings-heading"><h3>Bot 资料库</h3>${infoMark(BOT_LIBRARY_HELP, '关于 Bot 资料库')}<span class="sr-only">${BOT_LIBRARY_HELP}</span></div>
     <ul class="settings-group skills-list" aria-label="Bot 资料库">${library.map(itemHtml).join('')}</ul>` : ''}
     <h3 class="settings-heading">按 Agent CLI</h3>${matrixHtml()}`;
     for (const [name, value] of Object.entries(values)) {
@@ -216,7 +216,7 @@ export function mountSkillsLibrary(host: HTMLElement, options: SkillsLibraryHost
     return run(async () => {
       await options.call('skills_activate', { id, harness, scope, ...scopeArgs(scope), acknowledge });
       const row = matrix.harnesses.find(r => r.harness === harness);
-      return row?.prompt ? `${harnessName(harness)} has no skill files; PandaCode adds this to its messages.` : `Active for ${harnessName(harness)}.`;
+      return row?.prompt ? `${harnessName(harness)} 没有技能文件，PandaCode 会将内容添加到其消息中。` : `Active for ${harnessName(harness)}.`;
     });
   }
   function importItem(form: HTMLFormElement): void {
@@ -224,8 +224,8 @@ export function mountSkillsLibrary(host: HTMLElement, options: SkillsLibraryHost
     // Skills come in through Skills → Add skill; this form imports rules only.
     const kind: SkillKind = 'rule';
     const text = (name: string) => String(data.get(name) ?? '').trim();
-    if (source === 'folder' && !text('path')) { error = 'Enter the rule file’s path.'; draw(); return; }
-    if (source === 'github' && !text('repo')) { error = 'Enter the repository as owner/name.'; draw(); return; }
+    if (source === 'folder' && !text('path')) { error = '请输入规则文件路径。'; draw(); return; }
+    if (source === 'github' && !text('repo')) { error = '请按 owner/name 格式输入仓库。'; draw(); return; }
     void run(async () => {
       const item = source === 'folder'
         ? await options.call<SkillItem>('skills_import_folder', { path: text('path'), kind })
@@ -244,7 +244,7 @@ export function mountSkillsLibrary(host: HTMLElement, options: SkillsLibraryHost
       const kept = change.kept ?? [];
       return kept.length
         ? `${item?.name ?? 'The skill'} is off everywhere. Left ${kept.length} edited file${kept.length === 1 ? '' : 's'} in place: ${kept.join(', ')}`
-        : `${item?.name ?? 'The skill'} is off everywhere. You can remove it now.`;
+        : `${item?.name ?? 'The skill'} 已在所有范围关闭，现在可以移除。`;
     });
   }
   const onClick = (event: Event) => {
@@ -255,7 +255,7 @@ export function mountSkillsLibrary(host: HTMLElement, options: SkillsLibraryHost
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
     if (!button) return;
     const id = button.closest<HTMLElement>('.skills-item')?.dataset.id;
-    if (button.dataset.action === 'remove' && id) void run(async () => { await options.call('skills_remove', { id }); return 'Removed.'; });
+    if (button.dataset.action === 'remove' && id) void run(async () => { await options.call('skills_remove', { id }); return '已移除。'; });
     if (button.dataset.action === 'acknowledge' && pending) void activate(pending.id, pending.harness, pending.scope, true);
     if (button.dataset.action === 'cancel') { pending = null; draw(); }
     if (button.dataset.action === 'turn-off' && id) { turningOff = id; draw(); host.querySelector<HTMLButtonElement>('[data-action="turn-off-confirm"]')?.focus(); }

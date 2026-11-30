@@ -48,7 +48,7 @@ const alreadyAttached = (error: unknown) => String(error instanceof Error ? erro
 function formatSize(bytes: number): string { return bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`; }
 function documentLabel(document: PromptDocument): string {
   const ext = document.name.split('.').pop()?.toUpperCase();
-  const type = ext && ext !== document.name.toUpperCase() && ext.length <= 8 ? ext : 'Text';
+  const type = ext && ext !== document.name.toUpperCase() && ext.length <= 8 ? ext : '文本';
   return `${type} · ${formatSize(document.size)}${document.truncated ? ' · first 32 KB' : ''}`;
 }
 
@@ -63,14 +63,14 @@ export function mountPromptAttachments(host: AttachmentsHost) {
     if (attachment.kind === 'image') {
       const unsupported = host.imagesUnsupported?.(taskId);
       if (unsupported) throw new Error(unsupported);
-      if (attachment.path && current.some(a => a.kind === 'image' && a.path === attachment.path)) throw new Error(`${attachment.name} is already attached.`);
-      if (current.filter(a => a.kind === 'image').length + host.otherImages(taskId) >= MAX_IMAGES) throw new Error(`Attach up to ${MAX_IMAGES} images per message, including browser screenshots.`);
+      if (attachment.path && current.some(a => a.kind === 'image' && a.path === attachment.path)) throw new Error(`已添加 ${attachment.name}。`);
+      if (current.filter(a => a.kind === 'image').length + host.otherImages(taskId) >= MAX_IMAGES) throw new Error(`每条消息最多可添加 ${MAX_IMAGES} 张图片，含浏览器截图。`);
     } else if (attachment.kind === 'document') {
-      if (current.some(a => a.kind === 'document' && a.path === attachment.path)) throw new Error(`${attachment.name} is already attached.`);
-      if (current.filter(a => a.kind === 'document').length >= MAX_DOCUMENTS) throw new Error(`Attach up to ${MAX_DOCUMENTS} documents per message.`);
+      if (current.some(a => a.kind === 'document' && a.path === attachment.path)) throw new Error(`已添加 ${attachment.name}。`);
+      if (current.filter(a => a.kind === 'document').length >= MAX_DOCUMENTS) throw new Error(`每条消息最多可添加 ${MAX_DOCUMENTS} 份文档。`);
     } else {
-      if (current.some(a => a.kind === 'folder' && a.path === attachment.path)) throw new Error(`${attachment.name} is already attached.`);
-      if (current.filter(a => a.kind === 'folder').length >= MAX_FOLDERS) throw new Error(`Attach up to ${MAX_FOLDERS} folders per message.`);
+      if (current.some(a => a.kind === 'folder' && a.path === attachment.path)) throw new Error(`已添加 ${attachment.name}。`);
+      if (current.filter(a => a.kind === 'folder').length >= MAX_FOLDERS) throw new Error(`每条消息最多可添加 ${MAX_FOLDERS} 个文件夹。`);
     }
     set(taskId, [...current, attachment]);
     host.rerender(taskId);
@@ -78,7 +78,7 @@ export function mountPromptAttachments(host: AttachmentsHost) {
 
   function target(): string {
     const taskId = host.taskId();
-    const reason = taskId ? host.blocked(taskId) : 'Start a task before attaching anything.';
+    const reason = taskId ? host.blocked(taskId) : '请先创建任务，再添加附件。';
     if (reason) throw new Error(reason);
     return taskId;
   }
@@ -87,7 +87,7 @@ export function mountPromptAttachments(host: AttachmentsHost) {
     // Refuse what cannot be sent before the native import writes a copy.
     const unsupported = host.imagesUnsupported?.(taskId);
     if (unsupported) throw new Error(unsupported);
-    if (source.path && list(taskId).some(a => a.kind === 'image' && a.path === source.path)) throw new Error(`${baseName(source.path)} is already attached.`);
+    if (source.path && list(taskId).some(a => a.kind === 'image' && a.path === source.path)) throw new Error(`已添加 ${baseName(source.path)}。`);
     const imported = await call<{ id: string; name: string; width: number; height: number; thumbnail: string }>('import_prompt_image', { path: source.path, dataUrl: source.dataUrl, name: source.name });
     const reason = host.blocked(taskId); if (reason) throw new Error(reason);
     const image: PromptImage = { kind: 'image', ...imported, source: source.origin, path: source.path, sketchId: source.sketchId };
@@ -109,7 +109,7 @@ export function mountPromptAttachments(host: AttachmentsHost) {
       base64 = await call<string | null>('read_clipboard_image');
     } catch { return; /* No clipboard access here; the paste stays a no-op. */ }
     if (!base64) return;
-    await addImage(taskId, { dataUrl: `data:image/png;base64,${base64}`, name: 'Pasted image.png', origin: 'paste' });
+    await addImage(taskId, { dataUrl: `data:image/png;base64,${base64}`, name: '粘贴的图片.png', origin: 'paste' });
   }
 
   async function addDocument(taskId: string, path: string): Promise<void> {
@@ -126,7 +126,7 @@ export function mountPromptAttachments(host: AttachmentsHost) {
    * agent can still open them. Returns false when there was no prompt to take them. */
   function insertInstead(lines: string[], what: string): boolean {
     if (!lines.length || !host.insertText(lines.join('\n'))) return false;
-    host.notify(lines.length === 1 ? `Inserted ${what} for ${what === 'path' ? baseName(lines[0].replace(/^"|"$/g, '')) : lines[0].split(' (')[0]}` : `Inserted ${what}s for ${lines.length} files`);
+    host.notify(lines.length === 1 ? `已插入 ${what}（${what === 'path' ? baseName(lines[0].replace(/^"|"$/g, '')) : lines[0].split(' (')[0]}）` : `已为 ${what} 插入引用，共 ${lines.length} 个文件。`);
     return true;
   }
 
@@ -147,7 +147,7 @@ export function mountPromptAttachments(host: AttachmentsHost) {
         attached++;
       } catch (error) { if (dropped && !alreadyAttached(error)) failed.push({ path, error }); else host.report(error); }
     }
-    if (attached) host.notify(attached === 1 ? `Attached ${baseName(paths[0])}` : `Attached ${attached} items`);
+    if (attached) host.notify(attached === 1 ? `已添加 ${baseName(paths[0])}` : `已添加 ${attached} 项`);
     if (!insertInstead(failed.map(item => quotePath(item.path)), 'path')) failed.forEach(item => host.report(item.error));
   }
 
@@ -159,21 +159,21 @@ export function mountPromptAttachments(host: AttachmentsHost) {
     for (const file of files) {
       try {
         if (file.type.startsWith('image/') || IMAGE_EXTENSIONS.test(file.name)) {
-          const dataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onerror = () => reject(new Error('Could not read the image.')); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(file); });
-          await addImage(taskId, { dataUrl, name: file.name || (origin === 'paste' ? 'Pasted image.png' : 'Image.png'), origin });
+          const dataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onerror = () => reject(new Error('无法读取图片。')); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(file); });
+          await addImage(taskId, { dataUrl, name: file.name || (origin === 'paste' ? '粘贴的图片.png' : '图片.png'), origin });
         } else {
           // Browser File objects carry no path, so only text can be read here.
           const text = (await file.text()).slice(0, MAX_INLINE_TEXT + 1);
-          if (!text.trim() || text.includes('\0')) throw new Error(`${file.name} is not a text document. Attach it with the picker instead.`);
+          if (!text.trim() || text.includes('\0')) throw new Error(`${file.name} 不是文本文档，请用附件选择器添加。`);
           add(taskId, { kind: 'document', id: id(), path: file.name, name: file.name, size: file.size, text: text.slice(0, MAX_INLINE_TEXT), truncated: text.length > MAX_INLINE_TEXT, method: 'text' });
         }
         attached++;
       } catch (error) { if (origin === 'drop' && file.name && !alreadyAttached(error)) failed.push({ file, error }); else host.report(error); }
     }
     // A browser File carries no path, so the name goes in with a note instead.
-    if (!insertInstead(failed.map(item => `${item.file.name} (dropped file; PandaCode could not read it or find its path)`), 'name')) failed.forEach(item => host.report(item.error));
+    if (!insertInstead(failed.map(item => `${item.file.name}（PandaCode 无法读取拖入的文件或找到其路径）`), 'name')) failed.forEach(item => host.report(item.error));
     // A paste shows up in the composer right away; no toast needed.
-    if (attached && origin !== 'paste') host.notify(attached === 1 ? `Attached ${files[0].name}` : `Attached ${attached} items`);
+    if (attached && origin !== 'paste') host.notify(attached === 1 ? `已添加 ${files[0].name}` : `已添加 ${attached} 项`);
   }
 
   /** A DOM file drop: the real paths when the drag pasteboard still holds these files
@@ -189,7 +189,7 @@ export function mountPromptAttachments(host: AttachmentsHost) {
 
   async function openMenu(anchor: HTMLElement): Promise<void> {
     const taskId = host.taskId();
-    const reason = taskId ? host.blocked(taskId) : 'Start a task before attaching anything.';
+    const reason = taskId ? host.blocked(taskId) : '请先创建任务，再添加附件。';
     if (reason) { host.notify(reason); return; }
     // A harness without image input gets documents and folders only.
     const imageless = Boolean(host.imagesUnsupported?.(taskId));
@@ -209,18 +209,18 @@ export function mountPromptAttachments(host: AttachmentsHost) {
 
   function chips(taskId: string): string {
     return list(taskId).map(item => {
-      const remove = `<button type="button" data-action="detach-prompt" data-id="${escape(item.id)}" aria-label="Remove ${escape(item.name)}">${icon('close')}</button>`;
+      const remove = `<button type="button" data-action="detach-prompt" data-id="${escape(item.id)}" aria-label="移除 ${escape(item.name)}">${icon('close')}</button>`;
       const missing = item.missing === true;
       const mark = missing ? ' data-missing="true"' : '';
       if (item.kind === 'image') {
-        const edit = !missing && item.source === 'sketch' ? `<button type="button" class="prompt-chip-edit" data-action="edit-sketch" data-id="${escape(item.id)}" aria-label="Edit sketch ${escape(item.name)}">${icon('edit')}</button>` : '';
+        const edit = !missing && item.source === 'sketch' ? `<button type="button" class="prompt-chip-edit" data-action="edit-sketch" data-id="${escape(item.id)}" aria-label="编辑草图 ${escape(item.name)}">${icon('edit')}</button>` : '';
         const lead = missing ? icon('alert') : `<img src="${escape(item.thumbnail)}" alt="" width="36" height="36">`;
-        const detail = missing ? 'File missing' : `${item.source === 'sketch' ? 'Mockup · ' : ''}${item.width} × ${item.height}`;
+        const detail = missing ? '找不到文件' : `${item.source === 'sketch' ? 'Mockup · ' : ''}${item.width} × ${item.height}`;
         return `<span class="prompt-chip prompt-chip-image" data-attachment-id="${escape(item.id)}" data-source="${item.source}"${mark}>${lead}<span class="prompt-chip-text"><span class="prompt-chip-name">${escape(item.name)}</span><small>${detail}</small></span>${edit}${remove}</span>`;
       }
-      if (item.kind === 'document') return `<span class="prompt-chip prompt-chip-document" data-attachment-id="${escape(item.id)}" title="${escape(item.path)}"${mark}>${missing ? icon('alert') : icon('file')}<span class="prompt-chip-text"><span class="prompt-chip-name">${escape(item.name)}</span><small>${missing ? 'File missing' : escape(documentLabel(item))}</small></span>${remove}</span>`;
+      if (item.kind === 'document') return `<span class="prompt-chip prompt-chip-document" data-attachment-id="${escape(item.id)}" title="${escape(item.path)}"${mark}>${missing ? icon('alert') : icon('file')}<span class="prompt-chip-text"><span class="prompt-chip-name">${escape(item.name)}</span><small>${missing ? '找不到文件' : escape(documentLabel(item))}</small></span>${remove}</span>`;
       const detail = `${item.files} ${item.files === 1 ? 'file' : 'files'} · ${item.folders} ${item.folders === 1 ? 'folder' : 'folders'}${item.truncated ? ' · partial' : ''}`;
-      return `<span class="prompt-chip prompt-chip-folder" data-attachment-id="${escape(item.id)}" title="${escape(item.path)}"${mark}>${missing ? icon('alert') : icon('folder')}<span class="prompt-chip-text"><span class="prompt-chip-name">${escape(item.name)}/</span><small>${missing ? 'File missing' : detail}</small></span>${remove}</span>`;
+      return `<span class="prompt-chip prompt-chip-folder" data-attachment-id="${escape(item.id)}" title="${escape(item.path)}"${mark}>${missing ? icon('alert') : icon('folder')}<span class="prompt-chip-text"><span class="prompt-chip-name">${escape(item.name)}/</span><small>${missing ? '找不到文件' : detail}</small></span>${remove}</span>`;
     }).join('');
   }
 

@@ -52,11 +52,11 @@ function terminalTokenDefaults(host: HTMLElement) {
 }
 
 export async function mountTerminal(container: HTMLElement, context: TerminalContext, reportError: (error: unknown) => void): Promise<TerminalController> {
-  if (context.harness && !context.sessionId) throw new Error('Select a task before opening its harness console.');
+  if (context.harness && !context.sessionId) throw new Error('请先选择任务，再打开 CLI 控制台。');
   let command = context.harness?.command;
   let commandRevision = 0;
   const validateCommand = (value?: string) => {
-    if (value && (!/^\/(?:[\p{L}\p{N}_:.-]+|\?)(?:\s|$)/u.test(value) || value.length > 4096 || /[\u0000-\u001f\u007f]/.test(value))) throw new Error('Use a single slash command without control characters.');
+    if (value && (!/^\/(?:[\p{L}\p{N}_:.-]+|\?)(?:\s|$)/u.test(value) || value.length > 4096 || /[\u0000-\u001f\u007f]/.test(value))) throw new Error('请输入一条不含控制字符的斜杠命令。');
   };
   validateCommand(command);
   const frame = document.createElement('div');

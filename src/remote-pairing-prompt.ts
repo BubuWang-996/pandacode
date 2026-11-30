@@ -12,12 +12,12 @@ export interface PairCode { code: string; scope: GrantScope; expiresAt: number }
 export interface DevicePending { deviceId: string; name: string; fingerprint: string }
 
 export const APPROVE_SCOPES: { id: GrantScope; label: string }[] = [
-  { id: 'view', label: 'View only' },
-  { id: 'control', label: 'Control' },
-  { id: 'full', label: 'Full access' },
+  { id: 'view', label: '仅查看' },
+  { id: 'control', label: '控制' },
+  { id: 'full', label: '完全访问' },
 ];
-export const SCOPE_LABELS: Record<GrantScope, string> = { pending: 'Waiting for approval', view: 'View only', control: 'Control', full: 'Full access', blocked: 'Blocked' };
-export const SCOPE_HELP = 'View only: see tasks, changes and diffs. Control: also send prompts, stop tasks and answer approvals. Full access: also start tasks, merge pull requests and message bots. Blocked: refused.';
+export const SCOPE_LABELS: Record<GrantScope, string> = { pending: '等待批准', view: '仅查看', control: '控制', full: '完全访问', blocked: '已屏蔽' };
+export const SCOPE_HELP = '仅查看：可以查看任务、更改和 Diff。控制：还可发送 Prompt、停止任务和答复审批。完全访问：还可启动任务、合并 PR 和给 Bot 发消息。屏蔽：拒绝设备访问。';
 
 /** The first 16 hex digits of a key fingerprint in groups of four, to compare by eye on both computers. */
 export function groupFingerprint(fingerprint: string): string {
@@ -38,8 +38,8 @@ export function mountPairingPrompt(host: RemoteHost): () => void {
     element.className = 'pairing-prompt';
     element.dataset.device = pending.deviceId;
     element.setAttribute('role', 'alert');
-    element.innerHTML = `<div class="pairing-prompt-text"><strong>${escape(pending.name || 'A device')} 请求访问此电脑</strong><small>设备密钥为 <code>${escape(groupFingerprint(pending.fingerprint))}</code>。请确认与该设备上显示的密钥一致后再批准。</small></div>
-      <div class="pairing-prompt-actions"><select aria-label="${escape(pending.name)} 的访问权限">${options('control')}</select><button type="button" class="primary-button" data-approve>批准</button><button type="button" class="secondary-button" data-block>阻止</button><button type="button" class="secondary-button" data-later aria-label="稍后处理">Later</button></div>`;
+    element.innerHTML = `<div class="pairing-prompt-text"><strong>${escape(pending.name || '一台设备')} 请求访问此电脑</strong><small>设备密钥为 <code>${escape(groupFingerprint(pending.fingerprint))}</code>。请确认与该设备上显示的密钥一致后再批准。</small></div>
+      <div class="pairing-prompt-actions"><select aria-label="${escape(pending.name)} 的访问权限">${options('control')}</select><button type="button" class="primary-button" data-approve>批准</button><button type="button" class="secondary-button" data-block>阻止</button><button type="button" class="secondary-button" data-later aria-label="稍后处理">稍后</button></div>`;
     stack.append(element);
   };
   stack.addEventListener('click', event => {

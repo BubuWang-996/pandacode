@@ -32,24 +32,24 @@ export function computerControl(session: Session, fresh: boolean, targets: Remot
     const name = escape(session.remoteDevice.name), target = targets.find(item => item.deviceId === session.remoteDevice!.id);
     const offline = target && !target.online;
     const status = offline ? ` · ${escape(offlineText(target))}` : '';
-    return `<span class="composer-computer composer-computer-fixed" data-remote="${offline ? 'offline' : 'on'}" role="img" tabindex="0" aria-label="Computer: ${name} (fixed for this task)${status}" data-tip="This task runs on ${name}. Start a new task to use another computer.${status}">${icon('monitor')}<span class="sr-only">on ${name}${offline ? ' · Offline' : ''}</span></span>`;
+    return `<span class="composer-computer composer-computer-fixed" data-remote="${offline ? 'offline' : 'on'}" role="img" tabindex="0" aria-label="运行位置：${name}（此任务已固定）${status}" data-tip="此任务在 ${name} 上运行。若要使用其他电脑，请新建任务。${status}">${icon('monitor')}<span class="sr-only">on ${name}${offline ? ' · Offline' : ''}</span></span>`;
   }
   if (!fresh) return '';
   const cloud = clouds.find(item => item.provider === cloudProvider(chosen));
   const target = targets.find(item => item.deviceId === chosen), offline = !cloud && target && !target.online;
   // A chosen computer that left the list (signed out or revoked) keeps its last known name.
   const missing = !cloud && !target && chosen !== LOCAL && !cloudProvider(chosen);
-  const name = cloud ? `Cloud · ${cloud.label}` : target?.name ?? (missing ? chosenName ?? 'That computer' : 'This computer');
+  const name = cloud ? `Cloud · ${cloud.label}` : target?.name ?? (missing ? chosenName ?? '另一台电脑' : '此电脑');
   const status = offline ? ` · ${escape(offlineText(target))}` : missing ? ' · Not paired' : '';
   const remote = chosen === LOCAL ? '' : ` data-remote="${offline || missing ? 'offline' : 'on'}"`;
-  return `<button type="button" id="composer-computer" class="composer-computer"${remote} data-action="computer-menu" aria-label="Computer: ${escape(name)}${status}" aria-haspopup="menu" aria-expanded="false" data-tip="Runs on: ${escape(name)}${status}">${icon('monitor')}<span class="sr-only">${escape(name)}${offline ? ' · Offline' : missing ? ' · Not paired' : ''}</span>${icon('down')}</button>`;
+  return `<button type="button" id="composer-computer" class="composer-computer"${remote} data-action="computer-menu" aria-label="运行位置：${escape(name)}${status}" aria-haspopup="menu" aria-expanded="false" data-tip="运行于 ${escape(name)}${status}">${icon('monitor')}<span class="sr-only">${escape(name)}${offline ? ' · Offline' : missing ? ' · Not paired' : ''}</span>${icon('down')}</button>`;
 }
 
 export function computerItems(targets: RemoteTarget[], chosen: string, clouds: CloudTarget[] = []) {
   return [
-    { id: LOCAL, label: 'This computer', icon: 'monitor', selected: chosen === LOCAL },
+    { id: LOCAL, label: '此电脑', icon: 'monitor', selected: chosen === LOCAL },
     ...targets.map(target => ({ id: target.deviceId, label: target.name, description: target.online ? target.platform : offlineText(target), leading: toned(icon('monitor'), target.online ? 'remote' : ''), selected: target.deviceId === chosen, disabled: !target.online })),
-    ...(targets.length ? [] : [{ id: CONNECT_SETUP, label: 'Set up other computers…', icon: 'settings' }]),
+    ...(targets.length ? [] : [{ id: CONNECT_SETUP, label: '设置其他电脑…', icon: 'settings' }]),
     ...cloudItems(clouds, chosen),
   ];
 }

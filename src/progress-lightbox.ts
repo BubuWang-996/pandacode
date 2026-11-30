@@ -31,12 +31,12 @@ export function openLightbox(host: LightboxHost): Lightbox {
   dialog.className = 'pp-lightbox';
   dialog.tabIndex = -1;
   dialog.innerHTML = `<div class="pp-lb-plate">
-    <header class="pp-lb-head"><div class="pp-lb-titles"></div><button type="button" class="pp-icon pp-lb-button" data-lb="close" aria-label="Close large view" title="Close (Esc)">${icon('close')}</button></header>
+    <header class="pp-lb-head"><div class="pp-lb-titles"></div><button type="button" class="pp-icon pp-lb-button" data-lb="close" aria-label="Close large view" title="关闭（Esc）">${icon('close')}</button></header>
     <div class="pp-lb-body"><figure class="pp-stage pp-lb-stage"><div class="pp-stage-error" hidden></div></figure><aside class="pp-lb-side"><p class="pp-note"></p><div class="pp-lb-legend"></div></aside></div>
     <footer class="pp-lb-foot">
-      <button type="button" class="pp-icon pp-lb-button" data-lb="prev" aria-label="Previous iteration">${icon('back')}</button>
+      <button type="button" class="pp-icon pp-lb-button" data-lb="prev" aria-label="上次迭代">${icon('back')}</button>
       <div class="pp-lb-strip" role="group" aria-label="Iterations"><div class="pp-lb-strip-inner"></div></div>
-      <button type="button" class="pp-icon pp-lb-button" data-lb="next" aria-label="Next iteration">${icon('forward')}</button>
+      <button type="button" class="pp-icon pp-lb-button" data-lb="next" aria-label="下次迭代">${icon('forward')}</button>
     </footer></div>`;
   document.body.append(dialog);
   const q = <T extends HTMLElement = HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!;
@@ -51,7 +51,7 @@ export function openLightbox(host: LightboxHost): Lightbox {
   function update(direction: number): void {
     const snaps = host.snaps(), index = host.index(), s = snaps[index];
     if (!s) { close(); return; }
-    q('.pp-lb-titles').innerHTML = `<p class="pp-lb-count"><strong>Iteration ${s.iteration}</strong> / ${snaps.length}</p><h3 class="pp-lb-title" title="${escape(s.title)}">${escape(s.title)}</h3><p class="pp-meta">${s.kind === 'idea' ? `<span class="pp-tag">${IDEA}Idea sketch</span>` : ''}<span>${host.ago(s.createdAt)}</span></p>`;
+    q('.pp-lb-titles').innerHTML = `<p class="pp-lb-count"><strong>第 ${s.iteration} 次迭代</strong> / ${snaps.length}</p><h3 class="pp-lb-title" title="${escape(s.title)}">${escape(s.title)}</h3><p class="pp-meta">${s.kind === 'idea' ? `<span class="pp-tag">${IDEA}Idea sketch</span>` : ''}<span>${host.ago(s.createdAt)}</span></p>`;
     dialog.setAttribute('aria-label', `Iteration ${s.iteration} of ${snaps.length}: ${s.title}`);
     const note = q('.pp-note'); note.textContent = s.note ?? ''; note.hidden = !s.note;
     q('.pp-lb-legend').innerHTML = legend(s.annotations);

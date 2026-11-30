@@ -63,13 +63,13 @@ const TICKING: ReadonlySet<ColabRuntimeState> = new Set(['creating', 'busy', 're
 const COMING_UP: ReadonlySet<ColabRuntimeState> = new Set(['creating', 'restarting']);
 /** Which runtime the pill speaks for when a thread has several: what needs the user, then what works. */
 const LEAD: readonly ColabRuntimeState[] = ['error', 'busy', 'creating', 'restarting', 'stopping', 'ready', 'stopped'];
-const STATE_TEXT: Record<ColabRuntimeState, string> = { creating: 'Starting…', ready: 'Ready', busy: 'Running', restarting: 'Restarting kernel…', stopping: 'Stopping…', stopped: 'Stopped', error: 'Error' };
-const FAILED: Record<ColabAction, string> = { open_browser: 'Could not open the runtime in Colab.', restart_kernel: 'Could not restart the kernel.', stop: 'Could not stop the runtime.', dismiss: 'Could not dismiss the runtime.' };
+const STATE_TEXT: Record<ColabRuntimeState, string> = { creating: 'Starting…', ready: '就绪', busy: '运行中', restarting: '正在重启内核…', stopping: 'Stopping…', stopped: '已停止', error: 'Error' };
+const FAILED: Record<ColabAction, string> = { open_browser: '无法在 Colab 中打开此运行环境。', restart_kernel: '无法重启内核。', stop: '无法停止运行环境。', dismiss: '无法关闭此运行环境提示。' };
 /** The two actions that ask once more in the row before they run: what each asks and how its answer reads. */
 type Confirmable = 'stop' | 'restart';
 const QUESTION: Record<Confirmable, { text: string; yes: string; group: (name: string) => string }> = {
-  stop: { text: 'Stop runtime? Running work stops, and unsaved files and kernel state are lost.', yes: 'Stop', group: name => `Stop ${name}` },
-  restart: { text: 'Restart kernel? Running work stops and variables are lost.', yes: 'Restart', group: name => `Restart kernel of ${name}` },
+  stop: { text: '停止运行环境？正在执行的工作会停止，未保存的文件和内核状态会丢失。', yes: 'Stop', group: name => `停止 ${name}` },
+  restart: { text: '重启内核？正在执行的工作会停止，变量会丢失。', yes: 'Restart', group: name => `重启 ${name} 的内核` },
 };
 const GLYPH = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5Z"/><path d="m9.75 11.5 2 1.75-2 1.75M13.5 15h1.75"/></svg>';
 
@@ -88,7 +88,7 @@ export function runtimesFrom(value: unknown): ColabThreadRuntime[] {
     seen.add(id);
     const state = STATES.includes(row.state as ColabRuntimeState) ? row.state as ColabRuntimeState : 'stopped';
     return [{
-      id, endpoint: text(row.endpoint), name: text(row.name) || 'Colab runtime', hardware: text(row.hardware) || 'CPU', highMem: row.highMem === true, state,
+      id, endpoint: text(row.endpoint), name: text(row.name) || 'Colab 运行环境', hardware: text(row.hardware) || 'CPU', highMem: row.highMem === true, state,
       activity: text(row.activity) || null, browserUrl: text(row.browserUrl) || null, startedAt: time(row.startedAt) ?? 0, busySince: time(row.busySince), error: text(row.error) || null,
     }];
   });
@@ -202,7 +202,7 @@ export function mountColabPip(root: HTMLElement, host: ColabPipHost): ColabPip {
   const primary = (): string => runtimes.length === 1 ? `Colab · ${hardwareLabel(runtimes[0])}` : `Colab · ${runtimes.length} runtimes`;
   /** The pill's second line: what the lead runtime is doing; an error says what went wrong, and that it is one in
    * words, not only in the danger tone. */
-  const pillStatus = (r: ColabThreadRuntime, max = Infinity): string => r.state === 'error' ? `Error: ${(firstLine(r.error) || 'Runtime error').slice(0, max)}` : status(r);
+  const pillStatus = (r: ColabThreadRuntime, max = Infinity): string => r.state === 'error' ? `错误：${(firstLine(r.error) || 'Runtime error').slice(0, max)}` : status(r);
   /** The pill's name holds its visible text, an error cut to a sentence's length. A seconds clock is left out: it
    * would rewrite the name every tick. */
   function pillLabel(r: ColabThreadRuntime, now: number): string {
@@ -232,8 +232,8 @@ export function mountColabPip(root: HTMLElement, host: ColabPipHost): ColabPip {
   function controls(r: ColabThreadRuntime): Control[] {
     const busy = pending.get(r.id), any = Boolean(busy);
     return [
-      ...(canOpen(r) ? [{ action: 'open', label: 'Open in Colab', glyph: icon('external'), off: r.state === 'creating' || r.state === 'stopping' || any }] : []),
-      ...(showsRestart(r) ? [{ action: 'restart', label: 'Restart kernel', glyph: icon('reset'), off: any || r.state === 'stopping', waiting: busy === 'restart_kernel' || r.state === 'restarting' }] : []),
+      ...(canOpen(r) ? [{ action: 'open', label: '在 Colab 中打开', glyph: icon('external'), off: r.state === 'creating' || r.state === 'stopping' || any }] : []),
+      ...(showsRestart(r) ? [{ action: 'restart', label: '重启内核', glyph: icon('reset'), off: any || r.state === 'stopping', waiting: busy === 'restart_kernel' || r.state === 'restarting' }] : []),
       ...(showsStop(r) ? [{ action: 'stop', label: 'Stop', glyph: icon('stop'), off: any, waiting: busy === 'stop' || r.state === 'stopping' }] : []),
       ...(canDismiss(r) ? [{ action: 'dismiss', label: 'Dismiss', glyph: icon('close'), off: any, waiting: busy === 'dismiss' }] : []),
     ];

@@ -30,7 +30,7 @@ const workerVerbs: Record<TeamWorker['status'] | 'paused', [string, string]> = {
 /** Every word a row can show fits the status column (9ch). Working, Done and Failed show none: the glyph says it. */
 const workerVerb = (state: string): [string, string] => (workerVerbs as Record<string, [string, string]>)[state] ?? ['Idle', ''];
 /** The full status, for titles and screen readers, where the short word drops detail. */
-const workerVerbsFull: Record<string, string> = { parked: 'Waiting on sub-workers' };
+const workerVerbsFull: Record<string, string> = { parked: '等待下级成员' };
 /** A parked worker has no process of its own, so it only waits on sub-workers while its team runs. Resume recovers it. */
 export const workerState = (worker: TeamWorker, team: TeamSnapshot): TeamWorker['status'] | 'paused' => worker.status === 'parked' && !teamActive(team) ? 'paused' : worker.status;
 /** A 13px-radius disc as a path, for glyphs with cut-out marks. */
@@ -84,9 +84,9 @@ const workerElapsedMs = (worker: TeamWorker, state: string, now: number, settled
  *  word's tone and the tally bucket, which is the same word. */
 type WorkerWord = { verb: string; full: string; tone: string; bucket: string };
 export function workerWord(worker: TeamWorker, state: string, approval: boolean, asking: boolean): WorkerWord {
-  if (worker.abandoned) return { verb: 'Skipped', full: 'Skipped', tone: '', bucket: 'skipped' };
-  if (approval) return { verb: 'Approve?', full: 'Needs you: approval', tone: 'warn', bucket: 'needs you' };
-  if (asking) return { verb: 'Input?', full: 'Needs you: input', tone: 'warn', bucket: 'needs you' };
+  if (worker.abandoned) return { verb: '已跳过', full: '已跳过', tone: '', bucket: 'skipped' };
+  if (approval) return { verb: '待批准', full: '等待你批准', tone: 'warn', bucket: 'needs you' };
+  if (asking) return { verb: '待回复', full: '等待你回复', tone: 'warn', bucket: 'needs you' };
   const [verb, tone] = workerVerb(state);
   // Working, Done and Failed need no word: the glyph (Failed in the danger tone) says it, and the name gets the room
   // (the full status stays for screen readers and the title).
@@ -99,8 +99,8 @@ export function reviewerRow(worker: TeamWorker, team: TeamSnapshot): ReviewerRow
   const council = worker.council; if (!council) return null;
   const verdict = seatVerdict(team, worker as TeamWorker & { council: NonNullable<TeamWorker['council']> });
   const below = verdict?.tone === 'below';
-  const meta = [`Round ${council.round}`, typeof council.score === 'number' ? `scored ${formatScore(council.score)}` : '', worker.createdAt < (team.councilSince ?? 0) ? 'earlier council' : ''].filter(Boolean).join(' · ');
-  return { name: council.lens.trim() || worker.name, verb: verdict ? verdict.tone === 'at' ? 'At target' : below ? 'Below' : 'Scored' : '', full: verdict?.text ?? '', tone: '', below, meta };
+  const meta = [`第 ${council.round} 轮`, typeof council.score === 'number' ? `scored ${formatScore(council.score)}` : '', worker.createdAt < (team.councilSince ?? 0) ? 'earlier council' : ''].filter(Boolean).join(' · ');
+  return { name: council.lens.trim() || worker.name, verb: verdict ? verdict.tone === 'at' ? '已达标' : below ? '未达标' : '已评分' : '', full: verdict?.text ?? '', tone: '', below, meta };
 }
 /** The rows' own order: needs you, failed, working, waiting or queued, paused or stopped, done, skipped. */
 const TALLY_ORDER = ['needs you', 'failed', 'working', 'waiting', 'queued', 'paused', 'stopped', 'done', 'skipped', 'idle'];
@@ -136,9 +136,9 @@ export function teamTally(workers: TeamWorker[], bucket: (worker: TeamWorker) =>
   const html = (list: (readonly [string, string])[], hidden: (readonly [string, string])[], worded = false) => {
     const more = hidden.reduce((sum, [key]) => sum + counts.get(key)!, 0), names = hidden.map(([, text]) => text).join(', ');
     return [...list.map(([key, text]) => key === 'needs you'
-      ? `<button type="button" class="architect-tally-asking" title="Show the first worker that needs you"><span class="architect-tally-icon" data-state-tone="near" aria-hidden="true">${icon('alert')}</span>${escape(text)}</button>`
+      ? `<button type="button" class="architect-tally-asking" title="查看第一个需要你处理的成员"><span class="architect-tally-icon" data-state-tone="near" aria-hidden="true">${icon('alert')}</span>${escape(text)}</button>`
       : tallyCount(key, counts.get(key)!, text, false, worded)),
-    ...more ? [`<button type="button" class="architect-tally-more" aria-expanded="false" aria-controls="architect-tally-hidden" aria-label="${escape(`Show ${more} more: ${names}`)}" title="${escape(names)}" data-label="+${more} more" data-names="${escape(`${more} more: ${names}`)}">+${more} more</button>`] : []].join('');
+    ...more ? [`<button type="button" class="architect-tally-more" aria-expanded="false" aria-controls="architect-tally-hidden" aria-label="${escape(`再显示 ${more} 个：${names}`)}" title="${escape(names)}" data-label="+${more} more" data-names="${escape(`${more} more: ${names}`)}">+${more} more</button>`] : []].join('');
   };
   const variant = (gone: Set<string>, worded: boolean) => {
     const kept = parts.filter(([key]) => !gone.has(key)), hidden = parts.filter(([key]) => gone.has(key));
@@ -160,7 +160,7 @@ export function teamTally(workers: TeamWorker[], bucket: (worker: TeamWorker) =>
  *  as an item of its own that gives way first on a narrow line (the model name keeps its room), the note is the title
  *  and screen readers hear "adjusted". */
 const effortChip = (effort: string, note?: string | null): string => {
-  const title = escape(note ? `Reasoning effort: ${effort}. ${note}` : `Reasoning effort: ${effort}`);
+  const title = escape(note ? `推理强度：${effort}。${note}` : `推理强度：${effort}`);
   return `<span class="architect-worker-chip architect-worker-effort"${note ? ' data-adjusted' : ''} title="${title}"><span aria-hidden="true">${escape(effort)}</span><span class="sr-only">reasoning effort ${escape(effort)}${note ? ', adjusted' : ''}</span></span>`
     + (note ? `<span class="architect-worker-adjusted" title="${title}" aria-hidden="true">(adjusted)</span>` : '');
 };
@@ -285,7 +285,7 @@ export class WorkerList {
     // An empty list is a sentence, not a list: it drops the list role and the list's name and hint with it.
     if (!team.workers.length) { list.removeAttribute('role'); list.removeAttribute('aria-label'); list.removeAttribute('aria-describedby'); }
     else { setAttr(list, 'role', 'list'); setAttr(list, 'aria-label', 'Workers'); setAttr(list, 'aria-describedby', 'architect-workers-hint'); }
-    if (!team.workers.length) { this.rows.clear(); list.textContent = elsewhere ? '' : team.status === 'ready' ? 'Send a task to let the architect delegate the work.' : 'The architect is planning its first assignments.'; return; }
+    if (!team.workers.length) { this.rows.clear(); list.textContent = elsewhere ? '' : team.status === 'ready' ? '发送任务后，架构师会分派工作。' : '架构师正在规划第一批任务。'; return; }
     const tally = this.announce(team);
     const tallyText = tallyHost.querySelector<HTMLElement>('.architect-panel-tally-text')!;
     // The full line when it fits, else the minor buckets move to the title. Nothing is written unless it changed,
@@ -293,7 +293,7 @@ export class WorkerList {
     this.fitTally(tallyText);
     const bar = tallyHost.querySelector<HTMLElement>('.architect-progress')!;
     setAttr(bar, 'aria-valuemax', String(tally.total)); setAttr(bar, 'aria-valuenow', String(tally.done));
-    setAttr(bar, 'aria-valuetext', `${tally.done} of ${tally.total} done`);
+    setAttr(bar, 'aria-valuetext', `已完成 ${tally.done} 个，共 ${tally.total} 个`);
     const share = String(tally.total ? tally.done / tally.total : 0);
     if (bar.style.getPropertyValue('--progress') !== share) bar.style.setProperty('--progress', share);
     if (!this.rows.size) list.replaceChildren();
@@ -434,8 +434,8 @@ export class WorkerList {
     // brings back what the label hides: the meta line (model or reason, effort, attempt), then whether the details are
     // shown. The keyboard hint is said once, by the list. The caret is the disclosure (aria-expanded), by pointer or Right / Left.
     item.innerHTML = `<button type="button" class="architect-worker-row" data-worker-id="${escape(worker.id)}" aria-describedby="${detailsId}-meta ${detailsId}-state" aria-keyshortcuts="ArrowRight ArrowLeft Enter" data-details="${detailsId}"></button>`
-      + `<button type="button" class="architect-worker-expand" tabindex="-1" aria-expanded="false" aria-controls="${detailsId}" aria-label="${escape(`Details for ${worker.name}`)}">${icon('down')}</button>`
-      + `<span class="sr-only" id="${detailsId}-state">Details hidden</span><div class="architect-worker-more" id="${detailsId}" hidden></div>`;
+      + `<button type="button" class="architect-worker-expand" tabindex="-1" aria-expanded="false" aria-controls="${detailsId}" aria-label="${escape(`${worker.name} 的详情`)}">${icon('down')}</button>`
+      + `<span class="sr-only" id="${detailsId}-state">已隐藏详情</span><div class="architect-worker-more" id="${detailsId}" hidden></div>`;
     const row = item.querySelector<HTMLButtonElement>('.architect-worker-row')!, expand = item.querySelector<HTMLButtonElement>('.architect-worker-expand')!;
     const open = () => this.host.openWorker(worker.id);
     row.addEventListener('click', open);
@@ -518,20 +518,20 @@ export class WorkerList {
     // The caret is the disclosure; the row's description says whether the details are shown.
     const expand = item.querySelector<HTMLButtonElement>('.architect-worker-expand')!;
     setAttr(expand, 'aria-expanded', String(open));
-    const tip = open ? 'Hide details' : 'Show details';
+    const tip = open ? '隐藏详情' : '显示详情';
     if (expand.title !== tip) expand.title = tip;
-    const stateText = item.querySelector<HTMLElement>(`[id="${row.dataset.details}-state"]`)!, shown = open ? 'Details shown' : 'Details hidden';
+    const stateText = item.querySelector<HTMLElement>(`[id="${row.dataset.details}-state"]`)!, shown = open ? '已显示详情' : '已隐藏详情';
     if (stateText.textContent !== shown) stateText.textContent = shown;
     // A queued row's title has its whole reason (the meta line may cut it).
     // A failed row's title also has the effort and attempt its meta line leaves out.
-    const extras = [effort ? `Effort: ${effort}${worker.note ? ' (adjusted)' : ''}` : '', worker.attempt > 1 ? `Attempt ${worker.attempt}` : ''].filter(Boolean);
+    const extras = [effort ? `推理强度：${effort}${worker.note ? ' (adjusted)' : ''}` : '', worker.attempt > 1 ? `Attempt ${worker.attempt}` : ''].filter(Boolean);
     const rowTitle = queueReason ? `${worker.name} · ${queueReason}` : reason ? [worker.name, reason, ...extras].join(' · ') : '';
     if (row.title !== rowTitle) row.title = rowTitle;
     item.toggleAttribute('data-open', open);
     const more = item.querySelector<HTMLElement>('.architect-worker-more')!;
     more.hidden = !open;
     if (!open) return;
-    const scope = worker.readOnly ? 'Read only · no writes' : worker.files.length ? `Write scope: ${worker.files.join(', ')}` : 'Write scope: shared checkout';
+    const scope = worker.readOnly ? '只读 · 禁止写入' : worker.files.length ? `可写范围：${worker.files.join(', ')}` : '可写范围：共享项目副本';
     // `error` is a real failure; `note` (an effort the model could not take, say) is only information.
     // The queue reason is cut on the meta line when space is short; here it is whole.
     const parts: [string, string][] = [
@@ -540,8 +540,8 @@ export class WorkerList {
       // Below a failed row's error too, so keyboard and screen-reader users get it (the meta line has it only as a title).
       ['note', worker.note ? `<p class="architect-worker-more-quiet">${escape(worker.note)}</p>` : ''],
       // Trailing blank lines are trimmed, so a capped box never ends on an empty line.
-      ['assignment', `<div><p class="architect-worker-more-label">Assignment</p><p class="architect-worker-more-text" data-scroll-label="Assignment">${escape(worker.assignment.trimEnd())}</p>${scrollHint}</div>`],
-      ['summary', worker.summary.trim() ? `<div><p class="architect-worker-more-label">Summary</p><p class="architect-worker-more-text" data-scroll-label="Summary">${escape(worker.summary.trimEnd())}</p>${scrollHint}</div>` : ''],
+      ['assignment', `<div><p class="architect-worker-more-label">分派任务</p><p class="architect-worker-more-text" data-scroll-label="Assignment">${escape(worker.assignment.trimEnd())}</p>${scrollHint}</div>`],
+      ['summary', worker.summary.trim() ? `<div><p class="architect-worker-more-label">摘要</p><p class="architect-worker-more-text" data-scroll-label="Summary">${escape(worker.summary.trimEnd())}</p>${scrollHint}</div>` : ''],
       // A queued row's meta line shows its reason instead of the model, so the model is here. (An open failed row shows
       // its facts on its own meta line.)
       ['facts', queueReason ? `<p class="architect-worker-more-model">${escape(model)}</p>` : ''],

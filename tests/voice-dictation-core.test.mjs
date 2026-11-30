@@ -50,7 +50,7 @@ test('a transcript arriving over Settings waits for explicit insertion without t
   assert.equal(h.pill.dataset.phase, 'review');
   assert.equal(document.activeElement, settings);
   assert.match(h.pill.children[1].children[0].textContent, /Return to your draft/);
-  assert.match(h.announcements.at(-1), /Place the cursor or select text.*Insert at cursor/);
+  assert.match(h.announcements.at(-1), /在草稿中定位光标或选中文字.*插入到光标处/);
   h.foreground(null); h.click('cancel');
 });
 

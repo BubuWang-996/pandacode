@@ -38,10 +38,10 @@ export function createAgentInput(sessionId: string, requestId: string, data: unk
 
   try {
     if (request.kind === 'questions') {
-      if (!Array.isArray(request.questions) || !request.questions.length || request.questions.length > 20) throw new Error('This question format is not supported. Cancel to let the agent continue.');
+      if (!Array.isArray(request.questions) || !request.questions.length || request.questions.length > 20) throw new Error('不支持此问题格式。选择“取消”后 Agent 会继续。');
       const ids = new Set<string>();
       const readers = request.questions.map(raw => {
-        if (!object(raw) || !text(raw.id) || !text(raw.question) || ids.has(raw.id as string)) throw new Error('This question format is not supported. Cancel to let the agent continue.');
+        if (!object(raw) || !text(raw.id) || !text(raw.question) || ids.has(raw.id as string)) throw new Error('不支持此问题格式。选择“取消”后 Agent 会继续。');
         ids.add(raw.id as string);
         return { id: raw.id as string, read: renderQuestion(fields, raw as unknown as AgentQuestion, richContext) };
       });
@@ -54,7 +54,7 @@ export function createAgentInput(sessionId: string, requestId: string, data: unk
       })) });
     } else if (request.kind === 'url') {
       const url = new URL(text(request.url));
-      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error('This request does not contain a supported web address.');
+      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error('此请求不含支持的网址。');
       fields.append(node('p', 'agent-input-message', text(request.message) || '请在浏览器中完成该步骤，再继续。'));
       fields.append(node('p', 'agent-input-url', url.origin));
       const open = node('button', 'secondary-button', '在浏览器中打开'); open.type = 'button';
@@ -67,11 +67,11 @@ export function createAgentInput(sessionId: string, requestId: string, data: unk
       });
       fields.append(open);
       response = () => ({ action: 'accept', content: null });
-    } else throw new Error('This input format is not supported. Cancel to let the agent continue.');
+    } else throw new Error('不支持此输入格式。选择“取消”后 Agent 会继续。');
   } catch (cause) {
     fields.replaceChildren(); submit.hidden = true; decline.hidden = true;
     fail(cause instanceof Error ? cause.message : String(cause));
-    response = () => { throw new Error('This input format is not supported.'); };
+    response = () => { throw new Error('不支持此输入格式。'); };
   }
 
   async function send(value: AgentInputResponse): Promise<void> {
@@ -122,9 +122,9 @@ function renderQuestion(host: HTMLElement, question: AgentQuestion, context: Ric
   const name = `agent-question-${++nextControlId}`;
   const choices: HTMLInputElement[] = [];
   const options = Array.isArray(question.options) && !question.isSecret ? question.options : [];
-  if (options.length > 30) throw new Error('This question has too many options to display.');
+  if (options.length > 30) throw new Error('此问题的选项太多，无法完整显示。');
   for (const option of options) {
-    if (!object(option) || !text(option.label)) throw new Error('This question contains an unsupported option.');
+    if (!object(option) || !text(option.label)) throw new Error('此问题包含不支持的选项。');
     const label = node('label', 'agent-input-option');
     const input = node('input'); input.type = question.multiSelect ? 'checkbox' : 'radio'; input.name = name; input.value = option.label;
     choices.push(input);
@@ -155,7 +155,7 @@ function renderQuestion(host: HTMLElement, question: AgentQuestion, context: Ric
 
 type FieldReader = { name: string; read(): unknown };
 function renderSchema(host: HTMLElement, raw: unknown): FieldReader[] {
-  const unsupported = () => new Error('This integration asks for a form format that PandaCode cannot display yet. Cancel this request to continue.');
+  const unsupported = () => new Error('PandaCode 暂不支持此集成请求的表单格式。请取消此请求以继续。');
   if (!object(raw) || raw.type !== 'object' || !object(raw.properties) || Object.keys(raw.properties).length > 30) throw unsupported();
   const topKeys = new Set(['type', 'properties', 'required', 'title', 'description', 'additionalProperties', '$schema', '$id']);
   if (Object.keys(raw).some(key => !topKeys.has(key))) throw unsupported();

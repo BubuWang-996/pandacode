@@ -96,18 +96,18 @@ export function messageTime(at: number, now = Date.now()): string {
   const date = new Date(at), today = new Date(now);
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   if (at >= startOfToday) return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  if (at >= startOfToday - 86_400_000) return 'Yesterday';
+  if (at >= startOfToday - 86_400_000) return '昨天';
   if (at >= startOfToday - 6 * 86_400_000) return date.toLocaleDateString(undefined, { weekday: 'long' });
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 export function botsBarHtml(view: SidebarView, count: number, unread: number): string {
   const open = view === 'bots';
-  return `<button type="button" class="sidebar-bots-bar" data-action="toggle-bots-view" aria-pressed="${open}" title="${open ? 'Back to tasks' : 'Show bots'}">${icon('bot')}<span>Bot</span>${unread ? `<span class="sidebar-bots-unread" aria-label="${unread} unread"></span>` : ''}<small>${count || ''}</small>${icon('chevron')}</button>`;
+  return `<button type="button" class="sidebar-bots-bar" data-action="toggle-bots-view" aria-pressed="${open}" title="${open ? '返回任务' : '显示 Bot'}">${icon('bot')}<span>Bot</span>${unread ? `<span class="sidebar-bots-unread" aria-label="${unread} 条未读"></span>` : ''}<small>${count || ''}</small>${icon('chevron')}</button>`;
 }
 
 export function botsPanelHeadHtml(): string {
-  return `<div class="bots-panel-head"><label class="bots-panel-search">${icon('search')}<input type="search" data-bots-search placeholder="搜索" aria-label="Search bots and channels" autocomplete="off" spellcheck="false"></label><button type="button" class="bots-mark-read" data-action="mark-bots-read" hidden>Mark all read</button><button type="button" class="icon-button" data-action="new-bot-menu" aria-label="Add bot or channel" title="New bot or channel" aria-haspopup="menu" aria-expanded="false" aria-controls="bot-create-menu">${icon('plus')}</button><div id="bot-create-menu" class="bot-create-menu" role="menu" aria-label="创建" hidden><button type="button" role="menuitem" data-action="new-bot">${icon('bot')}New bot</button><button type="button" role="menuitem" data-action="new-channel">${icon('chat')}New channel</button></div></div><div class="bots-panel-list"></div><span class="sr-only" id="bots-reorder-live" aria-live="polite"></span>`;
+  return `<div class="bots-panel-head"><label class="bots-panel-search">${icon('search')}<input type="search" data-bots-search placeholder="搜索" aria-label="搜索 Bot 和频道" autocomplete="off" spellcheck="false"></label><button type="button" class="bots-mark-read" data-action="mark-bots-read" hidden>全部标为已读</button><button type="button" class="icon-button" data-action="new-bot-menu" aria-label="添加 Bot 或频道" title="新建 Bot 或频道" aria-haspopup="menu" aria-expanded="false" aria-controls="bot-create-menu">${icon('plus')}</button><div id="bot-create-menu" class="bot-create-menu" role="menu" aria-label="创建" hidden><button type="button" role="menuitem" data-action="new-bot">${icon('bot')}新建 Bot</button><button type="button" role="menuitem" data-action="new-channel">${icon('chat')}新建频道</button></div></div><div class="bots-panel-list"></div><span class="sr-only" id="bots-reorder-live" aria-live="polite"></span>`;
 }
 
 const CLOCK = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
@@ -117,12 +117,12 @@ const SKELETON_ROWS = 3;
 
 function statusLabel(status: BotStatus): string {
   switch (status.kind) {
-    case 'waiting': return status.reason === 'question' ? 'Needs your answer' : 'Needs approval';
-    case 'failed': return 'Last turn failed';
-    case 'limited': return `Usage limit · ${resetLabel(status.until)}`;
-    case 'working': return 'Working';
-    case 'unread': return `${status.count} unread`;
-    case 'responded': return 'Responded';
+    case 'waiting': return status.reason === 'question' ? '等待你的回复' : '等待批准';
+    case 'failed': return '上轮失败';
+    case 'limited': return `用量受限 · ${resetLabel(status.until)}`;
+    case 'working': return '运行中';
+    case 'unread': return `${status.count} 条未读`;
+    case 'responded': return '已回复';
   }
 }
 
@@ -135,26 +135,26 @@ function badgeHtml(status: BotStatus | undefined): string {
 
 /** Waiting and limited bots replace the time with what is needed or when the limit resets. */
 function metaHtml(bot: Bot, status: BotStatus | undefined): string {
-  if (status?.kind === 'waiting') return `<span class="bot-chip waiting">${status.reason === 'question' ? 'Answer' : 'Review'}</span>`;
+  if (status?.kind === 'waiting') return `<span class="bot-chip waiting">${status.reason === 'question' ? '等待回复' : '待确认'}</span>`;
   // Only the time fits a narrow sidebar; the full label is the tooltip and the badge's name.
-  if (status?.kind === 'limited') return `<span class="bot-chip limited" title="${escape(`Usage limit · ${resetLabel(status.until)}`)}">${CLOCK}${escape(status.until ? resetLabel(status.until).replace(/^Resets /, '') : 'Limit')}</span>`;
+  if (status?.kind === 'limited') return `<span class="bot-chip limited" title="${escape(`用量受限 · ${resetLabel(status.until)}`)}">${CLOCK}${escape(status.until ? resetLabel(status.until).replace(/^Resets /, '') : '用量受限')}</span>`;
   return bot.lastMessage ? `<time>${escape(messageTime(bot.lastMessage.at))}</time>` : '';
 }
 
 function rowHtml(bot: Bot, context: BotsListContext, pinned: boolean, group: 'needs-you' | 'pinned' | 'bots' | 'hidden'): string {
   const selected = context.selectedProject === bot.projectId, status = botStatus(context.signals(bot)), message = bot.lastMessage;
-  const preview = bot.paused ? `Paused since ${new Date(bot.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
-    : message ? `${message.role === 'user' ? 'You: ' : ''}${message.text}` : bot.role || 'No messages yet';
+  const preview = bot.paused ? `已于 ${new Date(bot.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} 暂停`
+    : message ? `${message.role === 'user' ? 'You: ' : ''}${message.text}` : bot.role || '暂无消息';
   // The tag only rides beside the name when no time or chip competes for the line.
   const meta = metaHtml(bot, status);
   const role = bot.role && bot.role !== preview && !meta && [...bot.role].length <= ROLE_TAG ? `<span class="bot-role-tag">${escape(bot.role)}</span>` : '';
   const state = [bot.paused ? 'paused' : '', status ? statusLabel(status) : ''].filter(Boolean).join(', ');
   return `<div class="bot-row bot-card${selected ? ' selected' : ''}${bot.paused ? ' paused' : ''}${pinned ? ' pinned' : ''}" role="listitem" draggable="${group === 'pinned' || group === 'bots'}" data-bot-group="${group}" data-bot-row="${escape(bot.id)}">
-      <button type="button" class="bot-row-open" data-action="open-bot" data-bot="${escape(bot.id)}" aria-label="Chat with ${escape(bot.name)}${state ? ` (${escape(state)})` : ''}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="Chat with ${escape(bot.name)}; Alt+Arrow keys reorder within this group" ${selected ? 'aria-current="page"' : ''}>
+      <button type="button" class="bot-row-open" data-action="open-bot" data-bot="${escape(bot.id)}" aria-label="与 ${escape(bot.name)} 聊天${state ? ` (${escape(state)})` : ''}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" title="与 ${escape(bot.name)} 聊天。按 Alt+方向键可在当前分组中排序。" ${selected ? 'aria-current="page"' : ''}>
         <span class="bot-card-avatar">${botAvatarHtml(bot.avatar, bot.name, 'bot-card-face', bot.color)}${badgeHtml(status)}</span>
         <span class="bot-card-text"><span class="bot-card-head"><span class="bot-row-name">${escape(bot.name)}</span>${role}${meta}</span><span class="bot-card-preview">${escape(preview)}</span></span>
       </button>
-      <button type="button" class="icon-button bot-row-settings" data-action="bot-settings" data-bot="${escape(bot.id)}" aria-label="${escape(bot.name)} settings" title="Settings, memory, schedules and channels">${icon('settings')}</button>
+      <button type="button" class="icon-button bot-row-settings" data-action="bot-settings" data-bot="${escape(bot.id)}" aria-label="${escape(bot.name)} 设置" title="设置、记忆、计划和频道">${icon('settings')}</button>
     </div>`;
 }
 
@@ -175,7 +175,7 @@ export function ordered(bots: Bot[]): Bot[] {
 
 export function botsListHtml(context: BotsListContext, query: string): string {
   const channels = context.channels ?? [];
-  if (!context.loaded) return `<div class="bots-skeleton" role="status" aria-label="Loading bots">${'<span class="bot-row-skeleton" aria-hidden="true"><i></i><span><i></i><i></i></span></span>'.repeat(SKELETON_ROWS)}</div>`;
+  if (!context.loaded) return `<div class="bots-skeleton" role="status" aria-label="正在加载 Bot">${'<span class="bot-row-skeleton" aria-hidden="true"><i></i><span><i></i><i></i></span></span>'.repeat(SKELETON_ROWS)}</div>`;
   const needle = query.trim().toLowerCase();
   const bots = ordered(context.bots.filter(bot => !needle || `${bot.name} ${bot.role} ${bot.lastMessage?.text ?? ''}`.toLowerCase().includes(needle)));
   const matchingChannels = channels.filter(channel => !needle || channel.name.toLowerCase().includes(needle));
@@ -188,16 +188,16 @@ export function botsListHtml(context: BotsListContext, query: string): string {
   const labelled = Boolean(waiting.length || pinned.length);
   // The open bot stays in view even after it is paused.
   const hiddenOpen = context.hiddenOpen || hidden.some(bot => bot.projectId === context.selectedProject);
-  const botGroups = (waiting.length ? groupHtml('Needs you', rows(waiting, 'needs-you'), true) : '')
-    + (pinned.length ? groupHtml('Pinned', rows(pinned, 'pinned'), true) : '')
-    + (rest.length ? groupHtml('Bots', rows(rest, 'bots'), labelled, 'Other bots') : '')
-    + (hidden.length ? `<div class="bots-group bots-hidden" role="group" aria-label="Hidden"><button type="button" class="bots-group-label bots-group-toggle" data-action="toggle-hidden-bots" aria-expanded="${hiddenOpen}">${icon('chevron')}<span>Hidden (${hidden.length})</span></button>${hiddenOpen ? `<div role="list">${rows(hidden, 'hidden')}</div>` : ''}</div>` : '');
+  const botGroups = (waiting.length ? groupHtml('需要你处理', rows(waiting, 'needs-you'), true) : '')
+    + (pinned.length ? groupHtml('已置顶', rows(pinned, 'pinned'), true) : '')
+    + (rest.length ? groupHtml('Bot 列表', rows(rest, 'bots'), labelled, '其他 Bot') : '')
+    + (hidden.length ? `<div class="bots-group bots-hidden" role="group" aria-label="已隐藏"><button type="button" class="bots-group-label bots-group-toggle" data-action="toggle-hidden-bots" aria-expanded="${hiddenOpen}">${icon('chevron')}<span>已隐藏（${hidden.length}）</span></button>${hiddenOpen ? `<div role="list">${rows(hidden, 'hidden')}</div>` : ''}</div>` : '');
   const activeChannels = matchingChannels.filter(channel => !channel.archived);
   const deletedChannels = matchingChannels.filter(channel => channel.archived);
   const channelRows = (items: SharedChannelSummary[]) => items.map(channel => `<button type="button" class="channel-row${context.selectedChannel === channel.id ? ' selected' : ''}"${context.selectedChannel === channel.id ? ' aria-current="page"' : ''} data-action="open-shared-channel" data-channel="${escape(channel.id)}" aria-label="#${escape(channel.name)}">${channelFaceCluster(channel.memberIds, context.bots)}<span>#${escape(channel.name)}</span></button>`).join('');
-  const channelGroups = (activeChannels.length ? `<div class="bots-group bots-group-channels" role="group" aria-label="Channels"><h3 class="bots-group-label">Channels</h3><div role="list">${channelRows(activeChannels)}</div></div>` : '')
-    + (deletedChannels.length ? `<div class="bots-group bots-hidden" role="group" aria-label="Deleted channels"><h3 class="bots-group-label">Deleted channels</h3><div role="list">${channelRows(deletedChannels)}</div></div>` : '');
-  const empty = !bots.length && !channels.length ? `<div class="bots-panel-start"><p>No bots yet</p><button type="button" class="secondary-button" data-action="new-bot-menu">${icon('plus')}<span>New bot or channel</span></button></div>` : '';
-  const noMatch = Boolean((context.bots.length || channels.length) && !bots.length && !matchingChannels.length) ? '<p class="bots-panel-empty">No bots or channels match.</p>' : '';
+  const channelGroups = (activeChannels.length ? `<div class="bots-group bots-group-channels" role="group" aria-label="频道"><h3 class="bots-group-label">频道</h3><div role="list">${channelRows(activeChannels)}</div></div>` : '')
+    + (deletedChannels.length ? `<div class="bots-group bots-hidden" role="group" aria-label="已删除的频道"><h3 class="bots-group-label">Deleted channels</h3><div role="list">${channelRows(deletedChannels)}</div></div>` : '');
+  const empty = !bots.length && !channels.length ? `<div class="bots-panel-start"><p>暂无 Bot</p><button type="button" class="secondary-button" data-action="new-bot-menu">${icon('plus')}<span>新建 Bot 或频道</span></button></div>` : '';
+  const noMatch = Boolean((context.bots.length || channels.length) && !bots.length && !matchingChannels.length) ? '<p class="bots-panel-empty">没有匹配的 Bot 或频道。</p>' : '';
   return `${empty}${botGroups}${channelGroups}${noMatch}`;
 }
